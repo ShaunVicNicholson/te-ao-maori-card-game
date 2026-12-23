@@ -1,0 +1,739 @@
+{
+  "cards": [
+    {
+      "id": "tane_kauri_scout",
+      "name": "Kauri Scout",
+      "reoName": "Kaitiaki Kauri",
+      "bio": "Agile sentinels nurtured beneath ancient kauri roots, trained to establish living defensive barriers at the first whisper of corruption.",
+      "reoBio": "He kaitiaki kakama i whakatupuria i raro i ngā pakiaka kauri tawhito, he mea whakangungu ki te raranga ārai ora ina puta te mākutu.",
+      "rarity": 2,
+      "traits": ["TANE_MAHUTA"],
+      "deckCost": 4,
+      "waitTime": 2,
+      "baseAtk": 180,
+      "baseHp": 650,
+      "skills": [
+        {
+          "id": "root_barrier_2",
+          "name": "Root Barrier",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_DEPLOY",
+          "effectType": "BARRIER",
+          "value": 150,
+          "target": "SELF"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_kauri_scout.webp",
+        "frame": "frame_tane_tier2.webp",
+        "mokoMask": "mask_basic_tane.png",
+        "sfxTrigger": "sfx_tane_barrier.ogg"
+      }
+    },
+    {
+      "id": "tane_ngahere_runner",
+      "name": "Ngahere Runner",
+      "reoName": "Kairere Ngahere",
+      "bio": "Swift woodland couriers carrying fresh sap and spiritual hastenings to awaken sleeping forest allies waiting in Hand.",
+      "reoBio": "He kaiwhakarere tere nō te ngahere e hari ana i te pia mauri hei whakaoho wawe i ngā hoa kei te ringa tonu.",
+      "rarity": 2,
+      "traits": ["TANE_MAHUTA"],
+      "deckCost": 4,
+      "waitTime": 2,
+      "baseAtk": 240,
+      "baseHp": 520,
+      "skills": [
+        {
+          "id": "hasten_roots_1",
+          "name": "Hasten Roots",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_DEPLOY",
+          "effectType": "HASTEN",
+          "value": 1,
+          "target": "RANDOM_HAND_ALLY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_ngahere_runner.webp",
+        "frame": "frame_tane_tier2.webp",
+        "mokoMask": "mask_basic_tane.png",
+        "sfxTrigger": "sfx_tane_hasten.ogg"
+      }
+    },
+    {
+      "id": "tane_tohunga_healer",
+      "name": "Tohunga Healer",
+      "reoName": "Tohunga Rongoā",
+      "bio": "Venerable practitioner of rongoā rākau whose sacred karakia dissolve dark mākutu seals and mend deep battlefield wounds.",
+      "reoBio": "He tohunga rongoā rākau rongonui e whakaora ana i ngā patu taumaha, e whakanoa ana hoki i ngā mākutu katoa.",
+      "rarity": 3,
+      "traits": ["TANE_MAHUTA"],
+      "deckCost": 7,
+      "waitTime": 4,
+      "baseAtk": 280,
+      "baseHp": 880,
+      "skills": [
+        {
+          "id": "whakanoa_purify_1",
+          "name": "Whakanoa Purify",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "TURN_START",
+          "effectType": "CLEANSE",
+          "value": 1,
+          "target": "ADJACENT_ALLIES"
+        },
+        {
+          "id": "ngahere_mend_4",
+          "name": "Ngahere Mend",
+          "rank": 4,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ROUND_END",
+          "effectType": "HEAL",
+          "value": 200,
+          "target": "LOWEST_HP_ALLY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_tohunga_healer.webp",
+        "frame": "frame_tane_tier3.webp",
+        "mokoMask": "mask_toa_tane.png",
+        "sfxTrigger": "sfx_whakanoa_cleanse.ogg"
+      }
+    },
+    {
+      "id": "tane_patupaiarehe_weaver",
+      "name": "Patupaiarehe Weaver",
+      "reoName": "Patupaiarehe Ranga",
+      "bio": "Ethereal fair-skinned forest spirit whose mist-spun songs weave harmonic auras that bolster adjacent protectors.",
+      "reoBio": "He tūrehu wairua nō ngā tihi kōmaru e raranga ana i te kohu hei whakatō mauri ki ōna hoa riri kore.",
+      "rarity": 3,
+      "traits": ["TANE_MAHUTA"],
+      "deckCost": 7,
+      "waitTime": 4,
+      "baseAtk": 310,
+      "baseHp": 820,
+      "skills": [
+        {
+          "id": "patupaiarehe_aura_4",
+          "name": "Patupaiarehe Aura",
+          "rank": 4,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "PASSIVE",
+          "effectType": "BUFF",
+          "value": 140,
+          "target": "ADJACENT_ALLIES"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_patupaiarehe_weaver.webp",
+        "frame": "frame_tane_tier3.webp",
+        "mokoMask": "mask_toa_tane.png",
+        "sfxTrigger": "sfx_patupaiarehe_aura.ogg"
+      }
+    },
+    {
+      "id": "tane_totara_warden",
+      "name": "Tōtara Warden",
+      "reoName": "Kaitiaki Tōtara",
+      "bio": "Immovable frontline champion clad in petrified tōtara bark, blunting lethal enemy strikes through unyielding stoneskin resilience.",
+      "reoBio": "He toa pūmau e whakakākahu ana i te kiri tōtara kōhatu, e whakamāmā ana i ngā hōpae kino mā tōna kiri māia.",
+      "rarity": 4,
+      "traits": ["TANE_MAHUTA"],
+      "deckCost": 10,
+      "waitTime": 4,
+      "baseAtk": 390,
+      "baseHp": 1150,
+      "skills": [
+        {
+          "id": "stoneskin_6",
+          "name": "Stoneskin",
+          "rank": 6,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "PASSIVE",
+          "effectType": "STONESKIN",
+          "value": 240,
+          "target": "SELF"
+        },
+        {
+          "id": "whakanoa_aura",
+          "name": "Whakanoa Aura",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ROUND_END",
+          "effectType": "CLEANSE",
+          "value": 1,
+          "target": "ADJACENT_ALLIES"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_totara_warden.webp",
+        "frame": "frame_tane_tier4.webp",
+        "mokoMask": "mask_rangatira_tane.png",
+        "sfxTrigger": "sfx_totara_warden.ogg"
+      }
+    },
+    {
+      "id": "tane_forest_taniwha",
+      "name": "Great Forest Taniwha",
+      "reoName": "Taniwha o te Wao Nui",
+      "bio": "Legendary primeval dragon of the primordial forest that shields all allies under an impenetrable web of ancient roots upon entering the field.",
+      "reoBio": "He taniwha nō tua whakarere e taupoki ana i te kāhui katoa ki ngā pakiaka matomato i tōna putanga mai ki te marae.",
+      "rarity": 5,
+      "traits": ["TANE_MAHUTA"],
+      "deckCost": 14,
+      "waitTime": 6,
+      "baseAtk": 580,
+      "baseHp": 1600,
+      "skills": [
+        {
+          "id": "root_barrier_8",
+          "name": "Root Barrier",
+          "rank": 8,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_DEPLOY",
+          "effectType": "BARRIER",
+          "value": 600,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "id": "overheal_canopy",
+          "name": "Overheal Canopy",
+          "rank": 1,
+          "inheritable": false,
+          "unlockLevel": 10,
+          "trigger": "PASSIVE",
+          "effectType": "BARRIER",
+          "value": 40,
+          "target": "ADJACENT_ALLIES"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_forest_taniwha.webp",
+        "frame": "frame_tane_tier5.webp",
+        "mokoMask": "mask_mythic_tane.png",
+        "sfxTrigger": "sfx_forest_taniwha.ogg"
+      }
+    },
+    {
+      "id": "whiro_shadow_imp",
+      "name": "Shadow Lurker",
+      "reoName": "Kaitāwhai Pōuri",
+      "bio": "Creeping denizen of subterranean fissures that coats opposing warriors in necrotizing blight with every opportunistic claw.",
+      "reoBio": "He teina nō Rarohenga e ngoki ana i te pōuri, e pani ana i te mate pēhanga ki ngā hoa riri mā ōna maikuku.",
+      "rarity": 2,
+      "traits": ["WHIRO"],
+      "deckCost": 4,
+      "waitTime": 2,
+      "baseAtk": 260,
+      "baseHp": 490,
+      "skills": [
+        {
+          "id": "blight_2",
+          "name": "Blight",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "BLIGHT",
+          "value": 80,
+          "target": "LANE_ENEMY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_shadow_lurker.webp",
+        "frame": "frame_whiro_tier2.webp",
+        "mokoMask": "mask_basic_whiro.png",
+        "sfxTrigger": "sfx_whiro_blight.ogg"
+      }
+    },
+    {
+      "id": "whiro_fallen_toa",
+      "name": "Fallen Toa",
+      "reoName": "Toa Kōhuru",
+      "bio": "Resurrected warrior bound by dark oaths, fueling the underworld Ariki's mana gauge with every blood-soaked taiaha strike.",
+      "reoBio": "He toa i whakaarahia ake i te pōuri, he whāngai i te mana o te ariki o Rarohenga i ia patunga a tōna taiaha.",
+      "rarity": 2,
+      "traits": ["WHIRO"],
+      "deckCost": 4,
+      "waitTime": 2,
+      "baseAtk": 300,
+      "baseHp": 460,
+      "skills": [
+        {
+          "id": "mana_surge_2",
+          "name": "Mana Surge",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "MANA_GAIN",
+          "value": 6,
+          "target": "FRIENDLY_HERO"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_fallen_toa.webp",
+        "frame": "frame_whiro_tier2.webp",
+        "mokoMask": "mask_basic_whiro.png",
+        "sfxTrigger": "sfx_whiro_strike.ogg"
+      }
+    },
+    {
+      "id": "whiro_curse_weaver",
+      "name": "Rarohenga Curse-Weaver",
+      "reoName": "Kairanga Mākutu",
+      "bio": "Sinister sorcerer who binds lethal retributive hexes to enemy targets, punishing any counter-offensive with dark backlash.",
+      "reoBio": "He tohunga whaiwhaia e here ana i te mākutu ki ngā toa riri, e whakamate ana i a rātou ina ngana ki te patu.",
+      "rarity": 3,
+      "traits": ["WHIRO"],
+      "deckCost": 7,
+      "waitTime": 4,
+      "baseAtk": 340,
+      "baseHp": 760,
+      "skills": [
+        {
+          "id": "makutu_backlash_4",
+          "name": "Mākutu: Backlash",
+          "rank": 4,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "MAKUTU_BACKLASH",
+          "value": 240,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "id": "blight_4",
+          "name": "Blight",
+          "rank": 4,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ROUND_END",
+          "effectType": "BLIGHT",
+          "value": 160,
+          "target": "LANE_ENEMY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_curse_weaver.webp",
+        "frame": "frame_whiro_tier3.webp",
+        "mokoMask": "mask_toa_whiro.png",
+        "sfxTrigger": "sfx_makutu_cast.ogg"
+      }
+    },
+    {
+      "id": "whiro_hex_tohunga",
+      "name": "Hex Tohunga",
+      "reoName": "Tohunga Mākutu",
+      "bio": "Master of restricting rituals who locks down opposing combat lanes and seals away incoming healing magic upon entering play.",
+      "reoBio": "He tohunga mō ngā tikanga rāhui kino e kati ana i ngā rārangi pakanga, e ārai ana hoki i ngā rongoā whakaora.",
+      "rarity": 3,
+      "traits": ["WHIRO"],
+      "deckCost": 7,
+      "waitTime": 4,
+      "baseAtk": 310,
+      "baseHp": 810,
+      "skills": [
+        {
+          "id": "makutu_silence_1",
+          "name": "Mākutu: Silence",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_DEPLOY",
+          "effectType": "MAKUTU_SEAL",
+          "value": 2,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "id": "makutu_locked_lane_1",
+          "name": "Mākutu: Locked Lane",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ON_DEPLOY",
+          "effectType": "MAKUTU_LOCKED_LANE",
+          "value": 1,
+          "target": "LANE_ENEMY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_hex_tohunga.webp",
+        "frame": "frame_whiro_tier3.webp",
+        "mokoMask": "mask_toa_whiro.png",
+        "sfxTrigger": "sfx_makutu_seal.ogg"
+      }
+    },
+    {
+      "id": "whiro_ngarara_stalker",
+      "name": "Ngārara Stalker",
+      "reoName": "Kaitorotoro Ngārara",
+      "bio": "Venomous reptilian monstrosity that siphons life force directly from its quarry and refuses death by clawing back from the Graveyard.",
+      "reoBio": "He ngārara tāwhai whai-hāngai e momi ana i te mauri o ngā hoa riri, ā, ka hoki mai anō i Te Pō ina hinga.",
+      "rarity": 4,
+      "traits": ["WHIRO"],
+      "deckCost": 10,
+      "waitTime": 4,
+      "baseAtk": 420,
+      "baseHp": 1020,
+      "skills": [
+        {
+          "id": "rarohenga_drain_6",
+          "name": "Rarohenga Drain",
+          "rank": 6,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "DRAIN",
+          "value": 270,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "id": "revive_1",
+          "name": "Revive",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ON_DEATH",
+          "effectType": "REVIVE",
+          "value": 1,
+          "target": "SELF"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_ngarara_stalker.webp",
+        "frame": "frame_whiro_tier4.webp",
+        "mokoMask": "mask_rangatira_whiro.png",
+        "sfxTrigger": "sfx_rarohenga_drain.ogg"
+      }
+    },
+    {
+      "id": "whiro_rarohenga_lord",
+      "name": "Lord of Rarohenga",
+      "reoName": "Ariki o Rarohenga",
+      "bio": "Dread titan of the dark realm whose widespread hexes corrupt the opposing line and place a suffocating seal over the enemy graveyard.",
+      "reoBio": "He tipua wehi o te pōuri nui e whakanoa-kore ana i te kāhui riri, e aukati ana hoki i te tatau o Te Pō o te hoariri.",
+      "rarity": 5,
+      "traits": ["WHIRO"],
+      "deckCost": 14,
+      "waitTime": 6,
+      "baseAtk": 610,
+      "baseHp": 1480,
+      "skills": [
+        {
+          "id": "makutu_backlash_8",
+          "name": "Mākutu: Backlash",
+          "rank": 8,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "MAKUTU_BACKLASH",
+          "value": 480,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "id": "graveyard_seal_5star",
+          "name": "Rāhui Pō (Graveyard Seal)",
+          "rank": 1,
+          "inheritable": false,
+          "unlockLevel": 10,
+          "trigger": "PASSIVE",
+          "effectType": "GRAVEYARD_SEAL",
+          "value": 1,
+          "target": "ENEMY_GRAVEYARD"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_rarohenga_lord.webp",
+        "frame": "frame_whiro_tier5.webp",
+        "mokoMask": "mask_mythic_whiro.png",
+        "sfxTrigger": "sfx_rarohenga_lord.ogg"
+      }
+    }
+  ],
+  "heroes": [
+    {
+      "id": "hero_tane_01",
+      "name": "Te Wao Nui",
+      "reoTitle": "Tohunga o te Ngahere",
+      "faction": "TANE_MAHUTA",
+      "starLevel": 4,
+      "bio": "Guardian Tohunga of the ancient Waipoua kauri groves, Te Wao Nui channels the life force of Tāne-mahuta to mend wounded allies, weave Root Barriers, and cleanse Rarohenga curses before they take hold.",
+      "reoBio": "He Tohunga kaitiaki o te wao nui o Waipoua a Te Wao Nui. Mā te mauri o Tāne-mahuta ia e whakaora i tōna ope, e raranga i ngā ārai pakiaka, e whakanoa hoki i ngā mākutu o Rarohenga.",
+      "baseHp": 3000,
+      "startingMana": 0,
+      "activeSkill": {
+        "id": "leaf_bloom",
+        "name": "Gift of Tāne",
+        "manaCost": 100,
+        "maxHeroLevel": 10,
+        "description": "Restores 450 HP to all active friendly units and converts Lane 1 into Ngahere Canopy.",
+        "levelMilestones": {
+          "lv1": "Heals 450 HP to all active friendly units and establishes Ngahere Canopy on Lane 1.",
+          "lv5": "Heals 750 HP to all active friendly units, grants 250 Root Barrier to all, and spreads Ngahere Canopy to Lanes 1 and 2.",
+          "lv10": "Heals 1200 HP to all allies, grants 500 Root Barrier, cleanses all debuffs, and triggers highest active Whakapapa skill."
+        }
+      },
+      "talents": ["talent_overheal_barrier_01"],
+      "talentDetails": [
+        {
+          "id": "talent_overheal_barrier_01",
+          "name": "Ngahere Overheal",
+          "description": "Excess healing granted by Hero abilities converts into a protective Root Barrier."
+        }
+      ],
+      "learnedWhakapapaTiers": [2, 4, 6, 8, 10],
+      "whakapapaSkills": [
+        {
+          "tier": 2,
+          "name": "Ngahere Vitality",
+          "description": "Restores 180 HP to the lowest-HP friendly unit at round end.",
+          "effectType": "HEAL",
+          "value": 180,
+          "target": "LOWEST_HP_ALLY"
+        },
+        {
+          "tier": 4,
+          "name": "Canopy Shield",
+          "description": "Grants a 220 HP Root Barrier to all active friendly units.",
+          "effectType": "BARRIER",
+          "value": 220,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 6,
+          "name": "Whakanoa Dawn",
+          "description": "Cleanses all Mākutu and negative debuffs from all allies.",
+          "effectType": "CLEANSE",
+          "value": 2,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 8,
+          "name": "Tōtara Surge",
+          "description": "Boosts ATK of all active friendly units by +250.",
+          "effectType": "BUFF",
+          "value": 250,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 10,
+          "name": "Te Wao Nui Ascension",
+          "description": "Restores 800 HP to all allies and grants a massive 600 HP Barrier.",
+          "effectType": "HEAL",
+          "value": 800,
+          "target": "ALL_ALLIES",
+          "secondaryEffect": {
+            "effectType": "BARRIER",
+            "value": 600,
+            "target": "ALL_ALLIES"
+          }
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_hero_tane.webp",
+        "frame": "frame_hero_tane.webp",
+        "sfxTrigger": "sfx_hero_tane_skill.ogg"
+      }
+    },
+    {
+      "id": "hero_whiro_01",
+      "name": "Te Pōuri",
+      "reoTitle": "Ariki o Rarohenga",
+      "faction": "WHIRO",
+      "starLevel": 4,
+      "bio": "A relentless lord who walks the shadowed edge of Rarohenga, Te Pōuri commands creeping Mākutu hexes, drains the mauri of opposing warriors, and calls fallen spirits back from Te Pō to overwhelm the living.",
+      "reoBio": "He ariki mārō nō te taha pōuri o Rarohenga a Te Pōuri. Ka tukuna e ia ngā mākutu ngau kino, ka ngongo i te mauri o ngā hoa riri, ā, ka karanga anō i ngā wairua kua hinga mai i Te Pō.",
+      "baseHp": 3100,
+      "startingMana": 0,
+      "activeSkill": {
+        "id": "rarohenga_curse",
+        "name": "Curse of Rarohenga",
+        "manaCost": 100,
+        "maxHeroLevel": 10,
+        "description": "Applies Mākutu: Silence to all opposing lane units for 2 turns and converts Lane 1 into Rarohenga Mist.",
+        "levelMilestones": {
+          "lv1": "Silences all opposing lane units for 2 turns and sets Lane 1 to Rarohenga Mist.",
+          "lv5": "Silences all opposing units for 2 turns, inflicts 200 Blight to all enemies, and blankets Lanes 1 and 2 in Rarohenga Mist.",
+          "lv10": "Silences all enemies, deals 450 dark damage, seals the enemy graveyard for 2 turns, and triggers highest active Whakapapa skill."
+        }
+      },
+      "talents": ["talent_drain_boost_01"],
+      "talentDetails": [
+        {
+          "id": "talent_drain_boost_01",
+          "name": "Rarohenga Siphon",
+          "description": "Amplifies life-drain and Mākutu curse potency while Rarohenga Mist occupies the battlefield."
+        }
+      ],
+      "learnedWhakapapaTiers": [2, 4, 6, 8, 10],
+      "whakapapaSkills": [
+        {
+          "tier": 2,
+          "name": "Shadow Siphon",
+          "description": "Drains 120 HP from the lowest-HP enemy unit.",
+          "effectType": "DRAIN",
+          "value": 120,
+          "target": "LOWEST_HP_ENEMY"
+        },
+        {
+          "tier": 4,
+          "name": "Rarohenga Hex",
+          "description": "Marks all enemy units with Mākutu: Backlash (220 dark damage on attack/skill).",
+          "effectType": "MAKUTU_BACKLASH",
+          "value": 220,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "tier": 6,
+          "name": "Abyssal Blight",
+          "description": "Inflicts Blight dealing 240 dark damage to all enemies.",
+          "effectType": "BLIGHT",
+          "value": 240,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "tier": 8,
+          "name": "Call of Te Pō",
+          "description": "Resurrects 1 fallen unit from Friendly Graveyard onto the next open lane.",
+          "effectType": "REVIVE",
+          "value": 1,
+          "target": "FRIENDLY_GRAVEYARD"
+        },
+        {
+          "tier": 10,
+          "name": "Rarohenga Eclipse",
+          "description": "Drains 500 HP from all enemy units and seals the Enemy Graveyard for 2 turns.",
+          "effectType": "DRAIN",
+          "value": 500,
+          "target": "ALL_ENEMIES",
+          "secondaryEffect": {
+            "effectType": "GRAVEYARD_SEAL",
+            "value": 2,
+            "target": "ENEMY_GRAVEYARD"
+          }
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_hero_whiro.webp",
+        "frame": "frame_hero_whiro.webp",
+        "sfxTrigger": "sfx_hero_whiro_skill.ogg"
+      }
+    },
+    {
+      "id": "hero_maui_01",
+      "name": "Māui-tikitiki-a-Taranga",
+      "reoTitle": "Te Tipua Mananui",
+      "faction": "TUMATAUENGA",
+      "starLevel": 5,
+      "bio": "The legendary demigod whose enchanted jawbone hook Te Matau-a-Māui hauls monsters from the depths, reordering the opposing frontline and shattering high-threat champions.",
+      "reoBio": "Te tipua rongonui nāna a Te Ika-a-Māui i huti ake. Mā tōna matau tapu ka tōia mai ngā toa kaha rawa o te hoariri ki mua kia pakarukaru ai.",
+      "baseHp": 3400,
+      "startingMana": 20,
+      "activeSkill": {
+        "id": "maui_hook",
+        "name": "Te Matau-a-Māui (Māui's Hook)",
+        "manaCost": 100,
+        "maxHeroLevel": 10,
+        "description": "Hurls his enchanted hook at the strongest enemy unit, drags it into Lane 1, and smashes it for massive physical damage.",
+        "strikeConfig": {
+          "targeting": "STRONGEST_ENEMY",
+          "dragToFrontLane": true,
+          "baseDamage": 450,
+          "hitsByLevel": {
+            "lv1": 1,
+            "lv5": 2,
+            "lv10": 5
+          }
+        },
+        "levelMilestones": {
+          "lv1": "1x Hook & Smash: Drags the strongest opposing creature to Lane 1 and strikes it for 450 physical damage.",
+          "lv5": "2x Hook & 2x Smash: Successively hooks the 2 strongest enemies forward and smashes each for 650 physical damage.",
+          "lv10": "5x Hook & 5x Smash: Unleashes a 5-strike barrage dragging and shattering threats across the enemy frontline for 950 damage per strike."
+        }
+      },
+      "talents": ["talent_sun_snare_01"],
+      "talentDetails": [
+        {
+          "id": "talent_sun_snare_01",
+          "name": "Sun-Snarer",
+          "description": "Striking with Te Matau-a-Māui inflicts Paralysis on the primary target, preventing physical retaliation next round."
+        }
+      ],
+      "learnedWhakapapaTiers": [2, 4, 6, 8, 10],
+      "whakapapaSkills": [
+        {
+          "tier": 2,
+          "name": "Kererū Feint",
+          "description": "Grants +25% Dodge to all frontline units for 1 turn.",
+          "effectType": "DODGE",
+          "value": 25,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 4,
+          "name": "Tide Reversal",
+          "description": "Tide Shifts the opposing frontline and delays lowest-Wait enemy card by +1.",
+          "effectType": "TIDE_SHIFT",
+          "value": 1,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "tier": 6,
+          "name": "Kāhu Gale",
+          "description": "Sweeps all lanes for 300 aerial storm damage, bypassing barriers.",
+          "effectType": "DAMAGE",
+          "value": 300,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "tier": 8,
+          "name": "Toa Ururoa",
+          "description": "Grants +350 ATK and Pierce to all allied creatures for 2 turns.",
+          "effectType": "BUFF",
+          "value": 350,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 10,
+          "name": "Te Whakatere o te Rā",
+          "description": "Deals 800 divine physical damage across all lanes and snatches 50 Hero Mana.",
+          "effectType": "DAMAGE",
+          "value": 800,
+          "target": "ALL_ENEMIES"
+        }
+      ],
+      "mokoTier": "MYTHIC",
+      "assetIds": {
+        "portrait": "card_hero_maui.webp",
+        "frame": "frame_hero_maui.webp",
+        "sfxTrigger": "sfx_hero_maui_hook.ogg"
+      }
+    }
+  ]
+}
