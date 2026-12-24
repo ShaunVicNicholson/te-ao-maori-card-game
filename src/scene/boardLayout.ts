@@ -1,4 +1,4 @@
-import { MAX_LANES, type MatchState, type Side } from '../engine/types';
+import { MAX_LANES, type AtuaFaction, type MatchState, type Side } from '../engine/types';
 
 export const MIN_VISIBLE_LANES = 3;
 export const MAX_BOARD_LANES = MAX_LANES; // 10
@@ -114,21 +114,21 @@ export function getAdaptiveLayout(
   const usableWidthFrac = Math.max(0.55, uMax - uMin);
   const uMid = (uMin + uMax) / 2;
 
-  // Full 3D horizontal footprint: left carved pillar -> right Graveyard pedestal + hovering badge
-  const xLeft = -(boardWidth / 2 + 0.45);
-  const xRight = boardWidth / 2 + 2.08;
+  // Full 3D horizontal footprint: left carved pillar -> tightened right Deck Pile + Graveyard cluster
+  const xLeft = -(boardWidth / 2 + 0.42);
+  const xRight = boardWidth / 2 + 2.78;
   const worldSpanX = xRight - xLeft;
   const worldMidX = (xLeft + xRight) / 2;
 
   const tanHalfFov = Math.tan((CAMERA_FOV * Math.PI) / 360);
 
-  // Vertical fit targeting ~67%–68% of the arena stage height
-  const projectedHeight = (boardDepth + 0.42) * COS_PITCH + 0.72 * SIN_PITCH;
-  const targetVertFill = isCompact ? 0.67 : 0.68;
+  // Vertical fit targeting ~70%–74% of arena stage height with minimal dark voids
+  const projectedHeight = (boardDepth + 0.32) * COS_PITCH + 0.64 * SIN_PITCH;
+  const targetVertFill = isCompact ? 0.72 : 0.74;
   const dVert = projectedHeight / (targetVertFill * 2 * tanHalfFov);
 
-  // Horizontal fit with perspective near-plane margin for the closer lower-right Graveyard pedestal
-  const dHoriz = worldSpanX / (usableWidthFrac * 2 * tanHalfFov * aspect) + 1.15;
+  // Tightened horizontal fit keeping right-flank pedestals >= 16px inside viewport edge
+  const dHoriz = worldSpanX / (usableWidthFrac * 2 * tanHalfFov * aspect) + 0.55;
   const baseDistance = Math.max(dVert, dHoriz);
   const zoom = clampCameraZoom(cameraZoom);
   const distance = baseDistance / zoom;
@@ -137,8 +137,8 @@ export function getAdaptiveLayout(
   const visWidth = visHeight * aspect;
 
   const camX = worldMidX - (uMid - 0.5) * visWidth;
-  // Lift the 2.5D arena cleanly above the bottom Hand Dock so zero dead void remains
-  const bottomDockFrac = isCompact ? 0.22 : 0.215;
+  // Tuck 2.5D arena cleanly between Enemy Hand row and bottom Player Hand dock
+  const bottomDockFrac = isCompact ? 0.19 : 0.185;
   const lookZ = ((bottomDockFrac / 2) * visHeight) / COS_PITCH;
 
   return {
@@ -188,17 +188,75 @@ export function getHeroAnchor(
     : [heroWorldX, 0.55, getHalfZ('ENEMY')];
 }
 
+export function getDeckAnchor(side: Side, displaySlotCount = MIN_VISIBLE_LANES): [number, number, number] {
+  const { boardWidth } = getAdaptiveLayout(displaySlotCount);
+  const innerRightX = boardWidth / 2 + 0.90;
+  return side === 'PLAYER' ? [innerRightX, 0.24, getHalfZ('PLAYER')] : [innerRightX, 0.24, getHalfZ('ENEMY')];
+}
+
 export function getGraveyardAnchor(side: Side, displaySlotCount = MIN_VISIBLE_LANES): [number, number, number] {
   const { boardWidth } = getAdaptiveLayout(displaySlotCount);
-  const rightFlankX = boardWidth / 2 + 1.15;
-  return side === 'PLAYER' ? [rightFlankX, 0.24, getHalfZ('PLAYER')] : [rightFlankX, 0.24, getHalfZ('ENEMY')];
+  const outerRightX = boardWidth / 2 + 2.12;
+  return side === 'PLAYER' ? [outerRightX, 0.24, getHalfZ('PLAYER')] : [outerRightX, 0.24, getHalfZ('ENEMY')];
+}
+
+export interface ActiveCardDraw {
+  id: string;
+  side: Side;
+  cardId?: string;
+  startedAt: number;
+}
+
+export interface ActiveWhakapapaPulse {
+  id: string;
+  side: Side;
+  faction: AtuaFaction;
+  tier: number;
+  startedAt: number;
 }
 
 export interface ActiveShockwave {
   id: string;
   laneIndex: number;
   side: Side;
-  faction: 'TANE_MAHUTA' | 'WHIRO';
+  faction: AtuaFaction;
+  startedAt: number;
+}
+
+export interface ActiveDodgeBlur {
+  id: string;
+  unitInstanceId: string;
+  laneIndex: number;
+  side: Side;
+  startedAt: number;
+}
+
+export interface ActiveTideSlide {
+  id: string;
+  unitInstanceId: string;
+  side: Side;
+  fromLaneIndex: number;
+  toLaneIndex: number;
+  startedAt: number;
+}
+
+export interface ActiveLightningArc {
+  id: string;
+  from: [number, number, number];
+  targets: Array<[number, number, number]>;
+  startedAt: number;
+}
+
+export interface ActiveSkyDive {
+  id: string;
+  from: [number, number, number];
+  to: [number, number, number];
+  startedAt: number;
+}
+
+export interface ActivePierceSlash {
+  id: string;
+  position: [number, number, number];
   startedAt: number;
 }
 

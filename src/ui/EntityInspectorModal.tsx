@@ -23,6 +23,7 @@ import { UI_STRINGS, type LanguageMode } from './i18n';
 
 export type InspectedEntity =
   | { kind: 'HERO'; side: Side }
+  | { kind: 'HERO_DEF'; heroId: string; level?: number }
   | { kind: 'CARD'; card: CardDefinition; unit?: LaneUnit };
 
 interface EntityInspectorModalProps {
@@ -45,6 +46,14 @@ const FACTION_LABELS: Record<string, string> = {
   TUMATAUENGA: 'Tūmatauenga • War',
 };
 
+const TIPUA_FORM_GUIDE = [
+  { faction: 'TANE_MAHUTA', icon: '🌿', title: 'Kererū Guise (Tāne-mahuta)', desc: 'Whakanoa cleanse on self & adjacent allies, +20% Dodge, and 350 Root Barrier on deploy. Attack heals lowest-HP ally & builds Barrier.' },
+  { faction: 'TANGAROA', icon: '🌊', title: 'Te Matau-a-Māui (Tangaroa)', desc: 'Hooks the strongest enemy to Lane 1 & delays enemy Hand by +1 Wait on deploy. Attack hooks, strikes (350), and delays.' },
+  { faction: 'TAWHIRIMATEA', icon: '⚡', title: 'Kāhu Flight (Tāwhirimātea)', desc: 'Aerial 220 lightning AoE + Paralysis on deploy. Attack dives straight past blockers to strike the opposing Hero for 350 storm damage.' },
+  { faction: 'TUMATAUENGA', icon: '⚔', title: 'Sun-Snarer Toa (Tūmatauenga)', desc: 'Unyielding immunity, +180 ATK, and binds opposing lane enemy on deploy. Attack pierces Barriers & Stoneskin for 350 damage.' },
+  { faction: 'WHIRO', icon: '🌑', title: 'Shadow of Rarohenga (Whiro)', desc: 'Marks enemy with Mākutu: Backlash (260) and drains 240 HP on deploy. Attack drains 350 HP, strips 1 buff, and applies Backlash.' },
+] as const;
+
 export function EntityInspectorModal({
   entity,
   matchState,
@@ -58,12 +67,22 @@ export function EntityInspectorModal({
   const [tab, setTab] = useState<InspectorTab>('BIO');
   const [previewBorder, setPreviewBorder] = useState<KillBorderTier | null>(null);
 
-  const isHero = entity.kind === 'HERO';
-  const heroSide = isHero ? entity.side : 'PLAYER';
-  const heroState = heroSide === 'PLAYER' ? matchState.playerHero : matchState.enemyHero;
-  const heroDef = isHero ? getHeroDefinition(heroState.definitionId, DEFAULT_CATALOG) : null;
-  const cardDef = !isHero ? entity.card : null;
-  const liveUnit = !isHero ? entity.unit : undefined;
+  const isHero = entity.kind === 'HERO' || entity.kind === 'HERO_DEF';
+  const isLiveHero = entity.kind === 'HERO';
+  const heroSide = isLiveHero ? entity.side : 'PLAYER';
+  const heroState = isLiveHero
+    ? heroSide === 'PLAYER'
+      ? matchState.playerHero
+      : matchState.enemyHero
+    : null;
+  const heroDef =
+    entity.kind === 'HERO'
+      ? getHeroDefinition(heroState!.definitionId, DEFAULT_CATALOG)
+      : entity.kind === 'HERO_DEF'
+      ? getHeroDefinition(entity.heroId, DEFAULT_CATALOG)
+      : null;
+  const cardDef = entity.kind === 'CARD' ? entity.card : null;
+  const liveUnit = entity.kind === 'CARD' ? entity.unit : undefined;
 
   const entityId = isHero ? heroDef!.id : cardDef!.id;
   const entityType: 'HERO' | 'CARD' = isHero ? 'HERO' : 'CARD';
@@ -71,7 +90,12 @@ export function EntityInspectorModal({
   const heroCareer = isHero ? getHeroCareerEntry(career, entityId) : null;
   const cardCareer = !isHero ? getCardCareerEntry(career, entityId) : null;
 
-  const level = isHero ? heroState.level ?? heroCareer!.level : liveUnit?.level ?? cardCareer!.level;
+  const level =
+    entity.kind === 'HERO'
+      ? heroState!.level ?? heroCareer!.level
+      : entity.kind === 'HERO_DEF'
+      ? entity.level ?? heroCareer!.level
+      : liveUnit?.level ?? cardCareer!.level;
   const maxLevel = isHero ? 10 : cardCareer!.maxLevel;
   const mokoTier = isHero ? heroCareer!.mokoTier : cardCareer!.mokoTier;
   const mokoHistory = isHero ? heroCareer!.mokoHistory : cardCareer!.mokoHistory;
@@ -97,12 +121,12 @@ export function EntityInspectorModal({
   }, [isHero, heroDef, cardDef]);
 
   const metrics = getBoardFramingMetrics(matchState, DEFAULT_CATALOG);
-  const factionCount = isHero
+  const factionCount = isLiveHero
     ? heroSide === 'PLAYER'
       ? metrics.playerWhakapapaCount
       : metrics.enemyWhakapapaCount
     : 0;
-  const activeTier = isHero
+  const activeTier = isLiveHero
     ? heroSide === 'PLAYER'
       ? metrics.playerActiveWhakapapaTier
       : metrics.enemyActiveWhakapapaTier
@@ -111,6 +135,7 @@ export function EntityInspectorModal({
   const faction = isHero ? heroDef!.faction : cardDef!.traits[0];
   const isTane = faction === 'TANE_MAHUTA';
   const isWhiro = faction === 'WHIRO';
+  const factionClass = `faction-${faction.toLowerCase()}`;
   const starLevel = isHero ? heroDef!.starLevel : cardDef!.rarity;
   const name = isHero ? heroDef!.name : cardDef!.name;
   const reoSubtitle = isHero ? heroDef!.reoTitle : cardDef!.reoName;
@@ -140,7 +165,7 @@ export function EntityInspectorModal({
       }}
     >
       <div
-        className={`hero-details-modal entity-inspector-modal ${
+        className={`hero-details-modal entity-inspector-modal ${factionClass} ${
           isTane ? 'faction-tane' : isWhiro ? 'faction-whiro' : 'faction-neutral'
         }`}
       >
@@ -173,7 +198,13 @@ export function EntityInspectorModal({
                 Lv {level} / {maxLevel}
               </span>
               <span className="hero-side-tag">
-                {isHero ? (heroSide === 'PLAYER' ? 'Player Hero' : 'Enemy Hero') : `Cost ${cardDef!.deckCost} • Wait ${cardDef!.waitTime}`}
+                {isLiveHero
+                  ? heroSide === 'PLAYER'
+                    ? 'Player Hero'
+                    : 'Enemy Hero'
+                  : isHero
+                  ? `Base HP ${heroDef!.baseHp} • ${heroDef!.activeSkill.manaCost} Mana`
+                  : `Cost ${cardDef!.deckCost} • Wait ${cardDef!.waitTime}`}
               </span>
             </div>
 
@@ -190,7 +221,7 @@ export function EntityInspectorModal({
               )}
             </div>
 
-            {isHero ? (
+            {isLiveHero && heroState ? (
               <div className="hero-modal-bars">
                 <div className="bar-wrap">
                   <div className="bar-label">
@@ -227,6 +258,12 @@ export function EntityInspectorModal({
                     />
                   </div>
                 </div>
+              </div>
+            ) : isHero ? (
+              <div className="card-modal-stats-row">
+                <span className="stat-chip">Base HP <strong>{heroDef!.baseHp}</strong></span>
+                <span className="stat-chip">Active Cost <strong>{heroDef!.activeSkill.manaCost}</strong></span>
+                <span className="stat-chip">Shards <strong>{heroCareer!.shardsOwned}</strong></span>
               </div>
             ) : (
               <div className="card-modal-stats-row">
@@ -397,27 +434,70 @@ export function EntityInspectorModal({
                   </section>
                 </>
               ) : (
-                <section className="hero-modal-section">
-                  <h3>Native Card Skills</h3>
-                  <div className="hero-talent-list">
-                    {cardDef!.skills.map((sk) => {
-                      const unlocked = level >= sk.unlockLevel;
-                      return (
-                        <div key={sk.id} className={`hero-ability-card ${unlocked ? '' : 'is-dormant'}`}>
-                          <div className="hero-ability-head">
-                            <strong>{sk.name}</strong>
-                            <span className="hero-ability-badge">
-                              Lv {sk.unlockLevel} • {sk.trigger} • {sk.inheritable ? 'Inheritable' : 'Locked'}
-                            </span>
+                <>
+                  {!isHero && cardDef!.traits.length > 1 && (
+                    <div className="inspector-multi-traits" data-testid="inspector-multi-traits">
+                      {cardDef!.traits.map((tr) => {
+                        const isActiveForm = liveUnit?.activeTipuaForm === tr;
+                        return (
+                          <span
+                            key={tr}
+                            className={`inspector-trait-pill ${isActiveForm ? 'is-active' : ''}`}
+                          >
+                            {FACTION_LABELS[tr]?.split('•')[0].trim() ?? tr}
+                            {isActiveForm ? ' • ACTIVE' : ''}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <section className="hero-modal-section">
+                    <h3>Native Card Skills</h3>
+                    <div className="hero-talent-list">
+                      {cardDef!.skills.map((sk) => {
+                        const unlocked = level >= sk.unlockLevel;
+                        return (
+                          <div key={sk.id} className={`hero-ability-card ${unlocked ? '' : 'is-dormant'}`}>
+                            <div className="hero-ability-head">
+                              <strong>{sk.name}</strong>
+                              <span className="hero-ability-badge">
+                                Lv {sk.unlockLevel} • {sk.trigger} • {sk.inheritable ? 'Inheritable' : 'Locked'}
+                              </span>
+                            </div>
+                            <p>
+                              {sk.effectType} ({sk.value}) → {sk.target}
+                            </p>
                           </div>
-                          <p>
-                            {sk.effectType} ({sk.value}) → {sk.target}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  {!isHero && cardDef!.id === 'tipua_maui' && (
+                    <section className="hero-modal-section" data-testid="maui-tipua-forms">
+                      <h3>5 Tipua Elemental Forms (Tipua Alignment)</h3>
+                      <div className="hero-wp-grid">
+                        {TIPUA_FORM_GUIDE.map((fg) => {
+                          const isActiveForm = liveUnit?.activeTipuaForm === fg.faction;
+                          return (
+                            <div
+                              key={fg.faction}
+                              className={`hero-wp-item ${isActiveForm ? 'is-met is-active' : ''}`}
+                            >
+                              <div className="hero-ability-head">
+                                <span className="hero-wp-tier-badge">{fg.icon}</span>
+                                <strong>{fg.title}</strong>
+                                {isActiveForm && <span className="hero-wp-active-tag">ACTIVE</span>}
+                              </div>
+                              <p>{fg.desc}</p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  )}
+                </>
               )}
 
               {/* Tā Moko Special Learnt Ability (4th Skill Slot) */}

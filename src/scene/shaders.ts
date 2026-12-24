@@ -16,25 +16,58 @@ const TA_MOKO_FRAGMENT = /* glsl */ `
   uniform sampler2D uBaseTexture;
   uniform sampler2D uMokoMask;
   uniform vec3 uAtuaColor;
-  uniform float uIgnitionProgress; // 0.0 = Base Ink, 1.0 = Fully Ignited
-  uniform float uHasMoko;          // 0.0 = NONE (hide tattoo lines), 1.0 = Engraved/Preview
+  uniform vec3 uSecondaryAtuaColor;
+  uniform float uIgnitionProgress;  // 0.0 = Base Ink, 1.0 = Fully Ignited (primary)
+  uniform float uSecondaryIgnition; // 0.0 = Stone-Grey/Ink, 1.0 = Fully Ignited (secondary)
+  uniform float uHasMoko;           // 0.0 = NONE (hide tattoo lines), 1.0 = Engraved/Preview
+  uniform float uIsMultiTrait;      // 1.0 = 2-Trait Split shader (R=primary, G=secondary)
+  uniform float uIsFiveTrait;       // 1.0 = 5-Trait Split shader (R=mask, G=sector 0..4)
+  uniform float uActiveTraitIndex;  // 0.0..4.0 active Tipua sector when uIsFiveTrait >= 0.5
+  uniform float uPrimaryActive;     // 0.0 = Dormant stone-grey, 1.0 = Active color
+  uniform float uSecondaryActive;   // 0.0 = Dormant stone-grey, 1.0 = Active color
   uniform float uTime;
   varying vec2 vUv;
 
   void main() {
     vec4 baseColor = texture2D(uBaseTexture, vUv);
-    vec4 mokoData = texture2D(uMokoMask, vUv); // R channel holds moko line density
+    vec4 mokoData = texture2D(uMokoMask, vUv);
 
-    // Base State: Natural Traditional Ink
+    // Base State: Natural Traditional Ink / Dormant Faded Stone-Grey
     vec3 inkColor = vec3(0.05, 0.05, 0.07);
+    vec3 stoneGrey = vec3(0.45, 0.47, 0.50);
 
-    // Ignited State: Animated energy noise passing through the pattern
+    // Ignited State: Animated energy wave passing through carved lines
     float pulse = sin(uTime * 3.5 + (vUv.y * 10.0)) * 0.5 + 0.5;
-    vec3 glowingMoko = mix(inkColor, uAtuaColor * (1.5 + pulse), uIgnitionProgress);
+    float pulseAlt = sin(uTime * 3.0 - (vUv.x * 9.0)) * 0.5 + 0.5;
 
-    // Gated composite: only apply moko when uHasMoko > 0.0 (prevents tattoo lines on un-upgraded Level 1 cards)
-    float effectiveMask = mokoData.r * uHasMoko;
-    vec3 finalOutput = mix(baseColor.rgb, glowingMoko, effectiveMask);
+    vec3 finalOutput = baseColor.rgb;
+
+    if (uIsFiveTrait >= 0.5) {
+      // 5-Trait Split Tā Moko Shader (Māui tipua_maui): R = line opacity, G = Atua sector 0..4
+      float sector = clamp(floor(mokoData.g * 5.0), 0.0, 4.0);
+      float isActive = step(abs(sector - uActiveTraitIndex), 0.45);
+      vec3 activeGlow = mix(inkColor, uAtuaColor * (1.55 + pulse), uIgnitionProgress);
+      vec3 mokoCol = mix(stoneGrey, activeGlow, isActive);
+      finalOutput = mix(finalOutput, mokoCol, mokoData.r * uHasMoko);
+    } else if (uIsMultiTrait >= 0.5) {
+      // Multi-Trait 5-Star Split Tā Moko Shader (e.g. Te Pouākai: TAWHIRIMATEA + TANE_MAHUTA)
+      vec3 primaryCol = mix(
+        stoneGrey,
+        mix(inkColor, uAtuaColor * (1.45 + pulse), uIgnitionProgress),
+        uPrimaryActive
+      );
+      vec3 secondaryCol = mix(
+        stoneGrey,
+        mix(inkColor, uSecondaryAtuaColor * (1.45 + pulseAlt), uSecondaryIgnition),
+        uSecondaryActive
+      );
+      finalOutput = mix(finalOutput, primaryCol, mokoData.r * uHasMoko);
+      finalOutput = mix(finalOutput, secondaryCol, mokoData.g * uHasMoko);
+    } else {
+      vec3 glowingMoko = mix(inkColor, uAtuaColor * (1.5 + pulse), uIgnitionProgress);
+      float effectiveMask = mokoData.r * uHasMoko;
+      finalOutput = mix(finalOutput, glowingMoko, effectiveMask);
+    }
 
     gl_FragColor = vec4(finalOutput, baseColor.a);
 
@@ -47,15 +80,15 @@ const TA_MOKO_FRAGMENT = /* glsl */ `
 export function getAtuaShaderColor(faction: AtuaFaction): THREE.Color {
   switch (faction) {
     case 'TANE_MAHUTA':
-      return new THREE.Color(0.09, 0.88, 0.49); // Pounamu green
+      return new THREE.Color(0.09, 0.88, 0.49); // Pounamu emerald-green
     case 'WHIRO':
       return new THREE.Color(0.68, 0.24, 1.0); // Abyss void purple
     case 'TANGAROA':
-      return new THREE.Color(0.12, 0.78, 0.92);
+      return new THREE.Color(0.12, 0.84, 0.94); // Translucent Moana turquoise
     case 'TAWHIRIMATEA':
-      return new THREE.Color(0.32, 0.62, 1.0);
+      return new THREE.Color(0.28, 0.66, 1.0); // Storm electric-blue
     case 'TUMATAUENGA':
-      return new THREE.Color(0.92, 0.26, 0.18);
+      return new THREE.Color(0.92, 0.28, 0.16); // Kōkōwai crimson-ochre
   }
 }
 
@@ -63,9 +96,17 @@ export function createTaMokoMaterial(params: {
   baseTexture: THREE.Texture;
   mokoMask: THREE.Texture;
   faction: AtuaFaction;
+  secondaryFaction?: AtuaFaction;
+  isMultiTrait?: boolean;
+  isFiveTrait?: boolean;
+  activeTraitIndex?: number;
+  primaryActive?: boolean;
+  secondaryActive?: boolean;
   hasMoko: boolean;
   ignitionProgress: number;
+  secondaryIgnition?: number;
 }): THREE.ShaderMaterial {
+  const secFaction = params.secondaryFaction ?? params.faction;
   return new THREE.ShaderMaterial({
     vertexShader: TA_MOKO_VERTEX,
     fragmentShader: TA_MOKO_FRAGMENT,
@@ -73,8 +114,15 @@ export function createTaMokoMaterial(params: {
       uBaseTexture: { value: params.baseTexture },
       uMokoMask: { value: params.mokoMask },
       uAtuaColor: { value: getAtuaShaderColor(params.faction) },
+      uSecondaryAtuaColor: { value: getAtuaShaderColor(secFaction) },
       uIgnitionProgress: { value: params.ignitionProgress },
+      uSecondaryIgnition: { value: params.secondaryIgnition ?? (params.secondaryActive ? params.ignitionProgress : 0.0) },
       uHasMoko: { value: params.hasMoko ? 1.0 : 0.0 },
+      uIsMultiTrait: { value: params.isMultiTrait ? 1.0 : 0.0 },
+      uIsFiveTrait: { value: params.isFiveTrait ? 1.0 : 0.0 },
+      uActiveTraitIndex: { value: params.activeTraitIndex ?? 0.0 },
+      uPrimaryActive: { value: params.primaryActive === false ? 0.0 : 1.0 },
+      uSecondaryActive: { value: params.secondaryActive ? 1.0 : 0.0 },
       uTime: { value: 0 },
     },
     toneMapped: true,
@@ -133,14 +181,20 @@ const PAUA_FRAGMENT = /* glsl */ `
 `;
 
 export function createPauaFresnelMaterial(card: CardDefinition): THREE.ShaderMaterial {
-  const isTane = card.traits.includes('TANE_MAHUTA');
+  const baseHex: Record<AtuaFaction, string> = {
+    TANE_MAHUTA: '#2c2218',
+    TANGAROA: '#132a33',
+    TAWHIRIMATEA: '#1d2433',
+    TUMATAUENGA: '#361a14',
+    WHIRO: '#191321',
+  };
   return new THREE.ShaderMaterial({
     vertexShader: PAUA_VERTEX,
     fragmentShader: PAUA_FRAGMENT,
     uniforms: {
       uTime: { value: 0 },
       uBaseWood: {
-        value: isTane ? new THREE.Color('#2c2218') : new THREE.Color('#191321'),
+        value: new THREE.Color(baseHex[card.traits[0]]),
       },
       uAccent: { value: getAtuaShaderColor(card.traits[0]) },
       uRarityBoost: { value: Math.max(0, (card.rarity - 2) / 3) },
@@ -257,6 +311,42 @@ export function createOverrideShockwaveMaterial(color: THREE.Color): THREE.Shade
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
+    toneMapped: true,
+  });
+}
+
+/**
+ * Per-lane, per-half animated kōwhaiwhai divider strip shader.
+ * Lights strictly in the occupying card's Atua faction color with zero cross-center bleed.
+ */
+const HALF_DIVIDER_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uColor;
+  varying vec2 vUv;
+
+  void main() {
+    float edgeFadeX = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+    float edgeFadeY = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.75, vUv.y);
+    float wave = sin(vUv.x * 12.0 - uTime * 2.8) * 0.5 + 0.5;
+    float pulse = 0.72 + 0.28 * wave;
+    vec3 outCol = uColor * (1.15 * pulse + 0.35 * pow(edgeFadeY, 2.0));
+    float alpha = clamp(edgeFadeX * (0.55 + 0.45 * edgeFadeY), 0.0, 1.0);
+    gl_FragColor = vec4(outCol, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+export function createHalfDividerStripMaterial(faction: AtuaFaction): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    vertexShader: KOWHAI_VERTEX,
+    fragmentShader: HALF_DIVIDER_FRAGMENT,
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: getAtuaShaderColor(faction) },
+    },
+    transparent: true,
+    depthWrite: false,
     toneMapped: true,
   });
 }

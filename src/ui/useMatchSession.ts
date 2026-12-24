@@ -1,20 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_CATALOG,
-  STAGE1_TANE_DECK,
-  STAGE1_WHIRO_DECK,
+  STAGE2_PRESET_DECKS,
   applyWeroChoice,
   computeAutoPlayActions,
   createMatch,
   deploySingleCard,
   getCardDefinition,
+  getHeroDefinition,
+  getSanitizedMatchStateForPlayer,
+  initializeInteractiveMatch,
+  resolveValidHeroId,
   runOpeningEnemyTurnIfNeeded,
   runPlayerCombatAndEnemyTurn,
+  type AtuaFaction,
   type EngineEvent,
   type EventPlaybackStep,
   type KillBorderTier,
   type MatchState,
   type PlayerMatchAction,
+  type TurnOrderMode,
 } from '../engine';
 import {
   computeVisibleLaneCount,
@@ -23,13 +28,22 @@ import {
   getHeroAnchor,
   getLaneX,
   playSfx,
+  stopAdaptiveAmbience,
+  updateAdaptiveAmbience,
   type ActiveAttackLunge,
+  type ActiveCardDraw,
+  type ActiveDodgeBlur,
   type ActiveExileBurst,
   type ActiveHeroStrike,
   type ActiveHookDrag,
+  type ActiveLightningArc,
   type ActiveMauriOrb,
+  type ActivePierceSlash,
   type ActiveResurrectionRise,
   type ActiveShockwave,
+  type ActiveSkyDive,
+  type ActiveTideSlide,
+  type ActiveWhakapapaPulse,
 } from '../scene';
 import {
   buildCareerKillBaseline,
@@ -42,7 +56,20 @@ import {
 export interface FloatingPopup {
   id: string;
   text: string;
-  kind: 'damage' | 'counter' | 'heal' | 'cleanse' | 'makutu' | 'override' | 'whakapapa' | 'hero';
+  kind:
+    | 'damage'
+    | 'counter'
+    | 'heal'
+    | 'cleanse'
+    | 'makutu'
+    | 'override'
+    | 'whakapapa'
+    | 'hero'
+    | 'dodge'
+    | 'tide'
+    | 'storm'
+    | 'pierce'
+    | 'maramataka';
   laneIndex: number;
   side: 'PLAYER' | 'ENEMY' | 'CENTER';
   createdAt: number;
@@ -50,30 +77,144 @@ export interface FloatingPopup {
 
 export type TerrainPersistenceMode = 'persistent' | 'card-linked';
 
-function makeInitialMatch(
+export interface QuickPresetOption {
+  id: string;
+  label: string;
+  heroId: string;
+  cardIds: readonly string[];
+  faction: AtuaFaction;
+}
+
+export const QUICK_PRESET_OPTIONS: readonly QuickPresetOption[] = [
+  ...STAGE2_PRESET_DECKS.map((p) => ({
+    id: p.id,
+    label: p.id === 'preset_hybrid_pouakai' ? 'Hybrid — Te Pouākai' : `${p.name} (${getHeroDefinition(p.heroId, DEFAULT_CATALOG).name})`,
+    heroId: p.heroId,
+    cardIds: p.cardIds,
+    faction: getHeroDefinition(p.heroId, DEFAULT_CATALOG).faction,
+  })),
+  {
+    id: 'preset_tu_striker',
+    label: 'Tū-Rangatira (5★ Taiaha Hook)',
+    heroId: 'hero_tumatauenga_02',
+    cardIds: STAGE2_PRESET_DECKS[4].cardIds,
+    faction: 'TUMATAUENGA',
+  },
+  {
+    id: 'preset_kupe_striker',
+    label: 'Kupe-o-te-Moana (5★ Ocean Hook)',
+    heroId: 'hero_tangaroa_02',
+    cardIds: STAGE2_PRESET_DECKS[2].cardIds,
+    faction: 'TANGAROA',
+  },
+];
+
+function getPresetById(id: string): QuickPresetOption {
+  return QUICK_PRESET_OPTIONS.find((p) => p.id === id) ?? QUICK_PRESET_OPTIONS[0];
+}
+
+export interface SessionMatchSetup {
+  playerHeroId: string;
+  playerHeroLevel: number;
+  playerCardIds: string[];
+  enemyHeroId: string;
+  enemyHeroLevel: number;
+  enemyCardIds: string[];
+  turnOrderMode?: TurnOrderMode;
+}
+
+export interface InitiativeBannerState {
+  firstPlayer: 'PLAYER' | 'ENEMY';
+  responderSide: 'PLAYER' | 'ENEMY';
+  choice: 'MEASURED_RESPONSE' | 'FIERCE_CHALLENGE';
+  ts: number;
+}
+
+function makeCustomMatch(
   seed: string,
   terrainPersistence: TerrainPersistenceMode,
-  career: CareerStoreState
+  career: CareerStoreState,
+  setup: SessionMatchSetup
 ): MatchState {
-  // firstPlayer: 'ENEMY' so the human PLAYER receives the Wero Opening Phase choice,
-  // then watches Enemy Turn 1 step sequentially before taking Turn 2!
+  const safePlayerHero = resolveValidHeroId(setup.playerHeroId);
+  const safeEnemyHero = resolveValidHeroId(setup.enemyHeroId);
   return createMatch({
-    matchId: `stage1_${seed}`,
+    matchId: `s2_${seed}`,
     rngSeed: seed,
     terrainPersistence,
-    firstPlayer: 'ENEMY',
-    playerHeroId: 'hero_tane_01',
-    enemyHeroId: 'hero_whiro_01',
-    playerHeroLevel: career.heroes.hero_tane_01?.level ?? 1,
-    enemyHeroLevel: career.heroes.hero_whiro_01?.level ?? 1,
+    turnOrderMode: setup.turnOrderMode ?? 'RANDOM',
+    playerHeroId: safePlayerHero,
+    enemyHeroId: safeEnemyHero,
+    playerHeroLevel: setup.playerHeroLevel,
+    enemyHeroLevel: setup.enemyHeroLevel,
     careerKillBaseline: buildCareerKillBaseline(career),
-    playerDeck: [...STAGE1_TANE_DECK],
-    enemyDeck: [...STAGE1_WHIRO_DECK],
+    playerDeck: [...setup.playerCardIds],
+    enemyDeck: [...setup.enemyCardIds],
+    enableMaramataka: true,
   });
+}
+
+function presetIdsToSetup(
+  career: CareerStoreState,
+  playerPresetId: string,
+  enemyPresetId: string,
+  turnOrderMode: TurnOrderMode = 'RANDOM'
+): SessionMatchSetup {
+  const pPreset = getPresetById(playerPresetId);
+  const ePreset = getPresetById(enemyPresetId);
+  const safePlayerHero = resolveValidHeroId(pPreset.heroId);
+  const safeEnemyHero = resolveValidHeroId(ePreset.heroId);
+  return {
+    playerHeroId: safePlayerHero,
+    playerHeroLevel:
+      career.heroes[safePlayerHero]?.level ?? (safePlayerHero === 'hero_tumatauenga_02' || safePlayerHero === 'hero_tangaroa_02' ? 5 : 1),
+    playerCardIds: [...pPreset.cardIds],
+    enemyHeroId: safeEnemyHero,
+    enemyHeroLevel: career.heroes[safeEnemyHero]?.level ?? 1,
+    enemyCardIds: [...ePreset.cardIds],
+    turnOrderMode,
+  };
+}
+
+function makePresetMatch(
+  seed: string,
+  terrainPersistence: TerrainPersistenceMode,
+  career: CareerStoreState,
+  playerPresetId: string,
+  enemyPresetId: string
+): MatchState {
+  return makeCustomMatch(
+    seed,
+    terrainPersistence,
+    career,
+    presetIdsToSetup(career, playerPresetId, enemyPresetId)
+  );
 }
 
 let seq = 1;
 const uid = (prefix: string) => `${prefix}_${seq++}`;
+
+const TERRAIN_LABEL: Record<AtuaFaction | 'NEUTRAL', string> = {
+  NEUTRAL: 'Neutral',
+  TANE_MAHUTA: 'Ngahere Canopy',
+  TANGAROA: 'Surging Tide',
+  TAWHIRIMATEA: 'Raging Squall',
+  TUMATAUENGA: 'Kōkōwai Battleground',
+  WHIRO: 'Rarohenga Mist',
+};
+
+const HERO_SKILL_LABEL: Record<string, string> = {
+  leaf_bloom: 'Gift of Tāne!',
+  rarohenga_curse: 'Curse of Rarohenga!',
+  roots_of_tane: 'Roots of Tāne!',
+  grasp_of_rarohenga: 'Grasp of Rarohenga!',
+  matau_o_tangaroa: 'Te Matau-a-Tangaroa!',
+  uira_barrage: 'Uira Barrage!',
+  te_wero_o_tu: 'Te Wero o Tū!',
+  tidal_surge: 'Tidal Surge!',
+  cyclone_fury: 'Cyclone Fury!',
+  fury_of_tu: 'Fury of Tū!',
+};
 
 function describeEvent(event: EngineEvent): string {
   switch (event.type) {
@@ -81,22 +222,30 @@ function describeEvent(event: EngineEvent): string {
       return `Lane ${event.payload.laneIndex + 1} manifests!`;
     case 'LANES_COLLAPSED':
       return `Lanes collapse to ${event.payload.newLaneCount}`;
+    case 'WERO_RESOLVED':
+      return `${event.payload.responderSide === 'PLAYER' ? 'Player' : 'Enemy'} chose ${
+        event.payload.choice === 'FIERCE_CHALLENGE' ? 'Fierce Challenge' : 'Measured Response'
+      }`;
+    case 'CARD_DRAWN':
+      return event.payload.side === 'PLAYER' ? 'Player draws a card' : 'Opponent draws a card';
     case 'UNIT_DEPLOYED': {
       const def = getCardDefinition(event.payload.unit.cardId, DEFAULT_CATALOG);
       return `${event.payload.side === 'PLAYER' ? 'Player' : 'Enemy'} deploys ${def.name} → Lane ${event.payload.laneIndex + 1}`;
     }
     case 'TERRAIN_OVERRIDDEN':
-      return `Instant Terrain Override on Lane ${event.payload.laneIndex + 1}!`;
+      return `Instant Override → ${TERRAIN_LABEL[event.payload.newTerrain]} (Lane ${event.payload.laneIndex + 1})!`;
     case 'TERRAIN_CHANGED':
-      return `Lane ${event.payload.laneIndex + 1} shifts to ${event.payload.terrain === 'TANE_MAHUTA' ? 'Ngahere Canopy' : event.payload.terrain === 'WHIRO' ? 'Rarohenga Mist' : 'Neutral'}`;
+      return `Lane ${event.payload.laneIndex + 1} shifts to ${TERRAIN_LABEL[event.payload.terrain]}`;
+    case 'MARAMATAKA_SHIFTED':
+      return `Maramataka: ${event.payload.phase.replace(/_/g, ' ')} (${event.payload.alignedFaction})`;
+    case 'DODGE_TRIGGERED':
+      return `Lane ${event.payload.laneIndex + 1}: DODGE!`;
+    case 'TIDE_SHIFTED':
+      return `Tide Shift: Lane ${event.payload.fromLaneIndex + 1} → Lane ${event.payload.toLaneIndex + 1}`;
     case 'WHAKAPAPA_TRIGGERED':
-      return `${event.payload.side === 'PLAYER' ? 'Te Wao Nui' : 'Te Pōuri'} awakens Whakapapa ${event.payload.tier}!`;
+      return `${event.payload.faction} awakens Whakapapa ${event.payload.tier}!`;
     case 'HERO_SKILL_FIRED':
-      return event.payload.skillId === 'leaf_bloom'
-        ? '100 Mana — Gift of Tāne!'
-        : event.payload.skillId === 'maui_hook'
-        ? '100 Mana — Te Matau-a-Māui!'
-        : '100 Mana — Curse of Rarohenga!';
+      return `100 Mana — ${HERO_SKILL_LABEL[event.payload.skillId] ?? event.payload.skillId}`;
     case 'UNIT_DRAGGED_TO_FRONT':
       return `Hook drags target from Lane ${event.payload.fromLaneIndex + 1} → Lane 1!`;
     case 'HERO_STRIKE_RESOLVED':
@@ -107,7 +256,7 @@ function describeEvent(event: EngineEvent): string {
       return `Resurrection blocked (${event.payload.reason})`;
     case 'SKILL_TRIGGERED':
       if (event.payload.skillId === 'makutu_backlash_trigger') return 'Mākutu: Backlash triggers!';
-      if (event.payload.effectType === 'REVIVE') return 'Revive triggered (1x max)!';
+      if (event.payload.effectType === 'REVIVE') return `${event.payload.skillId} triggered!`;
       return `${event.payload.skillId} (${event.payload.effectType})`;
     case 'ATTACK_RESOLVED':
       return event.payload.hitHeroDirectly
@@ -116,7 +265,7 @@ function describeEvent(event: EngineEvent): string {
     case 'STATUS_APPLIED':
       return `${event.payload.status} applied`;
     case 'STATUS_CLEANSED':
-      return `Whakanoa cleansed ${event.payload.cleansedStatuses.join(', ')}`;
+      return `Stripped/Cleansed ${event.payload.cleansedStatuses.join(', ')}`;
     case 'UNIT_DIED':
       return `Unit fell on Lane ${event.payload.laneIndex + 1} — Mauri released`;
     case 'UNIT_RESURRECTED':
@@ -138,16 +287,68 @@ export interface MilestoneToast {
   totalKills: number;
 }
 
+function findDominantBoardFaction(state: MatchState): { faction: AtuaFaction; intensity: number } {
+  const counts: Record<AtuaFaction, number> = {
+    TANE_MAHUTA: 0,
+    TANGAROA: 0,
+    TAWHIRIMATEA: 0,
+    TUMATAUENGA: 0,
+    WHIRO: 0,
+  };
+  let total = 0;
+  for (const lane of state.lanes) {
+    if (lane.playerTerrain !== 'NEUTRAL') {
+      counts[lane.playerTerrain] += 1;
+      total += 1;
+    }
+    if (lane.enemyTerrain !== 'NEUTRAL') {
+      counts[lane.enemyTerrain] += 1;
+      total += 1;
+    }
+  }
+  if (total === 0) {
+    const pFac = getHeroDefinition(state.playerHero.definitionId, DEFAULT_CATALOG).faction;
+    return { faction: pFac, intensity: 0.25 };
+  }
+  let best: AtuaFaction = 'TANE_MAHUTA';
+  let bestCount = -1;
+  (Object.keys(counts) as AtuaFaction[]).forEach((fac) => {
+    if (counts[fac] > bestCount) {
+      bestCount = counts[fac];
+      best = fac;
+    }
+  });
+  return { faction: best, intensity: Math.min(1, 0.3 + total / 16) };
+}
+
 export function useMatchSession() {
   const [career, setCareer] = useState<CareerStoreState>(() => loadCareerState());
   const [seedCounter, setSeedCounter] = useState(1);
+  const [playerPresetId, setPlayerPresetId] = useState('preset_tane');
+  const [enemyPresetId, setEnemyPresetId] = useState('preset_whiro');
+  const [activeSetup, setActiveSetup] = useState(() =>
+    presetIdsToSetup(loadCareerState(), 'preset_tane', 'preset_whiro')
+  );
+  const [maramatakaShiftTs, setMaramatakaShiftTs] = useState<number>(0);
   const [terrainPersistence, setTerrainPersistenceState] = useState<TerrainPersistenceMode>('persistent');
   const [speed, setSpeed] = useState<1 | 2 | 3>(1);
   const [autoPlay, setAutoPlay] = useState(false);
-  const [matchState, setMatchState] = useState<MatchState>(() => {
+  const [initialBoot] = useState(() => {
     const initialCareer = loadCareerState();
-    return makeInitialMatch('matariki-stage1-1', 'persistent', initialCareer);
+    const raw = makePresetMatch('matariki-s2-1', 'persistent', initialCareer, 'preset_tane', 'preset_whiro');
+    return initializeInteractiveMatch(raw, DEFAULT_CATALOG);
   });
+  const [matchState, setMatchState] = useState<MatchState>(() => initialBoot.finalState);
+  const [initiativeBanner, setInitiativeBanner] = useState<InitiativeBannerState | null>(() =>
+    initialBoot.weroEvent
+      ? {
+          firstPlayer: initialBoot.weroEvent.payload.firstPlayer,
+          responderSide: initialBoot.weroEvent.payload.responderSide,
+          choice: initialBoot.weroEvent.payload.choice,
+          ts: Date.now(),
+        }
+      : null
+  );
   const [isResolving, setIsResolving] = useState(false);
   const [eventTicker, setEventTicker] = useState<string | null>(null);
   const [activeCombatLane, setActiveCombatLane] = useState<number | null>(null);
@@ -155,8 +356,17 @@ export function useMatchSession() {
   const [mauriOrbs, setMauriOrbs] = useState<ActiveMauriOrb[]>([]);
   const [resurrectionRises, setResurrectionRises] = useState<ActiveResurrectionRise[]>([]);
   const [exileBursts, setExileBursts] = useState<ActiveExileBurst[]>([]);
+  const [cardDraws, setCardDraws] = useState<ActiveCardDraw[]>([]);
+  const [whakapapaPulses, setWhakapapaPulses] = useState<ActiveWhakapapaPulse[]>([]);
+  const [playerWhakapapaFlashTs, setPlayerWhakapapaFlashTs] = useState<number>(0);
+  const [enemyWhakapapaFlashTs, setEnemyWhakapapaFlashTs] = useState<number>(0);
   const [hookDrags, setHookDrags] = useState<ActiveHookDrag[]>([]);
   const [heroStrikes, setHeroStrikes] = useState<ActiveHeroStrike[]>([]);
+  const [dodgeBlurs, setDodgeBlurs] = useState<ActiveDodgeBlur[]>([]);
+  const [tideSlides, setTideSlides] = useState<ActiveTideSlide[]>([]);
+  const [lightningArcs, setLightningArcs] = useState<ActiveLightningArc[]>([]);
+  const [skyDives, setSkyDives] = useState<ActiveSkyDive[]>([]);
+  const [pierceSlashes, setPierceSlashes] = useState<ActivePierceSlash[]>([]);
   const [milestoneToast, setMilestoneToast] = useState<MilestoneToast | null>(null);
   const [sealFlash, setSealFlash] = useState<{ side: 'PLAYER' | 'ENEMY'; ts: number } | null>(null);
   const [lunges, setLunges] = useState<ActiveAttackLunge[]>([]);
@@ -172,16 +382,46 @@ export function useMatchSession() {
     timersRef.current = [];
   }, []);
 
-  useEffect(() => clearTimers, [clearTimers]);
+  useEffect(() => {
+    return () => {
+      clearTimers();
+      stopAdaptiveAmbience();
+    };
+  }, [clearTimers]);
+
+  // Adaptive 5-Atua Taonga Pūoro audio bed following board terrain dominance
+  useEffect(() => {
+    const { faction, intensity } = findDominantBoardFaction(matchState);
+    updateAdaptiveAmbience(faction, intensity);
+  }, [matchState]);
 
   const scheduleCleanup = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
     timersRef.current.push(id);
   }, []);
 
+  const findUnitLocation = useCallback(
+    (state: MatchState, instanceId: string): { laneIndex: number; side: 'PLAYER' | 'ENEMY' } | null => {
+      for (const lane of state.lanes) {
+        if (lane.playerSide?.instanceId === instanceId) return { laneIndex: lane.laneIndex, side: 'PLAYER' };
+        if (lane.enemySide?.instanceId === instanceId) return { laneIndex: lane.laneIndex, side: 'ENEMY' };
+      }
+      return null;
+    },
+    []
+  );
+
+  const pushPopup = useCallback(
+    (popup: Omit<FloatingPopup, 'id' | 'createdAt'>, now: number, ms = 1200) => {
+      const pid = uid('pop');
+      setPopups((prev) => [...prev.slice(-8), { ...popup, id: pid, createdAt: now }]);
+      scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), ms);
+    },
+    [scheduleCleanup]
+  );
+
   /**
    * Pure visual/audio observer reacting to ONE EngineEvent at a time emitted by /src/engine/.
-   * Never computes combat math, damage totals, targeting, or RNG.
    */
   const playSingleEvent = useCallback(
     (ev: EngineEvent, stateForLayout: MatchState) => {
@@ -190,18 +430,72 @@ export function useMatchSession() {
       setEventTicker(describeEvent(ev));
 
       switch (ev.type) {
-        case 'LANE_CREATED': {
+        case 'LANE_CREATED':
           setActiveCombatLane(ev.payload.laneIndex);
           playSfx('click');
           break;
-        }
-        case 'LANES_COLLAPSED': {
+        case 'LANES_COLLAPSED':
           setActiveCombatLane(null);
           break;
+        case 'CARD_DRAWN': {
+          playSfx('click');
+          const did = uid('draw');
+          const draw: ActiveCardDraw = {
+            id: did,
+            side: ev.payload.side,
+            // Strict fog-of-war: never pass opponent cardId to scene animation state
+            cardId: ev.payload.side === 'PLAYER' ? ev.payload.cardId : undefined,
+            startedAt: now,
+          };
+          setCardDraws((prev) => [...prev.slice(-8), draw]);
+          scheduleCleanup(() => setCardDraws((prev) => prev.filter((d) => d.id !== did)), 560);
+          break;
         }
-        case 'UNIT_DEPLOYED': {
+        case 'UNIT_DEPLOYED':
           setActiveCombatLane(ev.payload.laneIndex);
           playSfx('deploy', getCardDefinition(ev.payload.unit.cardId, DEFAULT_CATALOG));
+          break;
+        case 'MARAMATAKA_SHIFTED':
+          playSfx('maramataka');
+          setMaramatakaShiftTs(now);
+          pushPopup(
+            {
+              text: `${ev.payload.phase.replace(/_/g, ' ')}`,
+              kind: 'maramataka',
+              laneIndex: Math.floor(visibleCount / 2),
+              side: 'CENTER',
+            },
+            now,
+            1450
+          );
+          break;
+        case 'DODGE_TRIGGERED': {
+          playSfx('dodge');
+          const did = uid('dodge');
+          setDodgeBlurs((prev) => [
+            ...prev,
+            { id: did, unitInstanceId: ev.payload.unitInstanceId, laneIndex: ev.payload.laneIndex, side: ev.payload.side, startedAt: now },
+          ]);
+          scheduleCleanup(() => setDodgeBlurs((prev) => prev.filter((d) => d.id !== did)), 500);
+          pushPopup({ text: 'DODGE!', kind: 'dodge', laneIndex: ev.payload.laneIndex, side: ev.payload.side }, now);
+          break;
+        }
+        case 'TIDE_SHIFTED': {
+          playSfx('tide_shift');
+          const tid = uid('tide');
+          setTideSlides((prev) => [
+            ...prev,
+            {
+              id: tid,
+              unitInstanceId: ev.payload.unitInstanceId,
+              side: ev.payload.side,
+              fromLaneIndex: ev.payload.fromLaneIndex,
+              toLaneIndex: ev.payload.toLaneIndex,
+              startedAt: now,
+            },
+          ]);
+          scheduleCleanup(() => setTideSlides((prev) => prev.filter((t) => t.id !== tid)), 520);
+          pushPopup({ text: 'TIDE SHIFT!', kind: 'tide', laneIndex: ev.payload.toLaneIndex, side: ev.payload.side }, now);
           break;
         }
         case 'TERRAIN_OVERRIDDEN': {
@@ -210,22 +504,10 @@ export function useMatchSession() {
           const id = uid('sw');
           setShockwaves((prev) => [
             ...prev,
-            {
-              id,
-              laneIndex: ev.payload.laneIndex,
-              side: ev.payload.side,
-              faction: ev.payload.newTerrain === 'WHIRO' ? 'WHIRO' : 'TANE_MAHUTA',
-              startedAt: now,
-            },
+            { id, laneIndex: ev.payload.laneIndex, side: ev.payload.side, faction: ev.payload.newTerrain, startedAt: now },
           ]);
           scheduleCleanup(() => setShockwaves((prev) => prev.filter((s) => s.id !== id)), 720);
-
-          const pid = uid('pop');
-          setPopups((prev) => [
-            ...prev.slice(-8),
-            { id: pid, text: 'OVERRIDE!', kind: 'override', laneIndex: ev.payload.laneIndex, side: 'CENTER', createdAt: now },
-          ]);
-          scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1200);
+          pushPopup({ text: 'OVERRIDE!', kind: 'override', laneIndex: ev.payload.laneIndex, side: 'CENTER' }, now);
           break;
         }
         case 'ATTACK_RESOLVED': {
@@ -240,158 +522,157 @@ export function useMatchSession() {
           scheduleCleanup(() => setLunges((prev) => prev.filter((l) => l.startedAt !== now)), 420);
 
           const targetSide = ev.payload.attackerSide === 'PLAYER' ? 'ENEMY' : 'PLAYER';
-          const pid = uid('pop');
-          setPopups((prev) => [
-            ...prev.slice(-8),
+          pushPopup(
             {
-              id: pid,
-              text: ev.payload.isCounterMatchup
-                ? `-${ev.payload.damage} (+20%)`
-                : `-${ev.payload.damage}`,
+              text: ev.payload.isCounterMatchup ? `-${ev.payload.damage} (+20%)` : `-${ev.payload.damage}`,
               kind: ev.payload.isCounterMatchup ? 'counter' : 'damage',
               laneIndex: ev.payload.laneIndex,
               side: ev.payload.hitHeroDirectly ? 'CENTER' : targetSide,
-              createdAt: now,
             },
-          ]);
-          scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1200);
+            now
+          );
           break;
         }
         case 'STATUS_CLEANSED': {
           playSfx('cleanse');
-          const pid = uid('pop');
-          setPopups((prev) => [
-            ...prev.slice(-8),
-            { id: pid, text: 'WHAKANOA', kind: 'cleanse', laneIndex: 2, side: 'PLAYER', createdAt: now },
-          ]);
-          scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1200);
+          const loc = findUnitLocation(stateForLayout, ev.payload.targetInstanceId);
+          pushPopup(
+            {
+              text: ev.payload.cleansedStatuses.includes('BARRIER') ? 'GALE STRIP!' : 'WHAKANOA',
+              kind: ev.payload.cleansedStatuses.includes('BARRIER') ? 'storm' : 'cleanse',
+              laneIndex: loc?.laneIndex ?? 2,
+              side: loc?.side ?? 'PLAYER',
+            },
+            now
+          );
           break;
         }
         case 'STATUS_APPLIED': {
-          if (ev.payload.status.startsWith('MAKUTU') || ev.payload.status === 'BLIGHT') {
+          const st = ev.payload.status;
+          const loc = findUnitLocation(stateForLayout, ev.payload.targetInstanceId);
+          if (st === 'FREEZE') {
+            playSfx('freeze');
+            pushPopup({ text: 'FROZEN!', kind: 'tide', laneIndex: loc?.laneIndex ?? 1, side: loc?.side ?? 'ENEMY' }, now);
+          } else if (st === 'PARALYZE') {
+            playSfx('chain_lightning');
+            pushPopup({ text: 'PARALYZED!', kind: 'storm', laneIndex: loc?.laneIndex ?? 1, side: loc?.side ?? 'ENEMY' }, now);
+          } else if (st.startsWith('MAKUTU') || st === 'BLIGHT') {
             playSfx('makutu');
-          } else if (ev.payload.status === 'BARRIER') {
+          } else if (st === 'BARRIER') {
             playSfx('barrier');
           }
           break;
         }
         case 'SKILL_TRIGGERED': {
-          if (ev.payload.effectType === 'HEAL') {
+          const sid = ev.payload.skillId;
+          const srcLoc = findUnitLocation(stateForLayout, ev.payload.sourceInstanceId);
+          if (sid.startsWith('chain_lightning')) {
+            playSfx('chain_lightning');
+            const targets = ev.payload.targetInstanceIds
+              .map((tid) => findUnitLocation(stateForLayout, tid))
+              .filter((loc): loc is { laneIndex: number; side: 'PLAYER' | 'ENEMY' } => Boolean(loc))
+              .map((loc): [number, number, number] => [getLaneX(loc.laneIndex, visibleCount), 0.45, getHalfZ(loc.side)]);
+            const aid = uid('arc');
+            setLightningArcs((prev) => [
+              ...prev,
+              { id: aid, from: [getLaneX(srcLoc?.laneIndex ?? 0, visibleCount), 3.6, 0], targets, startedAt: now },
+            ]);
+            scheduleCleanup(() => setLightningArcs((prev) => prev.filter((a) => a.id !== aid)), 480);
+            pushPopup({ text: 'CHAIN LIGHTNING!', kind: 'storm', laneIndex: srcLoc?.laneIndex ?? 1, side: 'CENTER' }, now);
+          } else if (sid.startsWith('sky_strike')) {
+            playSfx('sky_strike');
+            const oppSide = srcLoc?.side === 'PLAYER' ? 'ENEMY' : 'PLAYER';
+            const skyId = uid('sky');
+            const from: [number, number, number] = [getLaneX(srcLoc?.laneIndex ?? 0, visibleCount), 2.8, getHalfZ(srcLoc?.side ?? 'PLAYER')];
+            const to = getHeroAnchor(oppSide, visibleCount);
+            setSkyDives((prev) => [...prev, { id: skyId, from, to, startedAt: now }]);
+            scheduleCleanup(() => setSkyDives((prev) => prev.filter((d) => d.id !== skyId)), 560);
+            pushPopup({ text: 'SKY STRIKE!', kind: 'storm', laneIndex: srcLoc?.laneIndex ?? 0, side: oppSide }, now);
+          } else if (sid.startsWith('shatter_barrier') || sid.startsWith('pierce') || sid.startsWith('cleave')) {
+            playSfx('pierce');
+            const tLoc = findUnitLocation(stateForLayout, ev.payload.targetInstanceIds[0] ?? '') ?? srcLoc;
+            const pid = uid('pierce');
+            const pos: [number, number, number] = [getLaneX(tLoc?.laneIndex ?? 0, visibleCount), 0.56, getHalfZ(tLoc?.side ?? 'ENEMY')];
+            setPierceSlashes((prev) => [...prev, { id: pid, position: pos, startedAt: now }]);
+            scheduleCleanup(() => setPierceSlashes((prev) => prev.filter((p) => p.id !== pid)), 500);
+            pushPopup({ text: sid.startsWith('shatter') ? 'SHATTER!' : 'PIERCE!', kind: 'pierce', laneIndex: tLoc?.laneIndex ?? 0, side: tLoc?.side ?? 'ENEMY' }, now);
+          } else if (sid === 'tipua_alignment' || sid === 'tipua_rebirth') {
+            playSfx('whakapapa');
+            pushPopup({ text: 'TIPUA SHIFT!', kind: 'whakapapa', laneIndex: srcLoc?.laneIndex ?? 1, side: srcLoc?.side ?? 'PLAYER' }, now, 1250);
+          } else if (sid === 'maui_hook_card') {
+            playSfx('override');
+            pushPopup({ text: 'TE MATAU-A-MĀUI!', kind: 'counter', laneIndex: srcLoc?.laneIndex ?? 0, side: 'CENTER' }, now, 1250);
+          } else if (sid.startsWith('taniwha_ambush')) {
+            playSfx('tide_shift');
+            pushPopup({ text: 'AMBUSH!', kind: 'tide', laneIndex: srcLoc?.laneIndex ?? 0, side: 'CENTER' }, now);
+          } else if (ev.payload.effectType === 'HEAL') {
             playSfx('heal');
-            const pid = uid('pop');
-            setPopups((prev) => [
-              ...prev.slice(-8),
-              { id: pid, text: '+HEAL', kind: 'heal', laneIndex: 1, side: 'PLAYER', createdAt: now },
-            ]);
-            scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1200);
-          } else if (ev.payload.skillId === 'makutu_backlash_trigger') {
+            pushPopup({ text: '+HEAL', kind: 'heal', laneIndex: srcLoc?.laneIndex ?? 1, side: srcLoc?.side ?? 'PLAYER' }, now);
+          } else if (sid === 'makutu_backlash_trigger') {
             playSfx('makutu');
-            const pid = uid('pop');
-            setPopups((prev) => [
-              ...prev.slice(-8),
-              { id: pid, text: 'MĀKUTU!', kind: 'makutu', laneIndex: 2, side: 'CENTER', createdAt: now },
-            ]);
-            scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1200);
+            pushPopup({ text: 'MĀKUTU!', kind: 'makutu', laneIndex: srcLoc?.laneIndex ?? 2, side: 'CENTER' }, now);
           } else if (ev.payload.effectType === 'REVIVE') {
             playSfx('whakapapa');
-            const pid = uid('pop');
-            setPopups((prev) => [
-              ...prev.slice(-8),
-              { id: pid, text: 'REVIVE!', kind: 'whakapapa', laneIndex: 2, side: 'ENEMY', createdAt: now },
-            ]);
-            scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1200);
+            pushPopup({ text: sid === 'tidal_cycle' ? 'TIDAL CYCLE!' : 'REVIVE!', kind: 'whakapapa', laneIndex: srcLoc?.laneIndex ?? 1, side: srcLoc?.side ?? 'ENEMY' }, now);
           }
           break;
         }
         case 'WHAKAPAPA_TRIGGERED': {
           playSfx('whakapapa');
-          const pid = uid('pop');
-          setPopups((prev) => [
-            ...prev.slice(-8),
+          const wpid = uid('wp');
+          setWhakapapaPulses((prev) => [
+            ...prev.slice(-4),
             {
-              id: pid,
-              text: `Whakapapa ${ev.payload.tier}`,
-              kind: 'whakapapa',
-              laneIndex: 2,
+              id: wpid,
               side: ev.payload.side,
-              createdAt: now,
+              faction: ev.payload.faction,
+              tier: ev.payload.tier,
+              startedAt: now,
             },
           ]);
-          scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1250);
+          scheduleCleanup(() => setWhakapapaPulses((prev) => prev.filter((p) => p.id !== wpid)), 1150);
+          if (ev.payload.side === 'PLAYER') setPlayerWhakapapaFlashTs(now);
+          else setEnemyWhakapapaFlashTs(now);
+          pushPopup({ text: `Whakapapa ${ev.payload.tier}`, kind: 'whakapapa', laneIndex: 2, side: ev.payload.side }, now, 1250);
           break;
         }
-        case 'HERO_SKILL_FIRED': {
+        case 'HERO_SKILL_FIRED':
           playSfx('hero_skill');
-          const pid = uid('pop');
-          setPopups((prev) => [
-            ...prev.slice(-8),
+          pushPopup(
             {
-              id: pid,
-              text:
-                ev.payload.skillId === 'leaf_bloom'
-                  ? 'GIFT OF TĀNE!'
-                  : ev.payload.skillId === 'maui_hook'
-                  ? 'TE MATAU-A-MĀUI!'
-                  : 'CURSE OF RAROHENGA!',
+              text: (HERO_SKILL_LABEL[ev.payload.skillId] ?? ev.payload.skillId).toUpperCase(),
               kind: 'hero',
               laneIndex: 2,
               side: ev.payload.side,
-              createdAt: now,
             },
-          ]);
-          scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1350);
+            now,
+            1350
+          );
           break;
-        }
         case 'UNIT_DRAGGED_TO_FRONT': {
           playSfx('override');
           const hid = uid('hook');
           const attackerSide = ev.payload.side === 'PLAYER' ? 'ENEMY' : 'PLAYER';
           const from = getHeroAnchor(attackerSide, visibleCount);
-          const to: [number, number, number] = [
-            getLaneX(ev.payload.toLaneIndex, visibleCount),
-            0.55,
-            getHalfZ(ev.payload.side),
-          ];
+          const to: [number, number, number] = [getLaneX(ev.payload.toLaneIndex, visibleCount), 0.55, getHalfZ(ev.payload.side)];
           setHookDrags((prev) => [...prev, { id: hid, from, to, startedAt: now }]);
           scheduleCleanup(() => setHookDrags((prev) => prev.filter((h) => h.id !== hid)), 660);
           break;
         }
         case 'HERO_STRIKE_RESOLVED': {
-          playSfx('attack');
+          playSfx('pierce');
           const sid = uid('strike');
           const oppSide = ev.payload.side === 'PLAYER' ? 'ENEMY' : 'PLAYER';
-          const pos: [number, number, number] = [
-            getLaneX(0, visibleCount),
-            0.52,
-            getHalfZ(oppSide),
-          ];
+          const pos: [number, number, number] = [getLaneX(0, visibleCount), 0.52, getHalfZ(oppSide)];
           setHeroStrikes((prev) => [
             ...prev,
-            {
-              id: sid,
-              position: pos,
-              hitIndex: ev.payload.hitIndex,
-              totalHits: ev.payload.totalHits,
-              startedAt: now,
-            },
+            { id: sid, position: pos, hitIndex: ev.payload.hitIndex, totalHits: ev.payload.totalHits, startedAt: now },
           ]);
           scheduleCleanup(() => setHeroStrikes((prev) => prev.filter((s) => s.id !== sid)), 560);
-          const pid = uid('pop');
-          setPopups((prev) => [
-            ...prev.slice(-8),
-            {
-              id: pid,
-              text: `STRIKE ${ev.payload.hitIndex}/${ev.payload.totalHits} -${ev.payload.damage}`,
-              kind: 'counter',
-              laneIndex: 0,
-              side: oppSide,
-              createdAt: now,
-            },
-          ]);
-          scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1200);
+          pushPopup({ text: `STRIKE ${ev.payload.hitIndex}/${ev.payload.totalHits} -${ev.payload.damage}`, kind: 'counter', laneIndex: 0, side: oppSide }, now);
           break;
         }
-        case 'KILL_MILESTONE_UNLOCKED': {
+        case 'KILL_MILESTONE_UNLOCKED':
           playSfx('victory');
           setMilestoneToast({
             entityId: ev.payload.instanceId,
@@ -400,7 +681,6 @@ export function useMatchSession() {
           });
           scheduleCleanup(() => setMilestoneToast(null), 4000);
           break;
-        }
         case 'UNIT_DIED': {
           setActiveCombatLane(ev.payload.laneIndex);
           playSfx('death');
@@ -428,77 +708,34 @@ export function useMatchSession() {
               : [0, 0.85, 3.8];
           setResurrectionRises((prev) => [
             ...prev,
-            {
-              id: rid,
-              from,
-              to,
-              color: ev.payload.side === 'PLAYER' ? '#5ef5a8' : '#c06bff',
-              startedAt: now,
-            },
+            { id: rid, from, to, color: ev.payload.side === 'PLAYER' ? '#5ef5a8' : '#c06bff', startedAt: now },
           ]);
           scheduleCleanup(() => setResurrectionRises((prev) => prev.filter((r) => r.id !== rid)), 820);
-          const pid = uid('pop');
-          setPopups((prev) => [
-            ...prev.slice(-8),
-            {
-              id: pid,
-              text: 'RESURRECTED!',
-              kind: 'whakapapa',
-              laneIndex: ev.payload.laneIndex ?? 2,
-              side: ev.payload.side,
-              createdAt: now,
-            },
-          ]);
-          scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1250);
+          pushPopup({ text: 'RESURRECTED!', kind: 'whakapapa', laneIndex: ev.payload.laneIndex ?? 2, side: ev.payload.side }, now, 1250);
           break;
         }
         case 'UNIT_EXILED': {
           playSfx('exile');
           const eid = uid('ex');
           const pos = getGraveyardAnchor(ev.payload.side, visibleCount);
-          setExileBursts((prev) => [
-            ...prev,
-            { id: eid, position: [pos[0], 0.55, pos[2]], startedAt: now },
-          ]);
+          setExileBursts((prev) => [...prev, { id: eid, position: [pos[0], 0.55, pos[2]], startedAt: now }]);
           scheduleCleanup(() => setExileBursts((prev) => prev.filter((b) => b.id !== eid)), 750);
-          const pid = uid('pop');
-          setPopups((prev) => [
-            ...prev.slice(-8),
-            { id: pid, text: 'EXILED!', kind: 'makutu', laneIndex: visibleCount - 1, side: ev.payload.side, createdAt: now },
-          ]);
-          scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1250);
+          pushPopup({ text: 'EXILED!', kind: 'makutu', laneIndex: visibleCount - 1, side: ev.payload.side }, now, 1250);
           break;
         }
-        case 'GRAVEYARD_SEALED': {
+        case 'GRAVEYARD_SEALED':
           playSfx('seal');
           setSealFlash({ side: ev.payload.targetSide, ts: now });
-          const pid = uid('pop');
-          setPopups((prev) => [
-            ...prev.slice(-8),
-            {
-              id: pid,
-              text: 'GRAVEYARD SEALED!',
-              kind: 'makutu',
-              laneIndex: visibleCount - 1,
-              side: ev.payload.targetSide,
-              createdAt: now,
-            },
-          ]);
-          scheduleCleanup(() => setPopups((prev) => prev.filter((p) => p.id !== pid)), 1250);
+          pushPopup({ text: 'GRAVEYARD SEALED!', kind: 'makutu', laneIndex: visibleCount - 1, side: ev.payload.targetSide }, now, 1250);
           break;
-        }
-        case 'MATCH_ENDED': {
+        case 'MATCH_ENDED':
           playSfx('victory');
           break;
-        }
       }
     },
-    [scheduleCleanup]
+    [findUnitLocation, pushPopup, scheduleCleanup]
   );
 
-  /**
-   * Plays back an EventPlaybackStep[] queue strictly ONE event at a time (~450ms at 1x, ~220ms at 2x).
-   */
   const playStepQueue = useCallback(
     (steps: EventPlaybackStep[], finalState: MatchState) => {
       if (steps.length === 0) {
@@ -556,13 +793,12 @@ export function useMatchSession() {
         try {
           const result = deploySingleCard(matchState, 'PLAYER', action.handIndex, DEFAULT_CATALOG);
           setMatchState(result.state);
-          // Immediately play the first visual trigger for snappy drag-drop feedback
           for (const ev of result.newEvents) {
             playSingleEvent(ev, result.state);
           }
           scheduleCleanup(() => setActiveCombatLane(null), 500);
         } catch {
-          // Silently ignore invalid drop (e.g., card Wait > 0 or board full)
+          // Silently ignore invalid drop
         }
         return;
       }
@@ -578,35 +814,86 @@ export function useMatchSession() {
 
   const setTerrainPersistence = useCallback((mode: TerrainPersistenceMode) => {
     setTerrainPersistenceState(mode);
-    setMatchState((prev) => ({
-      ...prev,
-      terrainPersistence: mode,
-    }));
+    setMatchState((prev) => ({ ...prev, terrainPersistence: mode }));
+  }, []);
+
+  const resetVfxAndStartSetup = useCallback(
+    (setup: SessionMatchSetup) => {
+      clearTimers();
+      setAutoPlay(false);
+      setIsResolving(false);
+      setEventTicker(null);
+      setActiveCombatLane(null);
+      setShockwaves([]);
+      setMauriOrbs([]);
+      setResurrectionRises([]);
+      setExileBursts([]);
+      setCardDraws([]);
+      setWhakapapaPulses([]);
+      setPlayerWhakapapaFlashTs(0);
+      setEnemyWhakapapaFlashTs(0);
+      setHookDrags([]);
+      setHeroStrikes([]);
+      setDodgeBlurs([]);
+      setTideSlides([]);
+      setLightningArcs([]);
+      setSkyDives([]);
+      setPierceSlashes([]);
+      setMilestoneToast(null);
+      setSealFlash(null);
+      setLunges([]);
+      setPopups([]);
+      setMaramatakaShiftTs(0);
+      setInitiativeBanner(null);
+      committedMatchIdRef.current = null;
+      setActiveSetup(setup);
+      setSeedCounter((prev) => {
+        const next = prev + 1;
+        const raw = makeCustomMatch(`matariki-s2-${next}`, terrainPersistence, career, setup);
+        const init = initializeInteractiveMatch(raw, DEFAULT_CATALOG);
+        setMatchState(init.finalState);
+        if (init.weroEvent) {
+          const ts = Date.now();
+          setInitiativeBanner({
+            firstPlayer: init.weroEvent.payload.firstPlayer,
+            responderSide: init.weroEvent.payload.responderSide,
+            choice: init.weroEvent.payload.choice,
+            ts,
+          });
+          const clearId = window.setTimeout(() => {
+            setInitiativeBanner((cur) => (cur?.ts === ts ? null : cur));
+          }, 5000);
+          timersRef.current.push(clearId);
+        }
+        return next;
+      });
+    },
+    [clearTimers, terrainPersistence, career]
+  );
+
+  const dismissInitiativeBanner = useCallback(() => {
+    setInitiativeBanner(null);
   }, []);
 
   const restartMatch = useCallback(() => {
-    clearTimers();
-    setAutoPlay(false);
-    setIsResolving(false);
-    setEventTicker(null);
-    setActiveCombatLane(null);
-    setShockwaves([]);
-    setMauriOrbs([]);
-    setResurrectionRises([]);
-    setExileBursts([]);
-    setHookDrags([]);
-    setHeroStrikes([]);
-    setMilestoneToast(null);
-    setSealFlash(null);
-    setLunges([]);
-    setPopups([]);
-    committedMatchIdRef.current = null;
-    setSeedCounter((prev) => {
-      const next = prev + 1;
-      setMatchState(makeInitialMatch(`matariki-stage1-${next}`, terrainPersistence, career));
-      return next;
-    });
-  }, [clearTimers, terrainPersistence, career]);
+    resetVfxAndStartSetup(activeSetup);
+  }, [resetVfxAndStartSetup, activeSetup]);
+
+  const startCustomMatch = useCallback(
+    (setup: SessionMatchSetup) => {
+      resetVfxAndStartSetup(setup);
+    },
+    [resetVfxAndStartSetup]
+  );
+
+  const startPresetMatch = useCallback(
+    (nextPlayerPreset: string, nextEnemyPreset: string) => {
+      setPlayerPresetId(nextPlayerPreset);
+      setEnemyPresetId(nextEnemyPreset);
+      resetVfxAndStartSetup(presetIdsToSetup(career, nextPlayerPreset, nextEnemyPreset));
+    },
+    [resetVfxAndStartSetup, career]
+  );
 
   const onEquipKillBorder = useCallback(
     (entityType: 'CARD' | 'HERO', id: string, border: KillBorderTier) => {
@@ -615,7 +902,6 @@ export function useMatchSession() {
     []
   );
 
-  // Persist completed match records to localStorage career ledger once per matchId
   useEffect(() => {
     if (matchState.winner && committedMatchIdRef.current !== matchState.matchId) {
       committedMatchIdRef.current = matchState.matchId;
@@ -623,14 +909,12 @@ export function useMatchSession() {
     }
   }, [matchState]);
 
-  // Automatically turn Auto-Play off when the match finishes
   useEffect(() => {
     if (matchState.winner && autoPlay) {
       setAutoPlay(false);
     }
   }, [matchState.winner, autoPlay]);
 
-  // Hands-free Auto-Play loop: dispatches pure computeAutoPlayActions(state) one step at a time
   useEffect(() => {
     if (
       !autoPlay ||
@@ -658,8 +942,14 @@ export function useMatchSession() {
     return () => window.clearTimeout(id);
   }, [autoPlay, isResolving, matchState, speed, dispatchAction]);
 
+  // Symmetric fog-of-war sanitized snapshot for ALL /src/scene/ & /src/ui/ consumers
+  const sanitizedState = useMemo(
+    () => getSanitizedMatchStateForPlayer(matchState, 'PLAYER'),
+    [matchState]
+  );
+
   return {
-    matchState,
+    matchState: sanitizedState,
     career,
     onEquipKillBorder,
     isResolving,
@@ -671,12 +961,29 @@ export function useMatchSession() {
     setAutoPlay,
     terrainPersistence,
     setTerrainPersistence,
+    playerPresetId,
+    enemyPresetId,
+    activeSetup,
+    initiativeBanner,
+    dismissInitiativeBanner,
+    maramatakaShiftTs,
+    startPresetMatch,
+    startCustomMatch,
     shockwaves,
     mauriOrbs,
     resurrectionRises,
     exileBursts,
+    cardDraws,
+    whakapapaPulses,
+    playerWhakapapaFlashTs,
+    enemyWhakapapaFlashTs,
     hookDrags,
     heroStrikes,
+    dodgeBlurs,
+    tideSlides,
+    lightningArcs,
+    skyDives,
+    pierceSlashes,
     milestoneToast,
     sealFlash,
     lunges,

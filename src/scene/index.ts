@@ -1,6 +1,21 @@
 export { BattlefieldCanvas } from './BattlefieldCanvas';
-export { getCardPortraitDataUrl, getHeroPortraitDataUrl, resolveCardTextures } from './assetResolver';
-export { isAudioMuted, playSfx, setAudioMuted, type SynthSfxKind } from './audioEngine';
+export {
+  getCardBackDataUrl,
+  getCardBackTexture,
+  getCardPortraitDataUrl,
+  getHeroDomainBackdropTexture,
+  getHeroDomainBorderTexture,
+  getHeroPortraitDataUrl,
+  resolveCardTextures,
+} from './assetResolver';
+export {
+  isAudioMuted,
+  playSfx,
+  setAudioMuted,
+  stopAdaptiveAmbience,
+  updateAdaptiveAmbience,
+  type SynthSfxKind,
+} from './audioEngine';
 export {
   CAMERA_ZOOM_STEP,
   DEFAULT_CAMERA_ZOOM,
@@ -12,16 +27,24 @@ export {
   computeDisplaySlotCount,
   computeVisibleLaneCount,
   getAdaptiveLayout,
+  getDeckAnchor,
   getGraveyardAnchor,
   getHalfZ,
   getHeroAnchor,
   getLaneX,
   getNextPlayerDeployLaneIndex,
   type ActiveAttackLunge,
+  type ActiveCardDraw,
+  type ActiveDodgeBlur,
   type ActiveExileBurst,
   type ActiveHeroStrike,
   type ActiveHookDrag,
+  type ActiveLightningArc,
   type ActiveMauriOrb,
+  type ActivePierceSlash,
   type ActiveResurrectionRise,
   type ActiveShockwave,
+  type ActiveSkyDive,
+  type ActiveTideSlide,
+  type ActiveWhakapapaPulse,
 } from './boardLayout';

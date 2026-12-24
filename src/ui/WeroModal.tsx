@@ -42,17 +42,21 @@ export function WeroModal({ matchState, lang, onChoose }: WeroModalProps) {
             <div className="wero-hand-picks">
               {matchState.playerHand.map((entry, idx) => {
                 const def = getCardDefinition(entry.cardId, DEFAULT_CATALOG);
+                const nextWait = Math.max(1, entry.currentWait - 1);
+                const alreadyReady = entry.currentWait <= 1;
                 return (
                   <button
                     key={`${entry.cardId}_${idx}`}
                     type="button"
-                    className="wero-card-btn"
+                    className={`wero-card-btn ${alreadyReady ? 'is-ready-t2' : 'is-tempo-gain'}`}
                     onClick={() => onChoose({ type: 'MEASURED_RESPONSE', handIndex: idx })}
                     data-testid={`wero-measured-${idx}`}
                   >
                     <img src={portraits[entry.cardId]} alt={def.name} />
                     <span className="wero-wait-pill">
-                      {s.wait} {entry.currentWait} → {Math.max(0, entry.currentWait - 1)}
+                      {alreadyReady
+                        ? s.alreadyReadyTurn2
+                        : `${s.wait} ${entry.currentWait} → ${nextWait}`}
                     </span>
                   </button>
                 );

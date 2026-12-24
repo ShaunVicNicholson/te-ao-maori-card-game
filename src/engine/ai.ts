@@ -34,8 +34,9 @@ function getHand(state: MatchState, side: Side) {
 
 /**
  * Heuristic Wero choice for Player 2:
- * - Prefers Measured Response on the highest-value Wait-2 card so it enters on its first turn.
- * - Falls back to Fierce Challenge (+25 Mana & Lane 1 terrain) if no Wait-2 card is available.
+ * - Prefers Measured Response on the highest-value opening card with wait >= 2 (Wait 4/6 cards
+ *   that genuinely gain -1 tempo since Wait-2 cards already start at 1 and tick ready on Turn 2).
+ * - Falls back to Fierce Challenge (+25 Mana & Lane 1 terrain) if all opening cards are wait <= 1.
  */
 export function chooseWeroResponse(
   state: MatchState,
@@ -48,9 +49,9 @@ export function chooseWeroResponse(
 
   for (let i = 0; i < hand.length; i++) {
     const entry = hand[i];
-    if (entry.currentWait <= 2) {
+    if (entry.currentWait >= 2) {
       const def = getCardDefinition(entry.cardId, catalog);
-      const score = def.baseAtk + def.baseHp / 4 + def.rarity * 50;
+      const score = def.baseAtk + def.baseHp / 4 + def.rarity * 50 - entry.currentWait * 10;
       if (score > bestScore) {
         bestScore = score;
         bestIdx = i;

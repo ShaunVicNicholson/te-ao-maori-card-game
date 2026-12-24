@@ -1,10 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { CardDefinition, KillBorderTier, LaneUnit, Side } from '../engine/types';
+import type { AtuaFaction, CardDefinition, KillBorderTier, LaneUnit, Side } from '../engine/types';
 import { buildUnitBadgeCanvas, resolveCardTextures } from './assetResolver';
 import { CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH } from './boardLayout';
-import { createPauaFresnelMaterial, createTaMokoMaterial, shouldShowMoko } from './shaders';
+import { createPauaFresnelMaterial, createTaMokoMaterial, getAtuaShaderColor, shouldShowMoko } from './shaders';
+
+const FIVE_TRAIT_SECTOR_ORDER: readonly AtuaFaction[] = [
+  'TANE_MAHUTA',
+  'TANGAROA',
+  'TAWHIRIMATEA',
+  'TUMATAUENGA',
+  'WHIRO',
+];
 
 interface CardMesh3DProps {
   unit: LaneUnit;
@@ -13,9 +21,13 @@ interface CardMesh3DProps {
   side: Side;
   mokoPreview: boolean;
   whakapapaActive: boolean;
+  secondaryTraitActive?: boolean;
+  activeTipuaForm?: AtuaFaction;
   killBorder?: KillBorderTier;
   scale?: number;
   lungeTimestamp?: number;
+  dodgeTimestamp?: number;
+  tideSlide?: { fromX: number; startedAt: number };
   onSelect?: (unit: LaneUnit, card: CardDefinition) => void;
 }
 
@@ -26,16 +38,25 @@ export function CardMesh3D({
   side,
   mokoPreview,
   whakapapaActive,
+  secondaryTraitActive = false,
+  activeTipuaForm,
   killBorder,
   scale = 1,
   lungeTimestamp,
+  dodgeTimestamp,
+  tideSlide,
   onSelect,
 }: CardMesh3DProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const paralyzeRingRef = useRef<THREE.Mesh>(null);
   const pointerTilt = useRef({ x: 0, y: 0 });
   const deployProgress = useRef(0);
   const [hovered, setHovered] = useState(false);
 
+  const isFiveTrait = card.traits.length >= 5;
+  const isMultiTrait = card.traits.length > 1;
+  const resolvedTipua = activeTipuaForm ?? card.traits[0];
+  const tipuaIndex = Math.max(0, FIVE_TRAIT_SECTOR_ORDER.indexOf(resolvedTipua));
   const { portrait, frame, mokoMask } = useMemo(() => resolveCardTextures(card), [card]);
 
   const badgeTexture = useMemo(() => {
@@ -57,11 +78,18 @@ export function CardMesh3D({
       createTaMokoMaterial({
         baseTexture: portrait,
         mokoMask,
-        faction: card.traits[0],
-        hasMoko: shouldShowMoko(card, unit, mokoPreview),
-        ignitionProgress: whakapapaActive || mokoPreview ? 1.0 : 0.15,
+        faction: isFiveTrait ? resolvedTipua : card.traits[0],
+        secondaryFaction: card.traits[1],
+        isMultiTrait: isMultiTrait && !isFiveTrait,
+        isFiveTrait,
+        activeTraitIndex: tipuaIndex,
+        primaryActive: true,
+        secondaryActive: secondaryTraitActive,
+        hasMoko: shouldShowMoko(card, unit, mokoPreview) || isMultiTrait,
+        ignitionProgress: whakapapaActive || mokoPreview || isFiveTrait ? 1.0 : 0.15,
+        secondaryIgnition: secondaryTraitActive || mokoPreview ? 1.0 : 0.0,
       }),
-    [portrait, mokoMask, card]
+    [portrait, mokoMask, card, isMultiTrait, isFiveTrait]
   );
 
   const pauaMaterial = useMemo(() => createPauaFresnelMaterial(card), [card]);
@@ -74,13 +102,28 @@ export function CardMesh3D({
   }, [mokoMaterial, pauaMaterial]);
 
   useEffect(() => {
-    const show = shouldShowMoko(card, unit, mokoPreview);
+    const show = shouldShowMoko(card, unit, mokoPreview) || isMultiTrait;
     mokoMaterial.uniforms.uHasMoko.value = show ? 1.0 : 0.0;
-  }, [card, unit, mokoPreview, mokoMaterial]);
+    mokoMaterial.uniforms.uSecondaryActive.value = secondaryTraitActive ? 1.0 : 0.0;
+    if (isFiveTrait) {
+      mokoMaterial.uniforms.uAtuaColor.value.copy(getAtuaShaderColor(resolvedTipua));
+      mokoMaterial.uniforms.uActiveTraitIndex.value = tipuaIndex;
+      mokoMaterial.uniforms.uIgnitionProgress.value = 1.65;
+    }
+  }, [card, unit, mokoPreview, mokoMaterial, isMultiTrait, isFiveTrait, resolvedTipua, tipuaIndex, secondaryTraitActive]);
 
-  const targetIgnition = mokoPreview ? 1.0 : whakapapaActive ? 0.92 : card.mokoTier === 'MYTHIC' ? 0.78 : 0.15;
+  const targetIgnition = mokoPreview
+    ? 1.0
+    : whakapapaActive
+    ? 0.92
+    : card.mokoTier === 'MYTHIC'
+    ? 0.78
+    : isMultiTrait
+    ? 0.85
+    : 0.15;
+  const targetSecIgnition = mokoPreview ? (secondaryTraitActive ? 1.0 : 0.15) : secondaryTraitActive ? 0.95 : 0.0;
 
-  const baseRotationX = -Math.PI * 0.455; // Slight tilt toward the 24° camera for crisp readability
+  const baseRotationX = -Math.PI * 0.455;
   const isPlayer = side === 'PLAYER';
   const dirZ = isPlayer ? -1 : 1;
 
@@ -89,21 +132,27 @@ export function CardMesh3D({
     mokoMaterial.uniforms.uTime.value = t;
     pauaMaterial.uniforms.uTime.value = t;
 
-    const currentIgn = mokoMaterial.uniforms.uIgnitionProgress.value as number;
     mokoMaterial.uniforms.uIgnitionProgress.value = THREE.MathUtils.lerp(
-      currentIgn,
+      mokoMaterial.uniforms.uIgnitionProgress.value as number,
       targetIgnition,
       Math.min(1, delta * 5)
     );
+    mokoMaterial.uniforms.uSecondaryIgnition.value = THREE.MathUtils.lerp(
+      mokoMaterial.uniforms.uSecondaryIgnition.value as number,
+      targetSecIgnition,
+      Math.min(1, delta * 5)
+    );
+
+    if (paralyzeRingRef.current) {
+      paralyzeRingRef.current.rotation.z = t * 4.8;
+    }
 
     if (!groupRef.current) return;
 
-    // 0.2s snappy deploy slam bounce
     deployProgress.current = Math.min(1, deployProgress.current + delta * 4.5);
     const slam = 1 - deployProgress.current;
     const slamY = slam * slam * 1.15;
 
-    // Optional lunge animation when ATTACK_RESOLVED fires for this lane & side
     let lungeZ = 0;
     let lungeY = 0;
     if (lungeTimestamp) {
@@ -115,13 +164,34 @@ export function CardMesh3D({
       }
     }
 
+    // DODGE_TRIGGERED turquoise water-mist sidestep blur offset
+    let dodgeX = 0;
+    if (dodgeTimestamp) {
+      const age = (performance.now() - dodgeTimestamp) / 1000;
+      if (age >= 0 && age < 0.42) {
+        dodgeX = Math.sin((age / 0.42) * Math.PI) * 0.56;
+      }
+    }
+
+    // TIDE_SHIFTED smooth horizontal wave-slide interpolation
+    let desiredX = position[0] + dodgeX;
+    let waveY = 0;
+    if (tideSlide) {
+      const p = THREE.MathUtils.clamp((performance.now() - tideSlide.startedAt) / 480, 0, 1);
+      if (p < 1) {
+        const ease = 1 - Math.pow(1 - p, 3);
+        desiredX = THREE.MathUtils.lerp(tideSlide.fromX, position[0], ease);
+        waveY = Math.sin(p * Math.PI) * 0.38;
+      }
+    }
+
     const hoverLift = hovered ? 0.18 : 0;
     const idleFloat = Math.sin(t * 2 + position[0] * 1.3) * 0.015;
 
-    groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, position[0], Math.min(1, delta * 10));
+    groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, desiredX, Math.min(1, delta * 12));
     groupRef.current.position.y = THREE.MathUtils.lerp(
       groupRef.current.position.y,
-      position[1] + slamY + lungeY + hoverLift + idleFloat,
+      position[1] + slamY + lungeY + waveY + hoverLift + idleFloat,
       Math.min(1, delta * 12)
     );
     groupRef.current.position.z = THREE.MathUtils.lerp(
@@ -161,6 +231,9 @@ export function CardMesh3D({
   const hasMakutu = unit.activeStatuses.some(
     (s) => s.type === 'MAKUTU_BACKLASH' || s.type === 'MAKUTU_SEAL' || s.type === 'BLIGHT'
   );
+  const isFrozen = unit.activeStatuses.some((s) => s.type === 'FREEZE');
+  const isParalyzed = unit.activeStatuses.some((s) => s.type === 'PARALYZE');
+
   const borderColor =
     killBorder === 'KILLS_100000'
       ? '#64f6ff'
@@ -193,12 +266,12 @@ export function CardMesh3D({
         <boxGeometry args={[CARD_WIDTH, CARD_HEIGHT, CARD_THICKNESS]} />
       </mesh>
 
-      {/* Portrait plane driven by Section 3 Tā Moko Emissive Mask Shader */}
+      {/* Portrait plane driven by Single or Multi-Trait Split Tā Moko Shader */}
       <mesh position={[0, 0, CARD_THICKNESS / 2 + 0.002]} material={mokoMaterial}>
         <planeGeometry args={[CARD_WIDTH - 0.06, CARD_HEIGHT - 0.06]} />
       </mesh>
 
-      {/* Carved faction frame layer (transparent cutout) */}
+      {/* Carved faction frame layer */}
       <mesh position={[0, 0, CARD_THICKNESS / 2 + 0.005]}>
         <planeGeometry args={[CARD_WIDTH, CARD_HEIGHT]} />
         <meshBasicMaterial map={frame} transparent depthWrite={false} />
@@ -210,7 +283,31 @@ export function CardMesh3D({
         <meshBasicMaterial map={badgeTexture} transparent depthWrite={false} />
       </mesh>
 
-      {/* Subtle defensive pounamu Barrier rim glow */}
+      {/* Crystalline frost lock overlay on FREEZE units */}
+      {isFrozen && (
+        <mesh position={[0, 0, CARD_THICKNESS / 2 + 0.04]}>
+          <octahedronGeometry args={[CARD_WIDTH * 0.62, 0]} />
+          <meshStandardMaterial
+            color="#9af4ff"
+            emissive="#1a94b8"
+            emissiveIntensity={0.45}
+            transparent
+            opacity={0.38}
+            roughness={0.12}
+            metalness={0.25}
+          />
+        </mesh>
+      )}
+
+      {/* Crackling electric-blue static ring on PARALYZE units */}
+      {isParalyzed && (
+        <mesh ref={paralyzeRingRef} position={[0, 0, CARD_THICKNESS / 2 + 0.025]}>
+          <ringGeometry args={[CARD_WIDTH * 0.5, CARD_WIDTH * 0.58, 8]} />
+          <meshBasicMaterial color="#6bc6ff" transparent opacity={0.78} side={THREE.DoubleSide} />
+        </mesh>
+      )}
+
+      {/* Defensive pounamu Barrier rim glow */}
       {hasBarrier && (
         <mesh position={[0, 0, 0]}>
           <ringGeometry args={[CARD_WIDTH * 0.56, CARD_WIDTH * 0.62, 32]} />
@@ -218,7 +315,7 @@ export function CardMesh3D({
         </mesh>
       )}
 
-      {/* Subtle violet Mākutu curse halo */}
+      {/* Violet Mākutu curse halo */}
       {hasMakutu && (
         <mesh position={[0, 0, -0.01]}>
           <ringGeometry args={[CARD_WIDTH * 0.52, CARD_WIDTH * 0.6, 6]} />

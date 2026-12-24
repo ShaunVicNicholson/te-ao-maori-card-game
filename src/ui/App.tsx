@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { KILL_BORDER_META, type KillBorderTier, type Side } from '../engine';
+import { useEffect, useMemo, useState } from 'react';
+import { DEFAULT_CATALOG, KILL_BORDER_META, getHeroDefinition, type KillBorderTier, type Side } from '../engine';
 import {
   BattlefieldCanvas,
   CAMERA_ZOOM_STEP,
@@ -11,12 +11,16 @@ import {
   isAudioMuted,
   setAudioMuted,
 } from '../scene';
+import { DeckBuilderScreen } from './DeckBuilderScreen';
+import { EnemyHandRow } from './EnemyHandRow';
 import { EntityInspectorModal, type InspectedEntity } from './EntityInspectorModal';
 import { FloatingPopups } from './FloatingPopups';
 import { GraveyardDrawer } from './GraveyardDrawer';
 import { HandDock } from './HandDock';
 import { HeroHud } from './HeroHud';
 import { REO_GLOSSARY, UI_STRINGS, type LanguageMode } from './i18n';
+import { MaramatakaWheel } from './MaramatakaWheel';
+import { useFullscreen } from './useFullscreen';
 import { useMatchSession } from './useMatchSession';
 import { WeroModal } from './WeroModal';
 
@@ -34,12 +38,26 @@ export function App() {
     setAutoPlay,
     terrainPersistence,
     setTerrainPersistence,
+    activeSetup,
+    initiativeBanner,
+    dismissInitiativeBanner,
+    maramatakaShiftTs,
+    startCustomMatch,
     shockwaves,
     mauriOrbs,
     resurrectionRises,
     exileBursts,
+    cardDraws,
+    whakapapaPulses,
+    playerWhakapapaFlashTs,
+    enemyWhakapapaFlashTs,
     hookDrags,
     heroStrikes,
+    dodgeBlurs,
+    tideSlides,
+    lightningArcs,
+    skyDives,
+    pierceSlashes,
     milestoneToast,
     sealFlash,
     lunges,
@@ -51,9 +69,21 @@ export function App() {
   const [lang, setLang] = useState<LanguageMode>('REO_RUA');
   const [mokoPreview, setMokoPreview] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [deckBuilderOpen, setDeckBuilderOpen] = useState(false);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSettingsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [settingsOpen]);
   const [cameraZoom, setCameraZoom] = useState(DEFAULT_CAMERA_ZOOM);
   const [inspectedEntity, setInspectedEntity] = useState<InspectedEntity | null>(null);
   const [muted, setMuted] = useState(isAudioMuted());
+  const { isFullscreen, isSupported: fullscreenSupported, toggleFullscreen } = useFullscreen();
   const [draggingReadyCard, setDraggingReadyCard] = useState(false);
   const [openGraveyardSide, setOpenGraveyardSide] = useState<Side | null>(null);
 
@@ -164,50 +194,121 @@ export function App() {
             </button>
           </div>
 
-          {/* terrainPersistence Playtest Toggle */}
-          <button
-            type="button"
-            className={`toggle-pill ${terrainPersistence === 'card-linked' ? 'active' : ''}`}
-            onClick={() =>
-              setTerrainPersistence(terrainPersistence === 'persistent' ? 'card-linked' : 'persistent')
-            }
-            data-testid="terrain-persistence-toggle"
-          >
-            {s.terrainMode}: {terrainPersistence === 'persistent' ? s.persistent : s.cardLinked}
-          </button>
+          {fullscreenSupported && (
+            <button
+              type="button"
+              className={`toggle-pill ${isFullscreen ? 'active' : ''}`}
+              onPointerUp={toggleFullscreen}
+              data-testid="fullscreen-toggle-btn"
+              title={isFullscreen ? s.exitFullscreen : s.fullscreen}
+            >
+              {isFullscreen ? '⤡' : '⛶'}
+            </button>
+          )}
 
-          {/* Tā Moko Shader Preview Toggle */}
-          <button
-            type="button"
-            className={`toggle-pill ${mokoPreview ? 'active' : ''}`}
-            onClick={() => setMokoPreview((v) => !v)}
-            data-testid="moko-preview-toggle"
-          >
-            {s.mokoPreview}
-          </button>
+          {/* Consolidated Secondary Controls inside dismissible ⚙ Settings Popover */}
+          <div className="settings-wrap">
+            <button
+              type="button"
+              className={`toggle-pill settings-btn ${settingsOpen ? 'active' : ''}`}
+              onPointerUp={() => setSettingsOpen((v) => !v)}
+              data-testid="settings-toggle-btn"
+              aria-expanded={settingsOpen}
+              aria-label={s.settings}
+            >
+              ⚙ {s.settings}
+            </button>
 
-          {/* Audio Mute Toggle */}
-          <button type="button" className="toggle-pill" onClick={handleToggleMute}>
-            {muted ? s.unmute : s.mute}
-          </button>
+            {settingsOpen && (
+              <>
+                <div
+                  className="settings-backdrop"
+                  onPointerUp={() => setSettingsOpen(false)}
+                />
+                <aside
+                  className="settings-popover"
+                  role="dialog"
+                  aria-label={s.settings}
+                  data-testid="settings-popover"
+                >
+                  <div className="settings-pop-head">
+                    <strong>⚙ {s.settings}</strong>
+                    <button
+                      type="button"
+                      className="preset-close"
+                      aria-label={s.close}
+                      onPointerUp={() => setSettingsOpen(false)}
+                    >
+                      ×
+                    </button>
+                  </div>
 
-          {/* 3-Way Reo Rua Language Toggle */}
-          <div className="lang-group" role="group" aria-label="Language mode">
-            {(['EN', 'REO_RUA', 'MI'] as const).map((code) => (
-              <button
-                key={code}
-                type="button"
-                className={`lang-btn ${lang === code ? 'active' : ''}`}
-                onClick={() => setLang(code)}
-                data-testid={`lang-${code}`}
-              >
-                {code === 'EN' ? 'EN' : code === 'REO_RUA' ? 'Reo Rua' : 'Te Reo'}
-              </button>
-            ))}
+                  <div className="settings-row">
+                    <span className="settings-label">{s.terrainMode}</span>
+                    <button
+                      type="button"
+                      className={`toggle-pill ${terrainPersistence === 'card-linked' ? 'active' : ''}`}
+                      onPointerUp={() =>
+                        setTerrainPersistence(terrainPersistence === 'persistent' ? 'card-linked' : 'persistent')
+                      }
+                      data-testid="terrain-persistence-toggle"
+                    >
+                      {terrainPersistence === 'persistent' ? s.persistent : s.cardLinked}
+                    </button>
+                  </div>
+
+                  <div className="settings-row">
+                    <span className="settings-label">{s.mokoPreview}</span>
+                    <button
+                      type="button"
+                      className={`toggle-pill ${mokoPreview ? 'active' : ''}`}
+                      onPointerUp={() => setMokoPreview((v) => !v)}
+                      data-testid="moko-preview-toggle"
+                    >
+                      {mokoPreview ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+
+                  <div className="settings-row">
+                    <span className="settings-label">Audio</span>
+                    <button
+                      type="button"
+                      className="toggle-pill"
+                      onPointerUp={handleToggleMute}
+                      data-testid="audio-mute-toggle"
+                    >
+                      {muted ? s.unmute : s.mute}
+                    </button>
+                  </div>
+
+                  <div className="settings-row settings-row-col">
+                    <span className="settings-label">Language / Reo</span>
+                    <div className="lang-group" role="group" aria-label="Language mode">
+                      {(['EN', 'REO_RUA', 'MI'] as const).map((code) => (
+                        <button
+                          key={code}
+                          type="button"
+                          className={`lang-btn ${lang === code ? 'active' : ''}`}
+                          onPointerUp={() => setLang(code)}
+                          data-testid={`lang-${code}`}
+                        >
+                          {code === 'EN' ? 'EN' : code === 'REO_RUA' ? 'Reo Rua' : 'Te Reo'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </aside>
+              </>
+            )}
           </div>
 
-          <button type="button" className="toggle-pill" onClick={restartMatch}>
-            {s.newMatch}
+          <button
+            type="button"
+            className={`toggle-pill db-open-btn ${deckBuilderOpen ? 'active' : ''}`}
+            onPointerUp={() => setDeckBuilderOpen(true)}
+            data-testid="open-deck-builder-btn"
+          >
+            {s.deckBuilderBtn}
           </button>
         </div>
       </header>
@@ -224,16 +325,56 @@ export function App() {
           mauriOrbs={mauriOrbs}
           resurrectionRises={resurrectionRises}
           exileBursts={exileBursts}
+          cardDraws={cardDraws}
+          whakapapaPulses={whakapapaPulses}
           hookDrags={hookDrags}
           heroStrikes={heroStrikes}
+          dodgeBlurs={dodgeBlurs}
+          tideSlides={tideSlides}
+          lightningArcs={lightningArcs}
+          skyDives={skyDives}
+          pierceSlashes={pierceSlashes}
           lunges={lunges}
           cardKillBorders={cardKillBorders}
           activeCombatLane={activeCombatLane}
+          playerDeckLabel={s.playerDeckPedestal}
+          enemyDeckLabel={s.enemyDeckPedestal}
           sealFlashSide={sealFlash?.side ?? null}
           sealFlashTimestamp={sealFlash?.ts}
           onSelectUnit={(unit, card) => setInspectedEntity({ kind: 'CARD', unit, card })}
           onOpenGraveyard={(side) => setOpenGraveyardSide(side)}
         />
+
+        {/* Symmetric Fog-of-War Hidden Enemy Hand Row (face-down card backs only) */}
+        <EnemyHandRow
+          redactedHand={matchState.redactedOpponentHand}
+          enemyFaction={getHeroDefinition(matchState.enemyHero.definitionId, DEFAULT_CATALOG).faction}
+          lang={lang}
+        />
+
+        {/* Interactive Maramataka Lunar Wheel HUD (Top-Right Safe Zone) */}
+        <MaramatakaWheel
+          maramatakaState={matchState.maramatakaState}
+          shiftTimestamp={maramatakaShiftTs}
+          lang={lang}
+        />
+
+        {/* Non-blocking Fair Initiative & Enemy Wero Announcement Banner */}
+        {initiativeBanner && !matchState.winner && (
+          <div
+            className="initiative-banner"
+            role="status"
+            data-testid="initiative-banner"
+            onPointerUp={dismissInitiativeBanner}
+          >
+            <strong>{s.youGoFirstTitle}</strong>
+            <span>
+              {initiativeBanner.choice === 'FIERCE_CHALLENGE'
+                ? s.enemyChoseFierce
+                : s.enemyChoseMeasured}
+            </span>
+          </div>
+        )}
 
         {/* Kill Milestone Celebration Banner */}
         {milestoneToast && milestoneToast.borderTier !== 'NONE' && (
@@ -247,7 +388,7 @@ export function App() {
           visibleLaneCount={computeVisibleLaneCount(matchState, draggingReadyCard)}
         />
 
-        {/* Deck Heroes Left-Flank Stacked Heroes (Enemy upper-left, Player lower-left) */}
+        {/* Left-Flank Stacked Heroes (Enemy upper-left, Player lower-left) */}
         <div className="left-hero-stack" data-testid="left-hero-stack">
           <HeroHud
             matchState={matchState}
@@ -255,6 +396,7 @@ export function App() {
             lang={lang}
             heroLevel={career.heroes[matchState.enemyHero.definitionId]?.level ?? 1}
             killBorder={career.heroes[matchState.enemyHero.definitionId]?.equippedKillBorder ?? 'NONE'}
+            whakapapaFlashTs={enemyWhakapapaFlashTs}
             onOpenGraveyard={setOpenGraveyardSide}
             onInspectHero={(side) => setInspectedEntity({ kind: 'HERO', side })}
           />
@@ -264,6 +406,7 @@ export function App() {
             lang={lang}
             heroLevel={career.heroes[matchState.playerHero.definitionId]?.level ?? 1}
             killBorder={career.heroes[matchState.playerHero.definitionId]?.equippedKillBorder ?? 'NONE'}
+            whakapapaFlashTs={playerWhakapapaFlashTs}
             onOpenGraveyard={setOpenGraveyardSide}
             onInspectHero={(side) => setInspectedEntity({ kind: 'HERO', side })}
           />
@@ -343,12 +486,34 @@ export function App() {
         />
       </main>
 
-      {/* Wero Opening Phase Modal */}
-      {matchState.activePhase === 'WERO' && !matchState.winner && (
-        <WeroModal
+      {/* Wero Opening Phase Modal — ONLY shown when Enemy goes first (human is Player 2) */}
+      {matchState.activePhase === 'WERO' &&
+        matchState.firstPlayer === 'ENEMY' &&
+        !matchState.winner &&
+        !deckBuilderOpen && (
+          <WeroModal
           matchState={matchState}
           lang={lang}
           onChoose={(choice) => dispatchAction({ type: 'WERO_CHOICE', choice })}
+        />
+      )}
+
+      {/* Touch-First 10-Card Mixed-Faction Deck Builder & Match Setup Screen */}
+      {deckBuilderOpen && (
+        <DeckBuilderScreen
+          initialSetup={activeSetup}
+          lang={lang}
+          isFullscreen={isFullscreen}
+          fullscreenSupported={fullscreenSupported}
+          onToggleFullscreen={toggleFullscreen}
+          onChangeLang={setLang}
+          onInspectHero={(heroId, level) => setInspectedEntity({ kind: 'HERO_DEF', heroId, level })}
+          onInspectCard={(card) => setInspectedEntity({ kind: 'CARD', card })}
+          onLaunchBattle={(setup) => {
+            startCustomMatch(setup);
+            setDeckBuilderOpen(false);
+          }}
+          onClose={() => setDeckBuilderOpen(false)}
         />
       )}
 
@@ -390,9 +555,18 @@ export function App() {
             <p>
               {s.round} {matchState.roundNumber} • {matchState.endReason}
             </p>
-            <button type="button" className="btn-primary" onClick={restartMatch}>
-              {s.playAgain}
-            </button>
+            <div className="victory-actions">
+              <button type="button" className="btn-primary" onClick={restartMatch}>
+                {s.playAgain}
+              </button>
+              <button
+                type="button"
+                className="toggle-pill"
+                onPointerUp={() => setDeckBuilderOpen(true)}
+              >
+                {s.deckBuilderBtn}
+              </button>
+            </div>
           </div>
         </div>
       )}

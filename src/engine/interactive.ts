@@ -1,6 +1,7 @@
-import { chooseDeployOrder } from './ai';
+import { chooseDeployOrder, chooseWeroResponse } from './ai';
 import { DEFAULT_CATALOG } from './catalog';
 import {
+  applyWeroChoice,
   deploySideBatch,
   startInteractiveRound,
   stepDrawAndTick,
@@ -34,6 +35,41 @@ function createRecorder(steps: EventPlaybackStep[]) {
 }
 
 /**
+ * Prepares a freshly created match for interactive UI play:
+ * - If `firstPlayer === 'ENEMY'`: leaves `activePhase === 'WERO'` so human Player 2 chooses.
+ * - If `firstPlayer === 'PLAYER'`: deterministically resolves Enemy AI's Wero response
+ *   (`WERO_RESOLVED`), immediately runs Turn 1 draw & timer tick for `'PLAYER'`, and lands
+ *   directly in Turn 1 `DEPLOY` phase with opening Wait-2 cards ready at `0`.
+ */
+export function initializeInteractiveMatch(
+  inputState: MatchState,
+  catalog: CardCatalog = DEFAULT_CATALOG
+): {
+  steps: EventPlaybackStep[];
+  finalState: MatchState;
+  weroEvent?: Extract<EngineEvent, { type: 'WERO_RESOLVED' }>;
+} {
+  if (inputState.firstPlayer === 'ENEMY') {
+    return { steps: [], finalState: inputState };
+  }
+
+  const steps: EventPlaybackStep[] = [];
+  const recorder = createRecorder(steps);
+  const aiChoice = chooseWeroResponse(inputState, 'ENEMY', catalog);
+  const afterWero = applyWeroChoice(inputState, aiChoice, catalog, recorder);
+  const weroEvent = steps
+    .map((st) => st.event)
+    .find((ev): ev is Extract<EngineEvent, { type: 'WERO_RESOLVED' }> => ev?.type === 'WERO_RESOLVED');
+
+  const ready = startInteractiveRound(afterWero, catalog, recorder);
+  return {
+    steps,
+    finalState: ready.state,
+    weroEvent,
+  };
+}
+
+/**
  * After Wero finishes, if Enemy goes first (firstPlayer === 'ENEMY'), runs Enemy's full
  * alternating Turn 1 sequentially event-by-event, then starts Player's Turn 2 in DEPLOY phase.
  */
@@ -49,7 +85,7 @@ export function runOpeningEnemyTurnIfNeeded(
     const recordEnemy = createRecorder(steps);
 
     current = stepRestackLeft(current, catalog, recordEnemy);
-    current = stepDrawAndTick(current, catalog);
+    current = stepDrawAndTick(current, catalog, recordEnemy);
 
     const enemyIndices = chooseDeployOrder(current, 'ENEMY', catalog);
     const enemyDeploy = deploySideBatch(current, 'ENEMY', enemyIndices, catalog, recordEnemy);
@@ -122,7 +158,7 @@ export function runPlayerCombatAndEnemyTurn(
 
     const recordEnemy = createRecorder(steps);
     current = stepRestackLeft(current, catalog, recordEnemy);
-    current = stepDrawAndTick(current, catalog);
+    current = stepDrawAndTick(current, catalog, recordEnemy);
 
     const enemyIndices = chooseDeployOrder(current, 'ENEMY', catalog);
     const enemyDeploy = deploySideBatch(current, 'ENEMY', enemyIndices, catalog, recordEnemy);

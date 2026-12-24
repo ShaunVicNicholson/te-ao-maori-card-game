@@ -128,7 +128,16 @@ export function getHeroStrikeHits(
   return hitsByLevel.lv1;
 }
 
-export function getHeroStrikeDamage(heroLevel: number, baseDamage: number): number {
+export function getHeroStrikeDamage(
+  heroLevel: number,
+  baseDamage: number,
+  damageByLevel?: { lv1: number; lv5: number; lv10: number }
+): number {
+  if (damageByLevel) {
+    if (heroLevel >= 10) return damageByLevel.lv10;
+    if (heroLevel >= 5) return damageByLevel.lv5;
+    return damageByLevel.lv1;
+  }
   if (heroLevel >= 10) return Math.round((baseDamage * 950) / 450);
   if (heroLevel >= 5) return Math.round((baseDamage * 650) / 450);
   return baseDamage;

@@ -66,6 +66,7 @@ function makeBaseState(overrides: Partial<MatchState> = {}, laneCount = MAX_LANE
     shuffleDecks: false,
     terrainPersistence: 'persistent',
     firstPlayer: 'PLAYER',
+    enableMaramataka: false,
   });
   state.activePhase = 'DRAW_TICK';
   if (laneCount > 0) {
@@ -104,19 +105,42 @@ describe('Architecture & Schema Integrity', () => {
     }
   });
 
-  it('matches Section 9 schema counts (3 Heroes including reference Māui, 12 Creatures, all 18 Skill IDs) and FACTION_COUNTERS', () => {
-    expect(cardsJson.heroes).toHaveLength(3);
-    expect(cardsJson.heroes.map((h) => h.id)).toEqual(['hero_tane_01', 'hero_whiro_01', 'hero_maui_01']);
+  it('matches Stage 2 expanded schema counts (10 Heroes, 36 Creatures, 7 per Atua + 5-Trait Māui) and FACTION_COUNTERS', () => {
+    expect(cardsJson.heroes).toHaveLength(10);
+    expect(cardsJson.heroes.map((h) => h.id)).toEqual([
+      'hero_tane_01',
+      'hero_whiro_01',
+      'hero_tane_02',
+      'hero_whiro_02',
+      'hero_tangaroa_02',
+      'hero_tawhirimatea_02',
+      'hero_tumatauenga_02',
+      'hero_tangaroa_01',
+      'hero_tawhirimatea_01',
+      'hero_tumatauenga_01',
+    ]);
+    expect(cardsJson.heroes.some((h) => h.id === 'hero_maui_01')).toBe(false);
 
-    expect(cardsJson.cards).toHaveLength(12);
-    expect(cardsJson.cards.filter((c) => c.traits.includes('TANE_MAHUTA'))).toHaveLength(6);
-    expect(cardsJson.cards.filter((c) => c.traits.includes('WHIRO'))).toHaveLength(6);
+    expect(cardsJson.cards).toHaveLength(36);
+    expect(cardsJson.cards.filter((c) => c.traits.length === 1 && c.traits[0] === 'TANE_MAHUTA').length + cardsJson.cards.filter((c) => c.traits.length === 2 && c.traits[0] === 'TANE_MAHUTA').length).toBe(7);
+    expect(cardsJson.cards.filter((c) => c.traits[0] === 'WHIRO')).toHaveLength(7);
+    expect(cardsJson.cards.filter((c) => c.traits[0] === 'TANGAROA')).toHaveLength(7);
+    expect(cardsJson.cards.filter((c) => c.traits[0] === 'TAWHIRIMATEA')).toHaveLength(7);
+    expect(cardsJson.cards.filter((c) => c.traits[0] === 'TUMATAUENGA')).toHaveLength(7);
+    expect(cardsJson.cards.some((c) => c.id === 'tipua_maui' && c.traits.length === 5)).toBe(true);
 
-    const allSkillIds = cardsJson.cards.flatMap((c) => c.skills.map((s) => s.id)).sort();
-    expect(allSkillIds).toEqual([...STAGE1_CREATURE_SKILL_IDS].sort());
+    const allSkillIds = new Set(cardsJson.cards.flatMap((c) => c.skills.map((s) => s.id)));
+    for (const s1Id of STAGE1_CREATURE_SKILL_IDS) {
+      expect(allSkillIds.has(s1Id), `Missing Stage 1 skill ${s1Id}`).toBe(true);
+    }
     expect(STAGE1_CREATURE_SKILL_IDS).toHaveLength(19);
+
     const lord = cardsJson.cards.find((c) => c.id === 'whiro_rarohenga_lord');
     expect(lord?.skills.some((s) => s.id === 'graveyard_seal_5star' && s.effectType === 'GRAVEYARD_SEAL' && s.unlockLevel === 10 && !s.inheritable)).toBe(true);
+
+    const pouakai = cardsJson.cards.find((c) => c.id === 'tawhiri_te_pouakai');
+    expect(pouakai?.traits).toEqual(['TAWHIRIMATEA', 'TANE_MAHUTA']);
+    expect(pouakai?.multiTraitCap).toBe(1);
 
     expect(FACTION_COUNTERS).toEqual({
       TAWHIRIMATEA: 'TANE_MAHUTA',
@@ -126,8 +150,8 @@ describe('Architecture & Schema Integrity', () => {
       TUMATAUENGA: 'TAWHIRIMATEA',
     });
 
-    expect(validateDeck(STAGE1_TANE_DECK, DEFAULT_CATALOG).valid).toBe(true);
-    expect(validateDeck(STAGE1_WHIRO_DECK, DEFAULT_CATALOG).valid).toBe(true);
+    expect(validateDeck('hero_tane_01', STAGE1_TANE_DECK, { catalog: DEFAULT_CATALOG }).isValid).toBe(true);
+    expect(validateDeck('hero_whiro_01', STAGE1_WHIRO_DECK, { catalog: DEFAULT_CATALOG }).isValid).toBe(true);
   });
 });
 
@@ -1116,17 +1140,17 @@ describe('Record-keeping, Kill Milestone Borders & Māui Hook Hero Striking', ()
         ])
       );
 
-      // Hero milestone (Māui Lv 1 Hook lethal hit)
+      // Hero milestone (Tū-Rangatira Lv 1 Hook lethal hit)
       let heroState = makeBaseState({
         activeSide: 'PLAYER',
         playerHero: {
-          definitionId: 'hero_maui_01',
-          currentHp: 3400,
-          maxHp: 3400,
+          definitionId: 'hero_tumatauenga_02',
+          currentHp: 3500,
+          maxHp: 3500,
           currentMana: 100,
           level: 1,
         },
-        careerKillBaseline: { hero_maui_01: tc.baseline },
+        careerKillBaseline: { hero_tumatauenga_02: tc.baseline },
       });
       heroState.lanes[2].enemySide = makeUnit('whiro_shadow_imp', 'e_hook', { currentHp: 100 });
       heroState = stepHeroPhase(heroState);
@@ -1136,7 +1160,7 @@ describe('Record-keeping, Kill Milestone Borders & Māui Hook Hero Striking', ()
             type: 'KILL_MILESTONE_UNLOCKED',
             payload: {
               entityType: 'HERO',
-              instanceId: 'hero_maui_01',
+              instanceId: 'hero_tumatauenga_02',
               borderTier: tc.tier,
               totalKills: tc.total,
             },
@@ -1146,14 +1170,14 @@ describe('Record-keeping, Kill Milestone Borders & Māui Hook Hero Striking', ()
     }
   });
 
-  it('executes Māui Te Matau-a-Māui dragging strongest enemy to Lane 0 and striking 1x (Lv1), 2x (Lv5), and 5x (Lv10)', () => {
-    const runMauiAtLevel = (level: number) => {
+  it('executes Tū-Rangatira Te Wero o Tū dragging strongest enemy to Lane 0 and striking 1x (Lv1), 2x (Lv5), and 5x (Lv10)', () => {
+    const runTuAtLevel = (level: number) => {
       let state = makeBaseState({
         activeSide: 'PLAYER',
         playerHero: {
-          definitionId: 'hero_maui_01',
-          currentHp: 3400,
-          maxHp: 3400,
+          definitionId: 'hero_tumatauenga_02',
+          currentHp: 3500,
+          maxHp: 3500,
           currentMana: 100,
           level,
         },
@@ -1164,7 +1188,7 @@ describe('Record-keeping, Kill Milestone Borders & Māui Hook Hero Striking', ()
     };
 
     // Lv 1: 1x strike (450 dmg), dragged from Lane 3 -> Lane 0
-    const lv1 = runMauiAtLevel(1);
+    const lv1 = runTuAtLevel(1);
     const lv1Strikes = (lv1.eventLog ?? []).filter((e) => e.type === 'HERO_STRIKE_RESOLVED');
     expect(lv1Strikes).toHaveLength(1);
     expect(lv1Strikes[0].payload).toMatchObject({
@@ -1176,21 +1200,21 @@ describe('Record-keeping, Kill Milestone Borders & Māui Hook Hero Striking', ()
     });
     expect(lv1.lanes[0].enemySide?.instanceId).toBe('e_strong');
     expect(lv1.eventLog?.some((e) => e.type === 'UNIT_DRAGGED_TO_FRONT' && e.payload.fromLaneIndex === 3 && e.payload.toLaneIndex === 0)).toBe(true);
-    expect(lv1.sessionRecordDeltas?.hero_maui_01?.damageDealt).toBe(450);
+    expect(lv1.sessionRecordDeltas?.hero_tumatauenga_02?.damageDealt).toBe(450);
 
     // Lv 5: 2x strikes (650 dmg each = 1300 total)
-    const lv5 = runMauiAtLevel(5);
+    const lv5 = runTuAtLevel(5);
     const lv5Strikes = (lv5.eventLog ?? []).filter((e) => e.type === 'HERO_STRIKE_RESOLVED');
     expect(lv5Strikes).toHaveLength(2);
     expect(lv5Strikes[0].payload).toMatchObject({ hitIndex: 1, totalHits: 2, damage: 650, targetInstanceId: 'e_strong' });
     expect(lv5Strikes[1].payload).toMatchObject({ hitIndex: 2, totalHits: 2, damage: 650, targetInstanceId: 'e_strong' });
-    expect(lv5.sessionRecordDeltas?.hero_maui_01?.damageDealt).toBe(1300);
+    expect(lv5.sessionRecordDeltas?.hero_tumatauenga_02?.damageDealt).toBe(1300);
 
     // Lv 10: 5x strikes (950 dmg each = 4750 total)
-    const lv10 = runMauiAtLevel(10);
+    const lv10 = runTuAtLevel(10);
     const lv10Strikes = (lv10.eventLog ?? []).filter((e) => e.type === 'HERO_STRIKE_RESOLVED');
     expect(lv10Strikes).toHaveLength(5);
     expect(lv10Strikes.every((s) => s.payload.damage === 950 && s.payload.totalHits === 5)).toBe(true);
-    expect(lv10.sessionRecordDeltas?.hero_maui_01?.damageDealt).toBe(4750);
+    expect(lv10.sessionRecordDeltas?.hero_tumatauenga_02?.damageDealt).toBe(4750);
   });
 });

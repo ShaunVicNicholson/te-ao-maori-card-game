@@ -1,8 +1,8 @@
 import { useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { DEFAULT_CATALOG, getCardDefinition } from '../engine/catalog';
-import { getBoardFramingMetrics, isGraveyardSealed } from '../engine/combatMath';
+import { DEFAULT_CATALOG, getCardDefinition, getHeroDefinition } from '../engine/catalog';
+import { getBoardFramingMetrics, isGraveyardSealed, isSecondaryTraitActive } from '../engine/combatMath';
 import type { CardDefinition, KillBorderTier, LaneUnit, MatchState, Side } from '../engine/types';
 import { BattleVfx } from './BattleVfx';
 import {
@@ -13,15 +13,24 @@ import {
   getHalfZ,
   getLaneX,
   type ActiveAttackLunge,
+  type ActiveCardDraw,
+  type ActiveDodgeBlur,
   type ActiveExileBurst,
   type ActiveHeroStrike,
   type ActiveHookDrag,
+  type ActiveLightningArc,
   type ActiveMauriOrb,
+  type ActivePierceSlash,
   type ActiveResurrectionRise,
   type ActiveShockwave,
+  type ActiveSkyDive,
+  type ActiveTideSlide,
+  type ActiveWhakapapaPulse,
 } from './boardLayout';
 import { CardMesh3D } from './CardMesh3D';
+import { DeckPile } from './DeckPile';
 import { GraveyardPedestal } from './GraveyardPedestal';
+import { getAtuaShaderColor } from './shaders';
 import { WharenuiBoard } from './WharenuiBoard';
 
 interface BattlefieldCanvasProps {
@@ -34,11 +43,20 @@ interface BattlefieldCanvasProps {
   mauriOrbs: ActiveMauriOrb[];
   resurrectionRises: ActiveResurrectionRise[];
   exileBursts: ActiveExileBurst[];
+  cardDraws?: ActiveCardDraw[];
+  whakapapaPulses?: ActiveWhakapapaPulse[];
   hookDrags?: ActiveHookDrag[];
   heroStrikes?: ActiveHeroStrike[];
+  dodgeBlurs?: ActiveDodgeBlur[];
+  tideSlides?: ActiveTideSlide[];
+  lightningArcs?: ActiveLightningArc[];
+  skyDives?: ActiveSkyDive[];
+  pierceSlashes?: ActivePierceSlash[];
   lunges: ActiveAttackLunge[];
   cardKillBorders?: Record<string, KillBorderTier>;
   activeCombatLane: number | null;
+  playerDeckLabel?: string;
+  enemyDeckLabel?: string;
   sealFlashSide?: Side | null;
   sealFlashTimestamp?: number;
   onSelectUnit?: (unit: LaneUnit, card: CardDefinition) => void;
@@ -90,8 +108,14 @@ function LiveViewportVfx({
   mauriOrbs,
   resurrectionRises,
   exileBursts,
+  cardDraws,
+  whakapapaPulses,
   hookDrags,
   heroStrikes,
+  dodgeBlurs,
+  lightningArcs,
+  skyDives,
+  pierceSlashes,
 }: {
   matchState: MatchState;
   displaySlotCount: number;
@@ -99,8 +123,14 @@ function LiveViewportVfx({
   mauriOrbs: ActiveMauriOrb[];
   resurrectionRises: ActiveResurrectionRise[];
   exileBursts: ActiveExileBurst[];
+  cardDraws?: ActiveCardDraw[];
+  whakapapaPulses?: ActiveWhakapapaPulse[];
   hookDrags?: ActiveHookDrag[];
   heroStrikes?: ActiveHeroStrike[];
+  dodgeBlurs?: ActiveDodgeBlur[];
+  lightningArcs?: ActiveLightningArc[];
+  skyDives?: ActiveSkyDive[];
+  pierceSlashes?: ActivePierceSlash[];
 }) {
   const size = useThree((s) => s.size);
   return (
@@ -113,15 +143,21 @@ function LiveViewportVfx({
       mauriOrbs={mauriOrbs}
       resurrectionRises={resurrectionRises}
       exileBursts={exileBursts}
+      cardDraws={cardDraws}
+      whakapapaPulses={whakapapaPulses}
       hookDrags={hookDrags}
       heroStrikes={heroStrikes}
+      dodgeBlurs={dodgeBlurs}
+      lightningArcs={lightningArcs}
+      skyDives={skyDives}
+      pierceSlashes={pierceSlashes}
     />
   );
 }
 
 /**
  * 2.5D Angled Wharenui Battlefield Canvas (24° X-tilt, 40° FOV aspect-aware perspective camera).
- * Supports smooth user zoom multiplier (0.75x–1.35x) via HUD buttons, wheel, and two-finger pinch.
+ * Supports all 5 Atua terrains, Multi-Trait Split Tā Moko Shaders, and Stage 2 Skill VFX.
  */
 export function BattlefieldCanvas({
   matchState,
@@ -133,11 +169,20 @@ export function BattlefieldCanvas({
   mauriOrbs,
   resurrectionRises,
   exileBursts,
+  cardDraws,
+  whakapapaPulses,
   hookDrags,
   heroStrikes,
+  dodgeBlurs = [],
+  tideSlides = [],
+  lightningArcs,
+  skyDives,
+  pierceSlashes,
   lunges,
   cardKillBorders,
   activeCombatLane,
+  playerDeckLabel,
+  enemyDeckLabel,
   sealFlashSide,
   sealFlashTimestamp,
   onSelectUnit,
@@ -160,12 +205,28 @@ export function BattlefieldCanvas({
   const initialLayout = useMemo(() => getAdaptiveLayout(1), []);
   const layout = getAdaptiveLayout(displaySlotCount);
 
-  // Ambient arena dim escalates at Whakapapa Tier 6 (25%) and Tier 8+ (50%)
   const highestTier = Math.max(metrics.playerActiveWhakapapaTier, metrics.enemyActiveWhakapapaTier);
   const ambientDim = highestTier >= 8 ? 0.5 : highestTier >= 6 ? 0.75 : 1.0;
 
-  const getLungeTs = (laneIndex: number, side: 'PLAYER' | 'ENEMY') =>
+  const playerHeroDef = useMemo(
+    () => getHeroDefinition(matchState.playerHero.definitionId, DEFAULT_CATALOG),
+    [matchState.playerHero.definitionId]
+  );
+  const enemyHeroDef = useMemo(
+    () => getHeroDefinition(matchState.enemyHero.definitionId, DEFAULT_CATALOG),
+    [matchState.enemyHero.definitionId]
+  );
+  const playerLightColor = useMemo(() => getAtuaShaderColor(playerHeroDef.faction), [playerHeroDef.faction]);
+  const enemyLightColor = useMemo(() => getAtuaShaderColor(enemyHeroDef.faction), [enemyHeroDef.faction]);
+
+  const getLungeTs = (laneIndex: number, side: Side) =>
     lunges.find((l) => l.laneIndex === laneIndex && l.side === side)?.startedAt;
+  const getDodgeTs = (unitId: string) =>
+    dodgeBlurs.find((d) => d.unitInstanceId === unitId)?.startedAt;
+  const getTideSlide = (unitId: string) => {
+    const s = tideSlides.find((t) => t.unitInstanceId === unitId);
+    return s ? { fromX: getLaneX(s.fromLaneIndex, displaySlotCount), startedAt: s.startedAt } : undefined;
+  };
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     if (!onChangeCameraZoom) return;
@@ -207,7 +268,9 @@ export function BattlefieldCanvas({
   return (
     <div
       className="battlefield-canvas-wrap"
-      aria-label="2.5D Wharenui Battlefield"
+      aria-label="2.5D Split Hero-Domain Battlefield"
+      data-player-domain={playerHeroDef.faction}
+      data-enemy-domain={enemyHeroDef.faction}
       onWheel={handleWheel}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -227,12 +290,11 @@ export function BattlefieldCanvas({
           camera.lookAt(...initialLayout.cameraLookAt);
         }}
       >
-        <color attach="background" args={['#0d1016']} />
-        <fog attach="fog" args={['#0d1016', 18, 36]} />
+        <color attach="background" args={['#080b11']} />
+        <fog attach="fog" args={['#080b11', 22, 42]} />
 
         <AdaptiveCameraRig displaySlotCount={displaySlotCount} cameraZoom={cameraZoom} />
 
-        {/* Wharenui key directional light with real-time drop shadows (dims on Whakapapa 6/8/10) */}
         <ambientLight intensity={0.48 * ambientDim} color="#d9d2c5" />
         <hemisphereLight args={['#8cc8b8', '#221528', 0.55 * ambientDim]} />
         <directionalLight
@@ -248,8 +310,18 @@ export function BattlefieldCanvas({
           shadow-camera-bottom={-8}
           shadow-bias={-0.0005}
         />
-        <pointLight position={[-layout.boardWidth / 2 - 1.5, 2.5, 2.5]} intensity={1.6} color="#28e68c" distance={18} />
-        <pointLight position={[-layout.boardWidth / 2 - 1.5, 2.5, -2.5]} intensity={1.6} color="#9f4aff" distance={18} />
+        <pointLight
+          position={[-layout.boardWidth / 2 - 1.5, 2.5, 2.5]}
+          intensity={1.5 + metrics.playerActiveWhakapapaTier * 0.08}
+          color={playerLightColor}
+          distance={18}
+        />
+        <pointLight
+          position={[-layout.boardWidth / 2 - 1.5, 2.5, -2.5]}
+          intensity={1.5 + metrics.enemyActiveWhakapapaTier * 0.08}
+          color={enemyLightColor}
+          distance={18}
+        />
         <pointLight position={[layout.boardWidth / 2 + 1.8, 2.8, 0]} intensity={0.9} color="#d9c6a3" distance={16} />
 
         <WharenuiBoard
@@ -259,47 +331,89 @@ export function BattlefieldCanvas({
           draggingReadyCard={draggingReadyCard}
           shockwaves={shockwaves}
           activeCombatLane={activeCombatLane}
+          playerHeroFaction={playerHeroDef.faction}
+          enemyHeroFaction={enemyHeroDef.faction}
+          playerHeroId={playerHeroDef.id}
+          enemyHeroId={enemyHeroDef.id}
+          playerWhakapapaTier={metrics.playerActiveWhakapapaTier}
+          enemyWhakapapaTier={metrics.enemyActiveWhakapapaTier}
         />
 
-        {/* Deployed 2.5D Card Meshes across active dynamic lanes */}
         {matchState.lanes.map((lane) => (
           <group key={lane.laneIndex}>
-            {lane.playerSide && (
-              <CardMesh3D
-                key={lane.playerSide.instanceId}
-                unit={lane.playerSide}
-                card={getCardDefinition(lane.playerSide.cardId, DEFAULT_CATALOG)}
-                position={[getLaneX(lane.laneIndex, displaySlotCount), 0.34, getHalfZ('PLAYER')]}
-                side="PLAYER"
-                mokoPreview={mokoPreview || metrics.playerActiveWhakapapaTier >= 8}
-                whakapapaActive={metrics.playerActiveWhakapapaTier >= 2}
-                killBorder={cardKillBorders?.[lane.playerSide.cardId]}
-                scale={layout.cardScale}
-                lungeTimestamp={getLungeTs(lane.laneIndex, 'PLAYER')}
-                onSelect={onSelectUnit}
-              />
-            )}
-            {lane.enemySide && (
-              <CardMesh3D
-                key={lane.enemySide.instanceId}
-                unit={lane.enemySide}
-                card={getCardDefinition(lane.enemySide.cardId, DEFAULT_CATALOG)}
-                position={[getLaneX(lane.laneIndex, displaySlotCount), 0.34, getHalfZ('ENEMY')]}
-                side="ENEMY"
-                mokoPreview={mokoPreview || metrics.enemyActiveWhakapapaTier >= 8}
-                whakapapaActive={metrics.enemyActiveWhakapapaTier >= 2}
-                killBorder={cardKillBorders?.[lane.enemySide.cardId]}
-                scale={layout.cardScale}
-                lungeTimestamp={getLungeTs(lane.laneIndex, 'ENEMY')}
-                onSelect={onSelectUnit}
-              />
-            )}
+            {lane.playerSide && (() => {
+              const card = getCardDefinition(lane.playerSide.cardId, DEFAULT_CATALOG);
+              const secActive =
+                card.traits.length > 1
+                  ? isSecondaryTraitActive(matchState, 'PLAYER', lane.playerSide, card.traits[1], DEFAULT_CATALOG)
+                  : false;
+              return (
+                <CardMesh3D
+                  key={lane.playerSide.instanceId}
+                  unit={lane.playerSide}
+                  card={card}
+                  position={[getLaneX(lane.laneIndex, displaySlotCount), 0.34, getHalfZ('PLAYER')]}
+                  side="PLAYER"
+                  mokoPreview={mokoPreview || metrics.playerActiveWhakapapaTier >= 8}
+                  whakapapaActive={metrics.playerActiveWhakapapaTier >= 2}
+                  secondaryTraitActive={secActive}
+                  activeTipuaForm={lane.playerSide.activeTipuaForm}
+                  killBorder={cardKillBorders?.[lane.playerSide.cardId]}
+                  scale={layout.cardScale}
+                  lungeTimestamp={getLungeTs(lane.laneIndex, 'PLAYER')}
+                  dodgeTimestamp={getDodgeTs(lane.playerSide.instanceId)}
+                  tideSlide={getTideSlide(lane.playerSide.instanceId)}
+                  onSelect={onSelectUnit}
+                />
+              );
+            })()}
+            {lane.enemySide && (() => {
+              const card = getCardDefinition(lane.enemySide.cardId, DEFAULT_CATALOG);
+              const secActive =
+                card.traits.length > 1
+                  ? isSecondaryTraitActive(matchState, 'ENEMY', lane.enemySide, card.traits[1], DEFAULT_CATALOG)
+                  : false;
+              return (
+                <CardMesh3D
+                  key={lane.enemySide.instanceId}
+                  unit={lane.enemySide}
+                  card={card}
+                  position={[getLaneX(lane.laneIndex, displaySlotCount), 0.34, getHalfZ('ENEMY')]}
+                  side="ENEMY"
+                  mokoPreview={mokoPreview || metrics.enemyActiveWhakapapaTier >= 8}
+                  whakapapaActive={metrics.enemyActiveWhakapapaTier >= 2}
+                  secondaryTraitActive={secActive}
+                  activeTipuaForm={lane.enemySide.activeTipuaForm}
+                  killBorder={cardKillBorders?.[lane.enemySide.cardId]}
+                  scale={layout.cardScale}
+                  lungeTimestamp={getLungeTs(lane.laneIndex, 'ENEMY')}
+                  dodgeTimestamp={getDodgeTs(lane.enemySide.instanceId)}
+                  tideSlide={getTideSlide(lane.enemySide.instanceId)}
+                  onSelect={onSelectUnit}
+                />
+              );
+            })()}
           </group>
         ))}
 
-        {/* Physical 2.5D Stone-Carved Graveyard Pedestals on the right flank */}
+        <DeckPile
+          side="PLAYER"
+          faction={playerHeroDef.faction}
+          visibleLaneCount={displaySlotCount}
+          deckCount={matchState.playerDeck.length}
+          title={playerDeckLabel}
+        />
+        <DeckPile
+          side="ENEMY"
+          faction={enemyHeroDef.faction}
+          visibleLaneCount={displaySlotCount}
+          deckCount={matchState.enemyDeck.length}
+          title={enemyDeckLabel}
+        />
+
         <GraveyardPedestal
           side="PLAYER"
+          faction={playerHeroDef.faction}
           visibleLaneCount={displaySlotCount}
           graveyard={matchState.playerGraveyard}
           exiled={matchState.playerExiled}
@@ -309,6 +423,7 @@ export function BattlefieldCanvas({
         />
         <GraveyardPedestal
           side="ENEMY"
+          faction={enemyHeroDef.faction}
           visibleLaneCount={displaySlotCount}
           graveyard={matchState.enemyGraveyard}
           exiled={matchState.enemyExiled}
@@ -324,8 +439,14 @@ export function BattlefieldCanvas({
           mauriOrbs={mauriOrbs}
           resurrectionRises={resurrectionRises}
           exileBursts={exileBursts}
+          cardDraws={cardDraws}
+          whakapapaPulses={whakapapaPulses}
           hookDrags={hookDrags}
           heroStrikes={heroStrikes}
+          dodgeBlurs={dodgeBlurs}
+          lightningArcs={lightningArcs}
+          skyDives={skyDives}
+          pierceSlashes={pierceSlashes}
         />
       </Canvas>
     </div>

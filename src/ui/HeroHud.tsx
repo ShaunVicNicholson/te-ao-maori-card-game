@@ -1,6 +1,8 @@
+import { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_CATALOG, getBoardFramingMetrics, getHeroDefinition, isGraveyardSealed } from '../engine';
 import type { KillBorderTier, MatchState, Side } from '../engine/types';
-import { UI_STRINGS, type LanguageMode } from './i18n';
+import { getHeroPortraitDataUrl } from '../scene';
+import type { LanguageMode } from './i18n';
 import { ReoTerm } from './ReoTerm';
 
 interface HeroHudProps {
@@ -9,6 +11,7 @@ interface HeroHudProps {
   lang: LanguageMode;
   heroLevel?: number;
   killBorder?: KillBorderTier;
+  whakapapaFlashTs?: number;
   onOpenGraveyard?: (side: Side) => void;
   onInspectHero?: (side: Side) => void;
 }
@@ -19,17 +22,21 @@ export function HeroHud({
   lang,
   heroLevel = 1,
   killBorder = 'NONE',
-  onOpenGraveyard,
+  whakapapaFlashTs,
   onInspectHero,
 }: HeroHudProps) {
-  const s = UI_STRINGS[lang];
+  const [crestFlashing, setCrestFlashing] = useState(false);
+
+  useEffect(() => {
+    if (!whakapapaFlashTs) return;
+    setCrestFlashing(true);
+    const id = window.setTimeout(() => setCrestFlashing(false), 1050);
+    return () => window.clearTimeout(id);
+  }, [whakapapaFlashTs]);
+
   const hero = side === 'PLAYER' ? matchState.playerHero : matchState.enemyHero;
   const heroDef = getHeroDefinition(hero.definitionId, DEFAULT_CATALOG);
-  const deckCount = side === 'PLAYER' ? matchState.playerDeck.length : matchState.enemyDeck.length;
-  const graveyardCount =
-    side === 'PLAYER' ? matchState.playerGraveyard.length : matchState.enemyGraveyard.length;
-  const exiledCount =
-    side === 'PLAYER' ? matchState.playerExiled.length : matchState.enemyExiled.length;
+  const portraitUrl = useMemo(() => getHeroPortraitDataUrl(heroDef), [heroDef]);
   const sealed = isGraveyardSealed(matchState, side, DEFAULT_CATALOG);
 
   const metrics = getBoardFramingMetrics(matchState, DEFAULT_CATALOG);
@@ -38,15 +45,23 @@ export function HeroHud({
 
   const hpPct = Math.max(0, Math.min(100, (hero.currentHp / hero.maxHp) * 100));
   const manaPct = Math.max(0, Math.min(100, hero.currentMana));
-  const isTane = heroDef.faction === 'TANE_MAHUTA';
+  const factionClassMap = {
+    TANE_MAHUTA: 'tane',
+    TANGAROA: 'tangaroa',
+    TAWHIRIMATEA: 'tawhirimatea',
+    TUMATAUENGA: 'tumatauenga',
+    WHIRO: 'whiro',
+  } as const;
+  const facKey = factionClassMap[heroDef.faction];
 
   return (
     <aside
-      className={`hero-hud hero-hud-interactive kill-border-${killBorder} ${side === 'PLAYER' ? 'hero-player' : 'hero-enemy'} ${isTane ? 'faction-tane' : 'faction-whiro'}`}
+      className={`hero-hud hero-hud-interactive kill-border-${killBorder} ${side === 'PLAYER' ? 'hero-player' : 'hero-enemy'} faction-${facKey}`}
       role="button"
       tabIndex={0}
       aria-label={`Inspect ${heroDef.name}`}
       data-testid={`${side.toLowerCase()}-hero-panel`}
+      data-hero-faction={heroDef.faction}
       onPointerUp={() => onInspectHero?.(side)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -56,8 +71,11 @@ export function HeroHud({
       }}
     >
       <div className="hero-header">
-        <div className={`hero-crest ${isTane ? 'crest-tane' : 'crest-whiro'}`}>
-          {isTane ? '🌿' : '🌑'}
+        <div className={`hero-portrait-frame crest-${facKey} ${crestFlashing ? 'is-whakapapa-flash' : ''}`}>
+          <img src={portraitUrl} alt={heroDef.name} className="hero-portrait-img" draggable={false} />
+          <span className="hero-level-badge hero-portrait-lv" data-testid={`${side.toLowerCase()}-hero-level`}>
+            Lv {hero.level ?? heroLevel}
+          </span>
         </div>
         <div className="hero-meta">
           <div className="hero-name-row">
@@ -67,20 +85,18 @@ export function HeroHud({
           <div className="hero-title">{heroDef.reoTitle}</div>
           <div className="hero-rank-row">
             <span
-              className={`hero-stars ${isTane ? 'stars-tane' : 'stars-gold'}`}
+              className={`hero-stars ${facKey === 'tane' ? 'stars-tane' : 'stars-gold'}`}
               data-testid={`${side.toLowerCase()}-hero-stars`}
               aria-label={`${heroDef.starLevel} star hero`}
             >
               {'★'.repeat(heroDef.starLevel)}
             </span>
-            <span className="hero-level-badge" data-testid={`${side.toLowerCase()}-hero-level`}>
-              Lv {hero.level ?? heroLevel}
-            </span>
+            {sealed && <span className="hero-sealed-tag">🔒 Rāhui</span>}
           </div>
         </div>
       </div>
 
-      {/* HP Bar */}
+      {/* Chunky High-Contrast HP Bar */}
       <div className="bar-wrap" aria-label={`${heroDef.name} HP`}>
         <div className="bar-label">
           <span>HP</span>
@@ -88,12 +104,12 @@ export function HeroHud({
             {hero.currentHp} / {hero.maxHp}
           </span>
         </div>
-        <div className="bar-track">
-          <div className={`bar-fill ${isTane ? 'hp-tane' : 'hp-whiro'}`} style={{ width: `${hpPct}%` }} />
+        <div className="bar-track bar-track-lg">
+          <div className={`bar-fill hp-${facKey}`} style={{ width: `${hpPct}%` }} />
         </div>
       </div>
 
-      {/* 0–100 Mana Bar */}
+      {/* Chunky High-Contrast 0–100 Mana Bar */}
       <div className={`bar-wrap ${hero.currentMana >= 100 ? 'mana-ready' : ''}`} aria-label={`${heroDef.name} Mana`}>
         <div className="bar-label">
           <span onPointerUp={(e) => e.stopPropagation()}>
@@ -101,7 +117,7 @@ export function HeroHud({
           </span>
           <span>{hero.currentMana} / 100</span>
         </div>
-        <div className="bar-track">
+        <div className="bar-track bar-track-lg">
           <div className="bar-fill mana-fill" style={{ width: `${manaPct}%` }} />
         </div>
       </div>
@@ -122,40 +138,6 @@ export function HeroHud({
             </span>
           ))}
         </div>
-      </div>
-
-      {/* Counters: Deck, Graveyard, Enemy Hand */}
-      <div className="zone-counters">
-        <div className="zone-pill">
-          <span className="zone-k">{s.deck}</span>
-          <span className="zone-v">{deckCount}</span>
-        </div>
-        <button
-          type="button"
-          className={`zone-pill zone-btn ${sealed ? 'zone-sealed' : ''}`}
-          data-testid={`${side.toLowerCase()}-graveyard-count`}
-          onPointerUp={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenGraveyard?.(side);
-          }}
-          title="Open Graveyard Inspector"
-        >
-          <span className="zone-k">{sealed ? '🔒 GY' : s.graveyard}</span>
-          <span className="zone-v">{graveyardCount}</span>
-        </button>
-        {exiledCount > 0 && (
-          <div className="zone-pill zone-exiled" data-testid={`${side.toLowerCase()}-exiled-count`}>
-            <span className="zone-k">Exiled</span>
-            <span className="zone-v">{exiledCount}</span>
-          </div>
-        )}
-        {side === 'ENEMY' && (
-          <div className="zone-pill" data-testid="enemy-hand-count">
-            <span className="zone-k">{s.hand}</span>
-            <span className="zone-v">{matchState.enemyHandCount}</span>
-          </div>
-        )}
       </div>
     </aside>
   );

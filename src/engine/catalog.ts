@@ -43,6 +43,21 @@ export function getHeroDefinition(
 }
 
 /**
+ * Maps removed/legacy Hero IDs (e.g. `hero_maui_01` after Māui converted to a 5-Trait Creature)
+ * to a valid playable Hero ID so existing persisted `localStorage` decks never crash.
+ */
+export function resolveValidHeroId(
+  heroId: string,
+  catalog: CardCatalog = DEFAULT_CATALOG
+): string {
+  if (catalog.heroes[heroId]) return heroId;
+  if (heroId === 'hero_maui_01' && catalog.heroes['hero_tumatauenga_02']) {
+    return 'hero_tumatauenga_02';
+  }
+  return catalog.heroes['hero_tane_01'] ? 'hero_tane_01' : Object.keys(catalog.heroes)[0];
+}
+
+/**
  * Balanced Stage 1 10-card starter decks (respecting Section 6 copy limits:
  * max 2 copies of 2–4★ cards, max 1 copy of 5★ cards).
  */

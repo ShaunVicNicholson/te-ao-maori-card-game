@@ -472,6 +472,1031 @@
         "mokoMask": "mask_mythic_whiro.png",
         "sfxTrigger": "sfx_rarohenga_lord.ogg"
       }
+    },
+    {
+      "id": "tane_kereru_messenger",
+      "name": "Kererū Messenger",
+      "reoName": "Kererū Karere",
+      "bio": "Swift emerald messenger carrying sacred rongoā sap across the canopy to bolster Hero vitality.",
+      "reoBio": "He manu kairere nō te wao nui e hari ana i ngā rongoā whakaora hei whakakaha i te ariki.",
+      "rarity": 4,
+      "traits": ["TANE_MAHUTA"],
+      "deckCost": 10,
+      "waitTime": 2,
+      "baseAtk": 340,
+      "baseHp": 980,
+      "skills": [
+        {
+          "id": "hero_blessing_6",
+          "name": "Hero Blessing",
+          "rank": 6,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ROUND_END",
+          "effectType": "HEAL",
+          "value": 360,
+          "target": "FRIENDLY_HERO"
+        },
+        {
+          "id": "quick_deploy_1",
+          "name": "Quick Deploy",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "PASSIVE",
+          "effectType": "HASTEN",
+          "value": 1,
+          "target": "SELF"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_kereru_messenger.webp",
+        "frame": "frame_tane_tier4.webp",
+        "mokoMask": "mask_rangatira_tane.png",
+        "sfxTrigger": "sfx_tane_heal.ogg"
+      }
+    },
+    {
+      "id": "whiro_rarohenga_reaper",
+      "name": "Rarohenga Reaper",
+      "reoName": "Kaitikotiko o Rarohenga",
+      "bio": "Grim harvester of fallen lifeforce who silences the opposing front while growing stronger with every soul sent to Te Pō.",
+      "reoBio": "He kaitikotiko o ngā wairua hinga e whakanoa-kore ana i te rārangi hoariri, ā, ka tipu te kaha i ia matenga.",
+      "rarity": 4,
+      "traits": ["WHIRO"],
+      "deckCost": 10,
+      "waitTime": 4,
+      "baseAtk": 410,
+      "baseHp": 1040,
+      "skills": [
+        {
+          "id": "soul_reaper",
+          "name": "Soul Reaper",
+          "rank": 1,
+          "inheritable": false,
+          "unlockLevel": 1,
+          "trigger": "PASSIVE",
+          "effectType": "BUFF",
+          "value": 60,
+          "target": "SELF"
+        },
+        {
+          "id": "makutu_silence_2",
+          "name": "Mākutu: Silence",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ON_DEPLOY",
+          "effectType": "MAKUTU_SEAL",
+          "value": 2,
+          "target": "LANE_ENEMY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_rarohenga_reaper.webp",
+        "frame": "frame_whiro_tier4.webp",
+        "mokoMask": "mask_rangatira_whiro.png",
+        "sfxTrigger": "sfx_whiro_reaper.ogg"
+      }
+    },
+    {
+      "id": "tangaroa_reef_runner",
+      "name": "Reef Runner",
+      "reoName": "Kairere Ākau",
+      "bio": "Nimble shore skirmisher darting through breaking waves to slip past direct physical strikes.",
+      "reoBio": "He kairere ākau kakama e kōwhakiwhaki ana i roto i ngā ngaru e kore ai e patua.",
+      "rarity": 2,
+      "traits": ["TANGAROA"],
+      "deckCost": 4,
+      "waitTime": 2,
+      "baseAtk": 230,
+      "baseHp": 540,
+      "skills": [
+        {
+          "id": "dodge_3",
+          "name": "Dodge",
+          "rank": 3,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "PASSIVE",
+          "effectType": "DODGE",
+          "value": 35,
+          "target": "SELF"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_reef_runner.webp",
+        "frame": "frame_tangaroa_tier2.webp",
+        "mokoMask": "mask_basic_tangaroa.png",
+        "sfxTrigger": "sfx_tangaroa_dodge.ogg"
+      }
+    },
+    {
+      "id": "tangaroa_paua_diver",
+      "name": "Pāua Diver",
+      "reoName": "Kairuku Pāua",
+      "bio": "Deep ocean harvester using heavy currents to drag back enemy deployment preparations.",
+      "reoBio": "He kairuku moana e whakamahi ana i te au kume hei whakaroa i ngā ope o te hoa riri.",
+      "rarity": 2,
+      "traits": ["TANGAROA"],
+      "deckCost": 4,
+      "waitTime": 2,
+      "baseAtk": 210,
+      "baseHp": 580,
+      "skills": [
+        {
+          "id": "undertow_delay_1",
+          "name": "Undertow / Delay",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "DELAY",
+          "value": 1,
+          "target": "ENEMY_HERO"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_paua_diver.webp",
+        "frame": "frame_tangaroa_tier2.webp",
+        "mokoMask": "mask_basic_tangaroa.png",
+        "sfxTrigger": "sfx_tangaroa_delay.ogg"
+      }
+    },
+    {
+      "id": "tangaroa_tide_caller",
+      "name": "Moana Tide-Caller",
+      "reoName": "Kairanga Tai",
+      "bio": "Ocean priestess commanding tidal currents to displace opposing combatants off strategic positions.",
+      "reoBio": "He tohunga wahine o te moana e whakahau ana i te tai hei hiki i te hoariri i tōna tūranga.",
+      "rarity": 3,
+      "traits": ["TANGAROA"],
+      "deckCost": 7,
+      "waitTime": 4,
+      "baseAtk": 300,
+      "baseHp": 820,
+      "skills": [
+        {
+          "id": "dodge_4",
+          "name": "Dodge",
+          "rank": 4,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "PASSIVE",
+          "effectType": "DODGE",
+          "value": 40,
+          "target": "SELF"
+        },
+        {
+          "id": "tide_shift_1",
+          "name": "Tide Shift",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ON_ATTACK",
+          "effectType": "TIDE_SHIFT",
+          "value": 1,
+          "target": "LANE_ENEMY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_tide_caller.webp",
+        "frame": "frame_tangaroa_tier3.webp",
+        "mokoMask": "mask_toa_tangaroa.png",
+        "sfxTrigger": "sfx_tangaroa_tide_shift.ogg"
+      }
+    },
+    {
+      "id": "tangaroa_kaitiaki_wheke",
+      "name": "Kaitiaki Wheke",
+      "reoName": "Wheke Kaitiaki",
+      "bio": "Multi-limbed guardian of the seabed who anchors its lane firmly while chilling enemies in icy grips.",
+      "reoBio": "He wheke kaitiaki o te takere moana e punga ana i tōna marae, ā, ka whakatotoka i te hoa riri.",
+      "rarity": 3,
+      "traits": ["TANGAROA"],
+      "deckCost": 7,
+      "waitTime": 4,
+      "baseAtk": 320,
+      "baseHp": 850,
+      "skills": [
+        {
+          "id": "frost_freeze_4",
+          "name": "Frost / Freeze",
+          "rank": 4,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "FREEZE",
+          "value": 140,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "id": "anchor_punga",
+          "name": "Anchor / Punga",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "PASSIVE",
+          "effectType": "IMMUNITY",
+          "value": 1,
+          "target": "SELF"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_kaitiaki_wheke.webp",
+        "frame": "frame_tangaroa_tier3.webp",
+        "mokoMask": "mask_toa_tangaroa.png",
+        "sfxTrigger": "sfx_tangaroa_freeze.ogg"
+      }
+    },
+    {
+      "id": "tangaroa_manaia_guardian",
+      "name": "Manaia Guardian",
+      "reoName": "Kaitiaki Manaia",
+      "bio": "Revered coastal sentinel channeling ocean protection to cap heavy incoming burst damage.",
+      "reoBio": "He kaitiaki manaia rongonui e taupoki ana i te ope ki te ārai wai hei whakaiti i ngā patu kino.",
+      "rarity": 4,
+      "traits": ["TANGAROA"],
+      "deckCost": 10,
+      "waitTime": 4,
+      "baseAtk": 380,
+      "baseHp": 1120,
+      "skills": [
+        {
+          "id": "moana_shield_6",
+          "name": "Moana Shield",
+          "rank": 6,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "PASSIVE",
+          "effectType": "STONESKIN",
+          "value": 250,
+          "target": "SELF"
+        },
+        {
+          "id": "tide_shift_2",
+          "name": "Tide Shift",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ON_ATTACK",
+          "effectType": "TIDE_SHIFT",
+          "value": 2,
+          "target": "LANE_ENEMY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_manaia_guardian.webp",
+        "frame": "frame_tangaroa_tier4.webp",
+        "mokoMask": "mask_rangatira_tangaroa.png",
+        "sfxTrigger": "sfx_tangaroa_shield.ogg"
+      }
+    },
+    {
+      "id": "tangaroa_coastal_taniwha",
+      "name": "Coastal Taniwha",
+      "reoName": "Taniwha Ākau",
+      "bio": "Ferocious predator of the river mouths striking with devastating ambush force upon entering the surf.",
+      "reoBio": "He taniwha taikaha nō ngā ngutuawa e whakaeke ohorere ana i te hoa riri i tōna putanga.",
+      "rarity": 4,
+      "traits": ["TANGAROA"],
+      "deckCost": 10,
+      "waitTime": 4,
+      "baseAtk": 430,
+      "baseHp": 1050,
+      "skills": [
+        {
+          "id": "taniwha_ambush_6",
+          "name": "Taniwha Ambush",
+          "rank": 6,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_DEPLOY",
+          "effectType": "DAMAGE",
+          "value": 390,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "id": "dodge_6",
+          "name": "Dodge",
+          "rank": 6,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "PASSIVE",
+          "effectType": "DODGE",
+          "value": 50,
+          "target": "SELF"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_coastal_taniwha.webp",
+        "frame": "frame_tangaroa_tier4.webp",
+        "mokoMask": "mask_rangatira_tangaroa.png",
+        "sfxTrigger": "sfx_tangaroa_ambush.ogg"
+      }
+    },
+    {
+      "id": "tangaroa_te_parata",
+      "name": "Te Parata",
+      "reoName": "Te Parata o te Moana",
+      "bio": "Primeval ocean leviathan whose cavernous breathing governs the global tides, swallowing fallen energy to return anew.",
+      "reoBio": "He tipua moana rongonui nā tōna whakahā te tai e timu e pari ana, ā, ka hoki ora mai anō i te matenga.",
+      "rarity": 5,
+      "traits": ["TANGAROA"],
+      "deckCost": 14,
+      "waitTime": 6,
+      "baseAtk": 560,
+      "baseHp": 1550,
+      "skills": [
+        {
+          "id": "frost_freeze_8",
+          "name": "Frost / Freeze",
+          "rank": 8,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "FREEZE",
+          "value": 280,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "id": "tidal_cycle",
+          "name": "Tidal Cycle",
+          "rank": 1,
+          "inheritable": false,
+          "unlockLevel": 10,
+          "trigger": "ON_DEATH",
+          "effectType": "REVIVE",
+          "value": 1,
+          "target": "SELF"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_te_parata.webp",
+        "frame": "frame_tangaroa_tier5.webp",
+        "mokoMask": "mask_mythic_tangaroa.png",
+        "sfxTrigger": "sfx_tangaroa_parata.ogg"
+      }
+    },
+    {
+      "id": "tawhiri_gale_scout",
+      "name": "Gale Scout",
+      "reoName": "Kairere Hau",
+      "bio": "Wind-borne vanguard darting through gusts to discharge paralyzing electrical jolts.",
+      "reoBio": "He kairere hautū nō ngā hau tere e tuku ana i te hiko whakamate-tū ki te hoa riri.",
+      "rarity": 2,
+      "traits": ["TAWHIRIMATEA"],
+      "deckCost": 4,
+      "waitTime": 2,
+      "baseAtk": 260,
+      "baseHp": 460,
+      "skills": [
+        {
+          "id": "paralysis_2",
+          "name": "Paralysis",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "PARALYZE",
+          "value": 70,
+          "target": "LANE_ENEMY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_gale_scout.webp",
+        "frame": "frame_tawhirimatea_tier2.webp",
+        "mokoMask": "mask_basic_tawhirimatea.png",
+        "sfxTrigger": "sfx_tawhiri_spark.ogg"
+      }
+    },
+    {
+      "id": "tawhiri_storm_kahu",
+      "name": "Storm Kāhu",
+      "reoName": "Kāhu Āwhā",
+      "bio": "Fierce harrier falcon diving from the squalls to bypass frontline defenders and strike directly.",
+      "reoBio": "He kāhu māia e topa iho ana i ngā kapua ki te patu tōtika i te ariki, i te hiku rānei o te taua.",
+      "rarity": 2,
+      "traits": ["TAWHIRIMATEA"],
+      "deckCost": 4,
+      "waitTime": 2,
+      "baseAtk": 280,
+      "baseHp": 440,
+      "skills": [
+        {
+          "id": "sky_strike_2",
+          "name": "Sky Strike",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "DAMAGE",
+          "value": 100,
+          "target": "ENEMY_HERO"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_storm_kahu.webp",
+        "frame": "frame_tawhirimatea_tier2.webp",
+        "mokoMask": "mask_basic_tawhirimatea.png",
+        "sfxTrigger": "sfx_tawhiri_dive.ogg"
+      }
+    },
+    {
+      "id": "tawhiri_squall_weaver",
+      "name": "Squall Weaver",
+      "reoName": "Kairanga Hau",
+      "bio": "Tempest shaman whipping up ferocious squalls that strip opposing protective shields and accelerate storm allies.",
+      "reoBio": "He tohunga hau e pupuhi ana i ngā ārai o te hoariri, e whakatere ana hoki i te ringa o Tāwhirimātea.",
+      "rarity": 3,
+      "traits": ["TAWHIRIMATEA"],
+      "deckCost": 7,
+      "waitTime": 4,
+      "baseAtk": 310,
+      "baseHp": 720,
+      "skills": [
+        {
+          "id": "gale_strip_1",
+          "name": "Gale Strip",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "CLEANSE",
+          "value": 1,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "id": "squall_haste_1",
+          "name": "Squall Haste",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "PASSIVE",
+          "effectType": "HASTEN",
+          "value": 1,
+          "target": "RANDOM_HAND_ALLY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_squall_weaver.webp",
+        "frame": "frame_tawhirimatea_tier3.webp",
+        "mokoMask": "mask_toa_tawhirimatea.png",
+        "sfxTrigger": "sfx_tawhiri_gale.ogg"
+      }
+    },
+    {
+      "id": "tawhiri_uira_striker",
+      "name": "Uira Striker",
+      "reoName": "Toa Uira",
+      "bio": "Storm-forged warrior hurling crackling lightning that arcs across multiple opposing lanes.",
+      "reoBio": "He toa uira e whiua ana te uira honohono puta noa i ngā rārangi maha o te hoariri.",
+      "rarity": 3,
+      "traits": ["TAWHIRIMATEA"],
+      "deckCost": 7,
+      "waitTime": 4,
+      "baseAtk": 350,
+      "baseHp": 700,
+      "skills": [
+        {
+          "id": "chain_lightning_4",
+          "name": "Chain Lightning",
+          "rank": 4,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "SWEEP",
+          "value": 180,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "id": "paralysis_4",
+          "name": "Paralysis",
+          "rank": 4,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ON_ATTACK",
+          "effectType": "PARALYZE",
+          "value": 140,
+          "target": "LANE_ENEMY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_uira_striker.webp",
+        "frame": "frame_tawhirimatea_tier3.webp",
+        "mokoMask": "mask_toa_tawhirimatea.png",
+        "sfxTrigger": "sfx_tawhiri_lightning.ogg"
+      }
+    },
+    {
+      "id": "tawhiri_cloud_tohunga",
+      "name": "Cloud Tohunga",
+      "reoName": "Tohunga Kapua",
+      "bio": "Master of the upper atmospheric currents punishing enemy active skills with retaliatory thunderbolts.",
+      "reoBio": "He ariki kapua e whiu ana i te utu uira ki ngā mahi kino katoa a te hoariri.",
+      "rarity": 4,
+      "traits": ["TAWHIRIMATEA"],
+      "deckCost": 10,
+      "waitTime": 4,
+      "baseAtk": 400,
+      "baseHp": 940,
+      "skills": [
+        {
+          "id": "tempest_backlash_6",
+          "name": "Tempest Backlash",
+          "rank": 6,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "PASSIVE",
+          "effectType": "DAMAGE",
+          "value": 240,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "id": "gale_strip_2",
+          "name": "Gale Strip",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ON_ATTACK",
+          "effectType": "CLEANSE",
+          "value": 2,
+          "target": "LANE_ENEMY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_cloud_tohunga.webp",
+        "frame": "frame_tawhirimatea_tier4.webp",
+        "mokoMask": "mask_rangatira_tawhirimatea.png",
+        "sfxTrigger": "sfx_tawhiri_thunder.ogg"
+      }
+    },
+    {
+      "id": "tawhiri_hokioi_herald",
+      "name": "Hōkioi Herald",
+      "reoName": "Hōkioi Karere",
+      "bio": "Massive raptor herald of the tempest soaring above blockers to deliver amplified double-strike storms under Whakapapa 4+.",
+      "reoBio": "He manu kura nō te kōmaru e rere whakawaho ana i ngā toa ārai hei tuku patunga takirua.",
+      "rarity": 4,
+      "traits": ["TAWHIRIMATEA"],
+      "deckCost": 10,
+      "waitTime": 4,
+      "baseAtk": 450,
+      "baseHp": 900,
+      "skills": [
+        {
+          "id": "sky_strike_7",
+          "name": "Sky Strike",
+          "rank": 7,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "DAMAGE",
+          "value": 350,
+          "target": "ENEMY_HERO"
+        },
+        {
+          "id": "eye_of_the_storm",
+          "name": "Eye of the Storm",
+          "rank": 1,
+          "inheritable": false,
+          "unlockLevel": 5,
+          "trigger": "PASSIVE",
+          "effectType": "BUFF",
+          "value": 35,
+          "target": "SELF"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_hokioi_herald.webp",
+        "frame": "frame_tawhirimatea_tier4.webp",
+        "mokoMask": "mask_rangatira_tawhirimatea.png",
+        "sfxTrigger": "sfx_tawhiri_hokioi.ogg"
+      }
+    },
+    {
+      "id": "tawhiri_te_pouakai",
+      "name": "Te Pouākai",
+      "reoName": "Te Pouākai Tipua",
+      "bio": "Legendary primordial giant eagle uniting forest vitality and tempest rage; embodies the 2-Trait Conditional Whakapapa Conduit by unlocking Tāne life shields when forest kinship aligns.",
+      "reoBio": "Te manu whakahirahira o tua whakarere e whakakotahi ana i te mauri ngahere me te riri hau pukerua.",
+      "rarity": 5,
+      "traits": ["TAWHIRIMATEA", "TANE_MAHUTA"],
+      "multiTraitCap": 1,
+      "deckCost": 15,
+      "waitTime": 6,
+      "baseAtk": 590,
+      "baseHp": 1450,
+      "skills": [
+        {
+          "id": "sky_strike_8",
+          "name": "Sky Strike",
+          "rank": 8,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "DAMAGE",
+          "value": 400,
+          "target": "ENEMY_HERO"
+        },
+        {
+          "id": "chain_lightning_8",
+          "name": "Chain Lightning",
+          "rank": 8,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ON_ATTACK",
+          "effectType": "SWEEP",
+          "value": 360,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "id": "overheal_canopy",
+          "name": "Overheal Canopy",
+          "rank": 1,
+          "inheritable": false,
+          "unlockLevel": 10,
+          "trigger": "PASSIVE",
+          "effectType": "BARRIER",
+          "value": 40,
+          "target": "ADJACENT_ALLIES"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_te_pouakai.webp",
+        "frame": "frame_tawhirimatea_tier5.webp",
+        "mokoMask": "mask_mythic_tawhirimatea.png",
+        "sfxTrigger": "sfx_tawhiri_pouakai.ogg"
+      }
+    },
+    {
+      "id": "tu_toa_vanguard",
+      "name": "Toa Vanguard",
+      "reoName": "Toa Kōkiri",
+      "bio": "Fierce frontline skirmisher delivering devastating burst impact upon its initial charge.",
+      "reoBio": "He toa kōkiri māia e patu kaha ana i tōna kōkiritanga tuatahi ki te marae.",
+      "rarity": 2,
+      "traits": ["TUMATAUENGA"],
+      "deckCost": 4,
+      "waitTime": 2,
+      "baseAtk": 310,
+      "baseHp": 470,
+      "skills": [
+        {
+          "id": "battle_rush_2",
+          "name": "Battle Rush",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "BUFF",
+          "value": 90,
+          "target": "SELF"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_toa_vanguard.webp",
+        "frame": "frame_tumatauenga_tier2.webp",
+        "mokoMask": "mask_basic_tumatauenga.png",
+        "sfxTrigger": "sfx_tu_rush.ogg"
+      }
+    },
+    {
+      "id": "tu_taiaha_skirmisher",
+      "name": "Taiaha Skirmisher",
+      "reoName": "Toa Taiaha",
+      "bio": "Disciplined warrior whose sharp wooden blade drives straight through magical barriers to wound the opposing commander.",
+      "reoBio": "He toa whai taiaha e kuhu tōtika ana i ngā ārai kōhatu hei whakamate i te ariki.",
+      "rarity": 2,
+      "traits": ["TUMATAUENGA"],
+      "deckCost": 4,
+      "waitTime": 2,
+      "baseAtk": 290,
+      "baseHp": 510,
+      "skills": [
+        {
+          "id": "pierce_2",
+          "name": "Pierce",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "PASSIVE",
+          "effectType": "PIERCE",
+          "value": 30,
+          "target": "LANE_ENEMY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_taiaha_skirmisher.webp",
+        "frame": "frame_tumatauenga_tier2.webp",
+        "mokoMask": "mask_basic_tumatauenga.png",
+        "sfxTrigger": "sfx_tu_pierce.ogg"
+      }
+    },
+    {
+      "id": "tu_kokowai_berserker",
+      "name": "Kōkōwai Berserker",
+      "reoName": "Toa Kōkōwai",
+      "bio": "Ochre-anointed berserker who shrugs off paralysis and continuously stacks attack power with each strike landed.",
+      "reoBio": "He toa kōkōwai e kore e taea te whakamate-tū, ā, ka tupu tonu tōna kaha i ia patunga.",
+      "rarity": 3,
+      "traits": ["TUMATAUENGA"],
+      "deckCost": 7,
+      "waitTime": 4,
+      "baseAtk": 370,
+      "baseHp": 780,
+      "skills": [
+        {
+          "id": "bloodlust_4",
+          "name": "Bloodlust",
+          "rank": 4,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_ATTACK",
+          "effectType": "BUFF",
+          "value": 120,
+          "target": "SELF"
+        },
+        {
+          "id": "unyielding",
+          "name": "Unyielding",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "PASSIVE",
+          "effectType": "IMMUNITY",
+          "value": 1,
+          "target": "SELF"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_kokowai_berserker.webp",
+        "frame": "frame_tumatauenga_tier3.webp",
+        "mokoMask": "mask_toa_tumatauenga.png",
+        "sfxTrigger": "sfx_tu_bloodlust.ogg"
+      }
+    },
+    {
+      "id": "tu_haka_caller",
+      "name": "Haka Caller",
+      "reoName": "Kaihaka Riri",
+      "bio": "Inspiring war chanter whose fierce peruperu rallies all allies with heightened combat fury.",
+      "reoBio": "He kaihaka riri e whakaara ana i te mauri toa o te katoa mā te peruperu whakahihiko.",
+      "rarity": 3,
+      "traits": ["TUMATAUENGA"],
+      "deckCost": 7,
+      "waitTime": 4,
+      "baseAtk": 330,
+      "baseHp": 830,
+      "skills": [
+        {
+          "id": "war_cry_4",
+          "name": "War Cry",
+          "rank": 4,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "ON_DEPLOY",
+          "effectType": "BUFF",
+          "value": 100,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "id": "hero_slayer_4",
+          "name": "Hero Slayer",
+          "rank": 4,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "PASSIVE",
+          "effectType": "DAMAGE",
+          "value": 200,
+          "target": "ENEMY_HERO"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_haka_caller.webp",
+        "frame": "frame_tumatauenga_tier3.webp",
+        "mokoMask": "mask_toa_tumatauenga.png",
+        "sfxTrigger": "sfx_tu_haka.ogg"
+      }
+    },
+    {
+      "id": "tu_patu_executioner",
+      "name": "Patu Executioner",
+      "reoName": "Toa Patu",
+      "bio": "Ruthless frontliner wielding a carved stone patu that pulverizes enemy shields and executes wounded foes.",
+      "reoBio": "He toa patu kōhatu e wāwāhi ana i ngā ārai katoa, ā, e whakamate ana i ngā hoa riri kōpaka.",
+      "rarity": 4,
+      "traits": ["TUMATAUENGA"],
+      "deckCost": 10,
+      "waitTime": 4,
+      "baseAtk": 460,
+      "baseHp": 980,
+      "skills": [
+        {
+          "id": "execute_6",
+          "name": "Execute",
+          "rank": 6,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "PASSIVE",
+          "effectType": "DAMAGE",
+          "value": 120,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "id": "shatter_barrier_6",
+          "name": "Shatter Barrier",
+          "rank": 6,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "PASSIVE",
+          "effectType": "DAMAGE",
+          "value": 210,
+          "target": "LANE_ENEMY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_patu_executioner.webp",
+        "frame": "frame_tumatauenga_tier4.webp",
+        "mokoMask": "mask_rangatira_tumatauenga.png",
+        "sfxTrigger": "sfx_tu_execute.ogg"
+      }
+    },
+    {
+      "id": "tu_pouwhenua_champion",
+      "name": "Pouwhenua Champion",
+      "reoName": "Rangatira Pouwhenua",
+      "bio": "Imposing weapon master whose cleaving strikes punish attackers and carry excess destruction straight into the enemy Hero.",
+      "reoBio": "He rangatira pouwhenua e tāhuri ana i te riri ki te hoariri, e tuku ana hoki i te toenga patu ki te ariki.",
+      "rarity": 4,
+      "traits": ["TUMATAUENGA"],
+      "deckCost": 10,
+      "waitTime": 4,
+      "baseAtk": 420,
+      "baseHp": 1100,
+      "skills": [
+        {
+          "id": "cleave_6",
+          "name": "Cleave",
+          "rank": 6,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "PASSIVE",
+          "effectType": "SWEEP",
+          "value": 100,
+          "target": "ENEMY_HERO"
+        },
+        {
+          "id": "counter_6",
+          "name": "Counter",
+          "rank": 6,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "PASSIVE",
+          "effectType": "COUNTER",
+          "value": 270,
+          "target": "LANE_ENEMY"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_pouwhenua_champion.webp",
+        "frame": "frame_tumatauenga_tier4.webp",
+        "mokoMask": "mask_rangatira_tumatauenga.png",
+        "sfxTrigger": "sfx_tu_cleave.ogg"
+      }
+    },
+    {
+      "id": "tu_rangatira_ariki",
+      "name": "Rangatira Ariki",
+      "reoName": "Ariki Pakanga",
+      "bio": "Supreme warlord of the battlefield whose presence pierces all fortifications and fuels the war god's mana reserves with every strike.",
+      "reoBio": "He ariki pakanga whakahirahira e wawahi ana i ngā ārai katoa, e whakakī ana hoki i te mana o Tūmatauenga.",
+      "rarity": 5,
+      "traits": ["TUMATAUENGA"],
+      "deckCost": 14,
+      "waitTime": 6,
+      "baseAtk": 640,
+      "baseHp": 1420,
+      "skills": [
+        {
+          "id": "pierce_8",
+          "name": "Pierce",
+          "rank": 8,
+          "inheritable": true,
+          "unlockLevel": 1,
+          "trigger": "PASSIVE",
+          "effectType": "PIERCE",
+          "value": 120,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "id": "rangatira_command",
+          "name": "Rangatira Command",
+          "rank": 1,
+          "inheritable": false,
+          "unlockLevel": 5,
+          "trigger": "PASSIVE",
+          "effectType": "BUFF",
+          "value": 50,
+          "target": "SELF"
+        },
+        {
+          "id": "unyielding",
+          "name": "Unyielding",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 10,
+          "trigger": "PASSIVE",
+          "effectType": "IMMUNITY",
+          "value": 1,
+          "target": "SELF"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_rangatira_ariki.webp",
+        "frame": "frame_tumatauenga_tier5.webp",
+        "mokoMask": "mask_mythic_tumatauenga.png",
+        "sfxTrigger": "sfx_tu_ariki.ogg"
+      }
+    },
+    {
+      "id": "tipua_maui",
+      "name": "Māui-tikitiki-a-Taranga",
+      "reoName": "Te Tipua Mananui",
+      "bio": "The legendary five-trait demigod who fits every Atua lineage, contributes +1 Wildcard to dominant Whakapapa, and locks into the elemental guise of the battlefield's highest active Whakapapa on entry.",
+      "reoBio": "Te tipua mananui rongonui e hāngai ana ki ngā Atua katoa e rima, e tāpiri ana i te mauri +1 ki te Whakapapa matua, ā, ka huri ki te āhua o te Atua kaha rawa kei te marae.",
+      "rarity": 5,
+      "traits": ["TANE_MAHUTA", "TANGAROA", "TAWHIRIMATEA", "TUMATAUENGA", "WHIRO"],
+      "multiTraitCap": 1,
+      "deckCost": 15,
+      "waitTime": 6,
+      "baseAtk": 600,
+      "baseHp": 1520,
+      "skills": [
+        {
+          "id": "tipua_alignment",
+          "name": "Tipua Alignment",
+          "rank": 1,
+          "inheritable": false,
+          "unlockLevel": 1,
+          "trigger": "ON_DEPLOY",
+          "effectType": "BUFF",
+          "value": 1,
+          "target": "SELF"
+        },
+        {
+          "id": "maui_hook_card",
+          "name": "Te Matau-a-Māui",
+          "rank": 1,
+          "inheritable": false,
+          "unlockLevel": 5,
+          "trigger": "ON_ATTACK",
+          "effectType": "PIERCE",
+          "value": 350,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "id": "tipua_rebirth",
+          "name": "Whakapapa Shift",
+          "rank": 1,
+          "inheritable": false,
+          "unlockLevel": 10,
+          "trigger": "PASSIVE",
+          "effectType": "BUFF",
+          "value": 1,
+          "target": "SELF"
+        }
+      ],
+      "mokoTier": "MYTHIC",
+      "assetIds": {
+        "portrait": "card_maui_tipua.webp",
+        "frame": "frame_mythic_5trait.webp",
+        "mokoMask": "mask_mythic_maui_5trait.png",
+        "sfxTrigger": "sfx_maui_hook.ogg"
+      }
     }
   ],
   "heroes": [
@@ -646,93 +1671,708 @@
       }
     },
     {
-      "id": "hero_maui_01",
-      "name": "Māui-tikitiki-a-Taranga",
-      "reoTitle": "Te Tipua Mananui",
-      "faction": "TUMATAUENGA",
+      "id": "hero_tane_02",
+      "name": "Kauri Ariki",
+      "reoTitle": "Kaitiaki o te Kauri",
+      "faction": "TANE_MAHUTA",
       "starLevel": 5,
-      "bio": "The legendary demigod whose enchanted jawbone hook Te Matau-a-Māui hauls monsters from the depths, reordering the opposing frontline and shattering high-threat champions.",
-      "reoBio": "Te tipua rongonui nāna a Te Ika-a-Māui i huti ake. Mā tōna matau tapu ka tōia mai ngā toa kaha rawa o te hoariri ki mua kia pakarukaru ai.",
-      "baseHp": 3400,
-      "startingMana": 20,
+      "bio": "Ancient sovereign of the primeval Waipoua canopy, Kauri Ariki commands living roots that paralyze opposing champions while fortifying every ally with dense timber Root Barriers.",
+      "reoBio": "He rangatira tawhito o te wao nui o Waipoua a Kauri Ariki. Mā ngā pakiaka ora ia e whakamate-tū i te hoa riri, ā, e hanga i ngā ārai pakiaka mō tōna ope katoa.",
+      "baseHp": 3450,
+      "startingMana": 15,
       "activeSkill": {
-        "id": "maui_hook",
-        "name": "Te Matau-a-Māui (Māui's Hook)",
+        "id": "roots_of_tane",
+        "name": "Roots of Tāne",
         "manaCost": 100,
         "maxHeroLevel": 10,
-        "description": "Hurls his enchanted hook at the strongest enemy unit, drags it into Lane 1, and smashes it for massive physical damage.",
+        "description": "Strikes the strongest enemy applying Paralyze and weaves a protective Root Barrier across all living allies.",
         "strikeConfig": {
           "targeting": "STRONGEST_ENEMY",
-          "dragToFrontLane": true,
-          "baseDamage": 450,
-          "hitsByLevel": {
-            "lv1": 1,
-            "lv5": 2,
-            "lv10": 5
-          }
+          "baseDamage": 380,
+          "damageByLevel": { "lv1": 380, "lv5": 520, "lv10": 750 },
+          "hitsByLevel": { "lv1": 1, "lv5": 2, "lv10": 3 }
         },
         "levelMilestones": {
-          "lv1": "1x Hook & Smash: Drags the strongest opposing creature to Lane 1 and strikes it for 450 physical damage.",
-          "lv5": "2x Hook & 2x Smash: Successively hooks the 2 strongest enemies forward and smashes each for 650 physical damage.",
-          "lv10": "5x Hook & 5x Smash: Unleashes a 5-strike barrage dragging and shattering threats across the enemy frontline for 950 damage per strike."
+          "lv1": "1x 380 Strike + Paralyze on strongest enemy and grants 350 Root Barrier to all allies.",
+          "lv5": "2x 520 Strikes + Paralyze and grants 550 Root Barrier to all allies.",
+          "lv10": "3x 750 Strikes + Paralyze, grants 900 Root Barrier to all allies, and triggers highest active Whakapapa skill."
         }
       },
-      "talents": ["talent_sun_snare_01"],
+      "talents": ["talent_overheal_barrier_01"],
       "talentDetails": [
         {
-          "id": "talent_sun_snare_01",
-          "name": "Sun-Snarer",
-          "description": "Striking with Te Matau-a-Māui inflicts Paralysis on the primary target, preventing physical retaliation next round."
+          "id": "talent_overheal_barrier_01",
+          "name": "Heartwood Canopy",
+          "description": "Excess healing granted by Hero abilities converts into a protective Root Barrier."
         }
       ],
       "learnedWhakapapaTiers": [2, 4, 6, 8, 10],
       "whakapapaSkills": [
         {
           "tier": 2,
-          "name": "Kererū Feint",
-          "description": "Grants +25% Dodge to all frontline units for 1 turn.",
+          "name": "Kauri Vitality",
+          "description": "Restores 220 HP to the lowest-HP friendly unit.",
+          "effectType": "HEAL",
+          "value": 220,
+          "target": "LOWEST_HP_ALLY"
+        },
+        {
+          "tier": 4,
+          "name": "Living Timber Shield",
+          "description": "Grants a 280 HP Root Barrier to all active friendly units.",
+          "effectType": "BARRIER",
+          "value": 280,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 6,
+          "name": "Whakanoa Sanctuary",
+          "description": "Cleanses Mākutu and negative debuffs from all allies.",
+          "effectType": "CLEANSE",
+          "value": 2,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 8,
+          "name": "Waipoua Might",
+          "description": "Boosts ATK of all active friendly units by +280.",
+          "effectType": "BUFF",
+          "value": 280,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 10,
+          "name": "Te Tāne Ariki Ascension",
+          "description": "Restores 900 HP to all allies and grants a massive 700 HP Barrier.",
+          "effectType": "HEAL",
+          "value": 900,
+          "target": "ALL_ALLIES",
+          "secondaryEffect": {
+            "effectType": "BARRIER",
+            "value": 700,
+            "target": "ALL_ALLIES"
+          }
+        }
+      ],
+      "mokoTier": "RANGATIRA",
+      "assetIds": {
+        "portrait": "card_hero_kauri_ariki.webp",
+        "frame": "frame_hero_tane_5star.webp",
+        "sfxTrigger": "sfx_hero_tane_skill.ogg"
+      }
+    },
+    {
+      "id": "hero_whiro_02",
+      "name": "Whiro-te-Tipua",
+      "reoTitle": "Tumuaki o Te Pō",
+      "faction": "WHIRO",
+      "starLevel": 5,
+      "bio": "Supreme dark sovereign of the deepest vaults of Rarohenga, Whiro-te-Tipua tears fallen champions back from the Graveyard while clamping spectral seals over the enemy pile.",
+      "reoBio": "Ko te tumuaki pōuri nō te hōhonutanga o Rarohenga a Whiro-te-Tipua. Ka whakaarahia anō e ia ngā toa kua hinga, ā, ka rāhui i te pūranga wairua o te hoariri.",
+      "baseHp": 3400,
+      "startingMana": 15,
+      "activeSkill": {
+        "id": "grasp_of_rarohenga",
+        "name": "Grasp of Rarohenga",
+        "manaCost": 100,
+        "maxHeroLevel": 10,
+        "description": "Strikes the strongest enemy with dark energy, resurrects fallen allies from the Friendly Graveyard, and seals the Enemy Graveyard.",
+        "strikeConfig": {
+          "targeting": "STRONGEST_ENEMY",
+          "baseDamage": 400,
+          "damageByLevel": { "lv1": 400, "lv5": 550, "lv10": 700 },
+          "hitsByLevel": { "lv1": 1, "lv5": 2, "lv10": 5 }
+        },
+        "levelMilestones": {
+          "lv1": "1x 400 dark strike on strongest enemy and revives 1 fallen ally from Friendly Graveyard.",
+          "lv5": "2x 550 dark strikes, revives 1 fallen ally, and seals Enemy Graveyard for 1 turn.",
+          "lv10": "5x 700 dark strikes, revives 2 fallen allies, seals Enemy Graveyard for 2 turns, and triggers highest active Whakapapa skill."
+        }
+      },
+      "talents": ["talent_drain_boost_01"],
+      "talentDetails": [
+        {
+          "id": "talent_drain_boost_01",
+          "name": "Rarohenga Dominion",
+          "description": "Amplifies life-drain, dark strikes, and Graveyard Seal potency across Rarohenga Mist."
+        }
+      ],
+      "learnedWhakapapaTiers": [2, 4, 6, 8, 10],
+      "whakapapaSkills": [
+        {
+          "tier": 2,
+          "name": "Abyss Siphon",
+          "description": "Drains 160 HP from the lowest-HP enemy unit.",
+          "effectType": "DRAIN",
+          "value": 160,
+          "target": "LOWEST_HP_ENEMY"
+        },
+        {
+          "tier": 4,
+          "name": "Mākutu Decree",
+          "description": "Marks all enemy units with Mākutu: Backlash (260 dark damage on attack/skill).",
+          "effectType": "MAKUTU_BACKLASH",
+          "value": 260,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "tier": 6,
+          "name": "Rarohenga Plague",
+          "description": "Inflicts Blight dealing 280 dark damage to all enemies.",
+          "effectType": "BLIGHT",
+          "value": 280,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "tier": 8,
+          "name": "Summons of Te Pō",
+          "description": "Resurrects 1 fallen unit from Friendly Graveyard onto the next open lane.",
+          "effectType": "REVIVE",
+          "value": 1,
+          "target": "FRIENDLY_GRAVEYARD"
+        },
+        {
+          "tier": 10,
+          "name": "Tipua Nightfall",
+          "description": "Drains 600 HP from all enemy units and seals the Enemy Graveyard for 2 turns.",
+          "effectType": "DRAIN",
+          "value": 600,
+          "target": "ALL_ENEMIES",
+          "secondaryEffect": {
+            "effectType": "GRAVEYARD_SEAL",
+            "value": 2,
+            "target": "ENEMY_GRAVEYARD"
+          }
+        }
+      ],
+      "mokoTier": "RANGATIRA",
+      "assetIds": {
+        "portrait": "card_hero_whiro_tipua.webp",
+        "frame": "frame_hero_whiro_5star.webp",
+        "sfxTrigger": "sfx_hero_whiro_skill.ogg"
+      }
+    },
+    {
+      "id": "hero_tangaroa_02",
+      "name": "Kupe-o-te-Moana",
+      "reoTitle": "Kaihautū o ngā Tai",
+      "faction": "TANGAROA",
+      "starLevel": 5,
+      "bio": "Renowned ocean voyager and striker of Tangaroa, Kupe casts Te Matau-a-Tangaroa to haul the strongest opposing threat straight to Lane 1, smashing and freezing it beneath glacial currents.",
+      "reoBio": "He kaihautū rongonui o ngā tai moana a Kupe. Ka whiua e ia a Te Matau-a-Tangaroa ki te tō mai i te hoa riri kaha rawa ki mua, ka patu, ka whakatotoka hoki.",
+      "baseHp": 3350,
+      "startingMana": 20,
+      "activeSkill": {
+        "id": "matau_o_tangaroa",
+        "name": "Te Matau-a-Tangaroa",
+        "manaCost": 100,
+        "maxHeroLevel": 10,
+        "description": "Hooks the strongest enemy creature to Lane 1, smashes it, and Freezes it beneath surging tides.",
+        "strikeConfig": {
+          "targeting": "STRONGEST_ENEMY",
+          "dragToFrontLane": true,
+          "baseDamage": 420,
+          "damageByLevel": { "lv1": 420, "lv5": 600, "lv10": 850 },
+          "hitsByLevel": { "lv1": 1, "lv5": 2, "lv10": 5 }
+        },
+        "levelMilestones": {
+          "lv1": "1x Hook-Drag & Smash (420 damage) + Freezes target in Lane 1.",
+          "lv5": "2x Hook-Drag & Smash (600 damage each) + Freezes hooked targets.",
+          "lv10": "5x Hook-Drag & Smash barrage (850 damage each) + Freeze + triggers highest active Whakapapa skill."
+        }
+      },
+      "talents": ["talent_moana_evasion_01"],
+      "talentDetails": [
+        {
+          "id": "talent_moana_evasion_01",
+          "name": "Navigator's Hook",
+          "description": "Displacing enemies with hooks or tides fuels +12 Hero Mana and amplifies Frost strikes."
+        }
+      ],
+      "learnedWhakapapaTiers": [2, 4, 6, 8, 10],
+      "whakapapaSkills": [
+        {
+          "tier": 2,
+          "name": "Ocean Feint",
+          "description": "Grants +25% Dodge to all active friendly units.",
           "effectType": "DODGE",
           "value": 25,
           "target": "ALL_ALLIES"
         },
         {
           "tier": 4,
-          "name": "Tide Reversal",
-          "description": "Tide Shifts the opposing frontline and delays lowest-Wait enemy card by +1.",
-          "effectType": "TIDE_SHIFT",
+          "name": "Voyager's Undertow",
+          "description": "Applies +1 Wait Time delay to the lowest-Wait card in the enemy Hand.",
+          "effectType": "DELAY",
           "value": 1,
-          "target": "LANE_ENEMY"
+          "target": "ENEMY_HERO"
         },
         {
           "tier": 6,
-          "name": "Kāhu Gale",
-          "description": "Sweeps all lanes for 300 aerial storm damage, bypassing barriers.",
+          "name": "Hokianga Swell",
+          "description": "Tide Shifts the opposing frontline and deals 300 water damage.",
+          "effectType": "TIDE_SHIFT",
+          "value": 300,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "tier": 8,
+          "name": "Deep Current Shield",
+          "description": "Grants a 280 Moana Shield single-hit damage cap to all allies.",
+          "effectType": "STONESKIN",
+          "value": 280,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 10,
+          "name": "Moana Sovereignty",
+          "description": "Freezes all enemy units for 1 turn and deals 600 water damage across all lanes.",
+          "effectType": "FREEZE",
+          "value": 600,
+          "target": "ALL_ENEMIES"
+        }
+      ],
+      "mokoTier": "RANGATIRA",
+      "assetIds": {
+        "portrait": "card_hero_kupe.webp",
+        "frame": "frame_hero_tangaroa_5star.webp",
+        "sfxTrigger": "sfx_hero_tangaroa_skill.ogg"
+      }
+    },
+    {
+      "id": "hero_tawhirimatea_02",
+      "name": "Te Āwhā Nui",
+      "reoTitle": "Tohunga o te Uira",
+      "faction": "TAWHIRIMATEA",
+      "starLevel": 5,
+      "bio": "Avatar of shattering tempests and celestial bolts, Te Āwhā Nui calls down relentless multi-hit Uira lightning barrages that strip opposing buffs and paralyze whole frontlines.",
+      "reoBio": "He ariki o ngā āwhā me te uira whakamataku a Te Āwhā Nui. Ka karanga ia i te ua uira maha hei wāwāhi i ngā ārai, hei whakamate-tū hoki i te hoariri.",
+      "baseHp": 3250,
+      "startingMana": 20,
+      "activeSkill": {
+        "id": "uira_barrage",
+        "name": "Uira Barrage",
+        "manaCost": 100,
+        "maxHeroLevel": 10,
+        "description": "Unleashes multi-hit lightning strikes against the strongest enemy with AoE sparks, Paralysis, and buff stripping.",
+        "strikeConfig": {
+          "targeting": "STRONGEST_ENEMY",
+          "baseDamage": 420,
+          "damageByLevel": { "lv1": 420, "lv5": 580, "lv10": 820 },
+          "hitsByLevel": { "lv1": 1, "lv5": 2, "lv10": 5 }
+        },
+        "levelMilestones": {
+          "lv1": "1x 420 lightning strike + 180 AoE spark across all opposing enemies.",
+          "lv5": "2x 580 lightning strikes + applies Paralyze to struck targets.",
+          "lv10": "5x 820 lightning strikes + strips all positive enemy buffs + triggers highest active Whakapapa skill."
+        }
+      },
+      "talents": ["talent_squall_surge_01"],
+      "talentDetails": [
+        {
+          "id": "talent_squall_surge_01",
+          "name": "Eye of Uira",
+          "description": "Lightning strikes over Raging Squall terrain gain amplified potency and charge Hero Mana."
+        }
+      ],
+      "learnedWhakapapaTiers": [2, 4, 6, 8, 10],
+      "whakapapaSkills": [
+        {
+          "tier": 2,
+          "name": "Static Lash",
+          "description": "Strikes the lowest-HP enemy unit for 220 lightning damage.",
           "effectType": "DAMAGE",
+          "value": 220,
+          "target": "LOWEST_HP_ENEMY"
+        },
+        {
+          "tier": 4,
+          "name": "Cyclone Strip",
+          "description": "Strips 1 positive buff or Barrier from all enemy creatures.",
+          "effectType": "CLEANSE",
+          "value": 1,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "tier": 6,
+          "name": "Sky Fork",
+          "description": "Chains 340 lightning damage across up to 3 enemy lanes.",
+          "effectType": "SWEEP",
+          "value": 340,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "tier": 8,
+          "name": "Tailwind Haste",
+          "description": "Reduces Wait Time of all Tāwhirimātea cards in Hand by 1.",
+          "effectType": "HASTEN",
+          "value": 1,
+          "target": "RANDOM_HAND_ALLY"
+        },
+        {
+          "tier": 10,
+          "name": "Apocalyptic Squall",
+          "description": "Deals 820 storm damage across all lanes and Paralyzes all enemy units for 1 turn.",
+          "effectType": "PARALYZE",
+          "value": 820,
+          "target": "ALL_ENEMIES"
+        }
+      ],
+      "mokoTier": "RANGATIRA",
+      "assetIds": {
+        "portrait": "card_hero_te_awha_nui.webp",
+        "frame": "frame_hero_tawhiri_5star.webp",
+        "sfxTrigger": "sfx_hero_tawhiri_skill.ogg"
+      }
+    },
+    {
+      "id": "hero_tumatauenga_02",
+      "name": "Tū-Rangatira",
+      "reoTitle": "Toa Whakaihuwaka",
+      "faction": "TUMATAUENGA",
+      "starLevel": 5,
+      "bio": "Unbroken warlord of Tūmatauenga, Tū-Rangatira drags the strongest opposing champion straight into Lane 1 and shatters it with relentless piercing taiaha barrages.",
+      "reoBio": "He toa whakaihuwaka kore e hinga nō Tūmatauenga a Tū-Rangatira. Ka tōia e ia te hoa riri kaha rawa ki te marae tuatahi, ā, ka wero-pū mā tōna taiaha.",
+      "baseHp": 3500,
+      "startingMana": 20,
+      "activeSkill": {
+        "id": "te_wero_o_tu",
+        "name": "Te Wero o Tū",
+        "manaCost": 100,
+        "maxHeroLevel": 10,
+        "description": "Drags the strongest opposing champion to Lane 1 and unleashes piercing taiaha smashes ignoring Barriers and Stoneskin.",
+        "strikeConfig": {
+          "targeting": "STRONGEST_ENEMY",
+          "dragToFrontLane": true,
+          "baseDamage": 450,
+          "damageByLevel": { "lv1": 450, "lv5": 650, "lv10": 950 },
+          "hitsByLevel": { "lv1": 1, "lv5": 2, "lv10": 5 }
+        },
+        "levelMilestones": {
+          "lv1": "1x Hook-Drag & piercing taiaha smash (450 damage) on strongest enemy.",
+          "lv5": "2x Hook-Drag & piercing smashes (650 damage each).",
+          "lv10": "5x piercing taiaha barrage (950 damage each) + Paralyze + triggers highest active Whakapapa skill."
+        }
+      },
+      "talents": ["talent_sun_snare_01"],
+      "talentDetails": [
+        {
+          "id": "talent_sun_snare_01",
+          "name": "Warlord's Bind",
+          "description": "Taiaha strikes pierce Barriers and Stoneskin, inflicting Paralysis on struck champions."
+        }
+      ],
+      "learnedWhakapapaTiers": [2, 4, 6, 8, 10],
+      "whakapapaSkills": [
+        {
+          "tier": 2,
+          "name": "Rangatira Edge",
+          "description": "Grants +140 ATK to the frontline allied unit.",
+          "effectType": "BUFF",
+          "value": 140,
+          "target": "SELF"
+        },
+        {
+          "tier": 4,
+          "name": "War Cry Surge",
+          "description": "Grants +180 ATK to all active allies for 2 turns.",
+          "effectType": "BUFF",
+          "value": 180,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 6,
+          "name": "Taiaha Break",
+          "description": "Deals 340 pierce damage ignoring barriers to the 2 strongest enemy units.",
+          "effectType": "PIERCE",
+          "value": 340,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "tier": 8,
+          "name": "Unbroken Line",
+          "description": "Grants +280 ATK and Unyielding immunity to all allies.",
+          "effectType": "BUFF",
+          "value": 280,
+          "target": "ALL_ALLIES",
+          "secondaryEffect": {
+            "effectType": "IMMUNITY",
+            "value": 2,
+            "target": "ALL_ALLIES"
+          }
+        },
+        {
+          "tier": 10,
+          "name": "Te Toa Nui o Tū",
+          "description": "Deals 800 pierce damage across all enemy units plus 500 direct damage to Enemy Hero.",
+          "effectType": "PIERCE",
+          "value": 800,
+          "target": "ALL_ENEMIES",
+          "secondaryEffect": {
+            "effectType": "DAMAGE",
+            "value": 500,
+            "target": "ENEMY_HERO"
+          }
+        }
+      ],
+      "mokoTier": "RANGATIRA",
+      "assetIds": {
+        "portrait": "card_hero_tu_rangatira.webp",
+        "frame": "frame_hero_tu_5star.webp",
+        "sfxTrigger": "sfx_hero_tu_skill.ogg"
+      }
+    },
+    {
+      "id": "hero_tangaroa_01",
+      "name": "Hinemoana",
+      "reoTitle": "Kaitiaki o te Moana",
+      "faction": "TANGAROA",
+      "starLevel": 4,
+      "bio": "Guardian of the surging ocean currents, Hinemoana bends the tides to evade lethal strikes, displace opposing formations, and freeze threats beneath crushing coastal swells.",
+      "reoBio": "He kaitiaki o ngā au moana a Hinemoana. Ka whakarerekē ia i te tai kia karo ai i ngā patu, kia neke ai ngā hoa riri, ā, kia whakatotoka ai rātou ki raro i ngā ngaru.",
+      "baseHp": 3050,
+      "startingMana": 0,
+      "activeSkill": {
+        "id": "tidal_surge",
+        "name": "Tidal Surge",
+        "manaCost": 100,
+        "maxHeroLevel": 10,
+        "description": "Deals 300 water damage, Tide Shifts frontline enemy, and converts Lane 1 to Surging Tide.",
+        "levelMilestones": {
+          "lv1": "Deals 300 water damage, Tide Shifts frontline enemy, converts Lane 1 to Surging Tide.",
+          "lv5": "Deals 500 water damage, Freezes 1 enemy, blankets Lanes 1–2 in Surging Tide.",
+          "lv10": "Deals 850 water damage to all enemies, Freezes 2 enemies, and triggers highest active Whakapapa skill."
+        }
+      },
+      "talents": ["talent_moana_evasion_01"],
+      "talentDetails": [
+        {
+          "id": "talent_moana_evasion_01",
+          "name": "Moana Currents",
+          "description": "Grants +12 Mana whenever a Tangaroa ally dodges or displaces an opposing unit via Tide Shift."
+        }
+      ],
+      "learnedWhakapapaTiers": [2, 4, 6, 8, 10],
+      "whakapapaSkills": [
+        {
+          "tier": 2,
+          "name": "Moana Mist",
+          "description": "Grants +20% Dodge to all active friendly units.",
+          "effectType": "DODGE",
+          "value": 20,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 4,
+          "name": "Undertow Wave",
+          "description": "Applies +1 Wait Time delay to the lowest-Wait card in the enemy Hand.",
+          "effectType": "DELAY",
+          "value": 1,
+          "target": "ENEMY_HERO"
+        },
+        {
+          "tier": 6,
+          "name": "Taniwha Tide",
+          "description": "Tide Shifts the opposing frontline and deals 260 water damage.",
+          "effectType": "TIDE_SHIFT",
+          "value": 260,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "tier": 8,
+          "name": "Surging Depth",
+          "description": "Grants a 300 Moana Shield single-hit damage cap to all allies.",
+          "effectType": "STONESKIN",
+          "value": 300,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 10,
+          "name": "Te Moana-nui-a-Kiwa",
+          "description": "Freezes all enemy units for 1 turn and deals 500 water damage across all lanes.",
+          "effectType": "FREEZE",
+          "value": 500,
+          "target": "ALL_ENEMIES"
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_hero_tangaroa.webp",
+        "frame": "frame_hero_tangaroa.webp",
+        "mokoMask": "mask_rangatira_tangaroa.png",
+        "sfxTrigger": "sfx_hero_tangaroa_skill.ogg"
+      }
+    },
+    {
+      "id": "hero_tawhirimatea_01",
+      "name": "Hau-Rangi",
+      "reoTitle": "Ariki o ngā Hau",
+      "faction": "TAWHIRIMATEA",
+      "starLevel": 4,
+      "bio": "Lord of screaming squalls and crackling thunderheads, Hau-Rangi shreds enemy barriers with chain lightning, paralyzes frontlines, and accelerates storm reinforcements.",
+      "reoBio": "He ariki o ngā āwhā me ngā uira a Hau-Rangi. Ka wāwāhi ia i ngā ārai o te hoariri mā te uira honohono, ka whakamate-tū i te ope, ā, ka whakatere i ōna hoa hau.",
+      "baseHp": 2900,
+      "startingMana": 0,
+      "activeSkill": {
+        "id": "cyclone_fury",
+        "name": "Cyclone Fury",
+        "manaCost": 100,
+        "maxHeroLevel": 10,
+        "description": "Deals 320 lightning AoE, strips 1 Barrier from opposing frontline, and establishes Raging Squall on Lane 1.",
+        "levelMilestones": {
+          "lv1": "Deals 320 lightning AoE, strips 1 Barrier from opposing frontline, establishes Raging Squall on Lane 1.",
+          "lv5": "Deals 520 lightning AoE, 35% Paralysis chance, spreads Raging Squall to Lanes 1–2.",
+          "lv10": "Deals 850 lightning AoE, strips all enemy positive buffs, Paralyzes all enemies, and triggers highest active Whakapapa skill."
+        }
+      },
+      "talents": ["talent_squall_surge_01"],
+      "talentDetails": [
+        {
+          "id": "talent_squall_surge_01",
+          "name": "Tempest Conduit",
+          "description": "Multi-lane storm strikes charge +12 Hero Mana and amplify skill potency on Raging Squall terrain."
+        }
+      ],
+      "learnedWhakapapaTiers": [2, 4, 6, 8, 10],
+      "whakapapaSkills": [
+        {
+          "tier": 2,
+          "name": "Zephyr Spark",
+          "description": "Strikes the lowest-HP enemy unit for 180 lightning damage.",
+          "effectType": "DAMAGE",
+          "value": 180,
+          "target": "LOWEST_HP_ENEMY"
+        },
+        {
+          "tier": 4,
+          "name": "Gale Sweep",
+          "description": "Strips 1 positive buff or Barrier from all enemy creatures.",
+          "effectType": "CLEANSE",
+          "value": 1,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "tier": 6,
+          "name": "Thunder Chain",
+          "description": "Chains 300 lightning damage across up to 3 random enemy lanes.",
+          "effectType": "SWEEP",
           "value": 300,
           "target": "ALL_ENEMIES"
         },
         {
           "tier": 8,
-          "name": "Toa Ururoa",
-          "description": "Grants +350 ATK and Pierce to all allied creatures for 2 turns.",
-          "effectType": "BUFF",
-          "value": 350,
-          "target": "ALL_ALLIES"
+          "name": "Tempest Velocity",
+          "description": "Reduces Wait Time of all Tāwhirimātea cards in Hand by 1.",
+          "effectType": "HASTEN",
+          "value": 1,
+          "target": "RANDOM_HAND_ALLY"
         },
         {
           "tier": 10,
-          "name": "Te Whakatere o te Rā",
-          "description": "Deals 800 divine physical damage across all lanes and snatches 50 Hero Mana.",
-          "effectType": "DAMAGE",
-          "value": 800,
+          "name": "Te Āwhā Nui",
+          "description": "Deals 750 storm damage across all lanes and Paralyzes all enemy units for 1 turn.",
+          "effectType": "PARALYZE",
+          "value": 750,
           "target": "ALL_ENEMIES"
         }
       ],
-      "mokoTier": "MYTHIC",
+      "mokoTier": "NONE",
       "assetIds": {
-        "portrait": "card_hero_maui.webp",
-        "frame": "frame_hero_maui.webp",
-        "sfxTrigger": "sfx_hero_maui_hook.ogg"
+        "portrait": "card_hero_tawhirimatea.webp",
+        "frame": "frame_hero_tawhirimatea.webp",
+        "mokoMask": "mask_rangatira_tawhirimatea.png",
+        "sfxTrigger": "sfx_hero_tawhirimatea_skill.ogg"
+      }
+    },
+    {
+      "id": "hero_tumatauenga_01",
+      "name": "Kāwhia Toa",
+      "reoTitle": "Rangatira Pakanga",
+      "faction": "TUMATAUENGA",
+      "starLevel": 4,
+      "bio": "Fierce ochre-clad warlord of Tūmatauenga, Kāwhia Toa rallies frontline champions with piercing fury, haka war cries, and relentless Hero-shattering strikes.",
+      "reoBio": "He rangatira pakanga kōkōwai nō Tūmatauenga a Kāwhia Toa. Mā tōna haka riri ka whakakaha ia i te ope, ka wero-pū i ngā ārai, ā, ka pakarukaru i te hoariri.",
+      "baseHp": 3200,
+      "startingMana": 0,
+      "activeSkill": {
+        "id": "fury_of_tu",
+        "name": "Fury of Tū",
+        "manaCost": 100,
+        "maxHeroLevel": 10,
+        "description": "Deals 350 physical pierce damage to opposing frontline, grants +120 ATK to all allies, and sets Lane 1 to Kōkōwai Battleground.",
+        "levelMilestones": {
+          "lv1": "Deals 350 physical pierce damage to opposing frontline, grants +120 ATK to all allies, sets Lane 1 to Kōkōwai Battleground.",
+          "lv5": "Deals 550 pierce damage, grants +220 ATK, spreads Kōkōwai Battleground to Lanes 1–2.",
+          "lv10": "Deals 900 pierce damage across all enemies, grants +400 ATK, and triggers highest active Whakapapa skill."
+        }
+      },
+      "talents": ["talent_kokowai_might_01"],
+      "talentDetails": [
+        {
+          "id": "talent_kokowai_might_01",
+          "name": "Kōkōwai Momentum",
+          "description": "Every enemy creature defeated fuels +12 Hero Mana toward the next Fury of Tū."
+        }
+      ],
+      "learnedWhakapapaTiers": [2, 4, 6, 8, 10],
+      "whakapapaSkills": [
+        {
+          "tier": 2,
+          "name": "Toa Momentum",
+          "description": "Grants +100 ATK to the frontline allied unit.",
+          "effectType": "BUFF",
+          "value": 100,
+          "target": "SELF"
+        },
+        {
+          "tier": 4,
+          "name": "Haka Roar",
+          "description": "Grants +140 ATK to all active allies for 2 turns.",
+          "effectType": "BUFF",
+          "value": 140,
+          "target": "ALL_ALLIES"
+        },
+        {
+          "tier": 6,
+          "name": "Wero-Pū Assault",
+          "description": "Deals 300 pierce damage ignoring barriers to the 2 strongest enemy units.",
+          "effectType": "PIERCE",
+          "value": 300,
+          "target": "ALL_ENEMIES"
+        },
+        {
+          "tier": 8,
+          "name": "Kōkōwai Frenzy",
+          "description": "Grants +250 ATK and Unyielding immunity to all allies.",
+          "effectType": "BUFF",
+          "value": 250,
+          "target": "ALL_ALLIES",
+          "secondaryEffect": {
+            "effectType": "IMMUNITY",
+            "value": 2,
+            "target": "ALL_ALLIES"
+          }
+        },
+        {
+          "tier": 10,
+          "name": "Te Riri o Tū",
+          "description": "Deals 700 pierce damage across all enemy units plus 500 direct damage to Enemy Hero.",
+          "effectType": "PIERCE",
+          "value": 700,
+          "target": "ALL_ENEMIES",
+          "secondaryEffect": {
+            "effectType": "DAMAGE",
+            "value": 500,
+            "target": "ENEMY_HERO"
+          }
+        }
+      ],
+      "mokoTier": "NONE",
+      "assetIds": {
+        "portrait": "card_hero_tumatauenga.webp",
+        "frame": "frame_hero_tumatauenga.webp",
+        "mokoMask": "mask_rangatira_tumatauenga.png",
+        "sfxTrigger": "sfx_hero_tumatauenga_skill.ogg"
       }
     }
   ]

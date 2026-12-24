@@ -1,4 +1,5 @@
 import { DEFAULT_CATALOG, getCardDefinition, getHeroDefinition } from './catalog';
+import { getMaramatakaTangaroaDodgeBonus } from './maramataka';
 import { cloneSessionRecordDeltas } from './records';
 import {
   FACTION_COUNTERS,
@@ -238,7 +239,16 @@ function hasOverhealCanopyInRange(
     if (!neighbor) continue;
     const def = getCardDefinition(neighbor.cardId, catalog);
     const hasSkill = getActiveSkills(neighbor, def).some((s) => s.id === 'overheal_canopy');
-    if (hasSkill) return true;
+    if (!hasSkill) continue;
+    // Conditional Whakapapa Conduit: non-primary Tāne hybrids (e.g., Te Pouākai) only activate
+    // Overheal Canopy once Tāne-mahuta Whakapapa (2+ primary Tāne allies) is established.
+    if (
+      def.traits[0] !== 'TANE_MAHUTA' &&
+      !isSecondaryTraitActive(state, side, neighbor, 'TANE_MAHUTA', catalog)
+    ) {
+      continue;
+    }
+    return true;
   }
   return false;
 }
@@ -287,29 +297,74 @@ export function getStoneskinValue(unit: LaneUnit, catalog: CardCatalog): number 
   const def = getCardDefinition(unit.cardId, catalog);
   let total = 0;
   for (const skill of getActiveSkills(unit, def)) {
-    if (skill.trigger === 'PASSIVE' && skill.effectType === 'STONESKIN') {
+    if (
+      skill.trigger === 'PASSIVE' &&
+      skill.effectType === 'STONESKIN' &&
+      !skill.id.startsWith('moana_shield')
+    ) {
       total += skill.value;
     }
   }
   return total;
 }
 
+/**
+ * Returns the lowest active single-hit physical damage cap (Moana Shield: 400 - 25 * rank),
+ * checking both native/inherited `moana_shield_*` passives and temporary `tempMoanaShieldCap`.
+ */
+export function getMoanaShieldCap(unit: LaneUnit, catalog: CardCatalog): number | undefined {
+  const def = getCardDefinition(unit.cardId, catalog);
+  let bestCap: number | undefined;
+  for (const skill of getActiveSkills(unit, def)) {
+    if (
+      skill.trigger === 'PASSIVE' &&
+      skill.effectType === 'STONESKIN' &&
+      skill.id.startsWith('moana_shield')
+    ) {
+      const rank = skill.rank ?? 1;
+      const cap = Math.max(50, 400 - 25 * rank);
+      bestCap = bestCap === undefined ? cap : Math.min(bestCap, cap);
+    }
+  }
+  if (unit.tempMoanaShieldCap && unit.tempMoanaShieldCap.duration > 0) {
+    bestCap =
+      bestCap === undefined
+        ? unit.tempMoanaShieldCap.cap
+        : Math.min(bestCap, unit.tempMoanaShieldCap.cap);
+  }
+  return bestCap;
+}
+
 export interface DamageResult {
   hpDamage: number;
   barrierAbsorbed: number;
   totalEffectiveDamage: number;
+  postReductionDamage: number;
 }
 
 export function applyDamageToUnit(
   unit: LaneUnit,
   rawDamage: number,
-  options: { isPhysical: boolean; bypassBarrier: boolean; stoneskinValue?: number }
+  options: {
+    isPhysical: boolean;
+    bypassBarrier: boolean;
+    stoneskinValue?: number;
+    moanaShieldCap?: number;
+    ignoreReductionRatio?: number;
+  }
 ): DamageResult {
+  const ignoreRatio = Math.max(0, Math.min(1, options.ignoreReductionRatio ?? 0));
   let damage = Math.max(0, Math.round(rawDamage));
   if (options.isPhysical && options.stoneskinValue && options.stoneskinValue > 0) {
-    damage = Math.max(0, damage - options.stoneskinValue);
+    const effectiveStoneskin = Math.round(options.stoneskinValue * (1 - ignoreRatio));
+    damage = Math.max(0, damage - effectiveStoneskin);
+  }
+  if (options.isPhysical && options.moanaShieldCap !== undefined) {
+    const effectiveCap = Math.round(options.moanaShieldCap * (1 + ignoreRatio));
+    damage = Math.min(damage, effectiveCap);
   }
 
+  const postReductionDamage = damage;
   let barrierAbsorbed = 0;
   if (!options.bypassBarrier && damage > 0) {
     const barrierIdx = unit.activeStatuses.findIndex((s) => s.type === 'BARRIER');
@@ -334,6 +389,7 @@ export function applyDamageToUnit(
     hpDamage,
     barrierAbsorbed,
     totalEffectiveDamage: hpDamage + barrierAbsorbed,
+    postReductionDamage,
   };
 }
 
@@ -364,8 +420,7 @@ export function reconcilePassiveAuras(state: MatchState, catalog: CardCatalog): 
         const target = getLaneUnit(state, side, targetIdx);
         if (!target || target.currentHp <= 0) continue;
         if (hasStatus(target, 'MAKUTU_SEAL')) continue;
-        const targetDef = getCardDefinition(target.cardId, catalog);
-        if (!targetDef.traits.includes(PATUPAIAREHE_TRAIT)) continue;
+        if (!getUnitActiveTraits(state, side, target, catalog).includes(PATUPAIAREHE_TRAIT)) continue;
         expectedAtk[targetIdx] += buffValue;
         expectedHp[targetIdx] += buffValue;
       }
@@ -408,7 +463,11 @@ export function isWhiroTerrainThreat(
   return ownTerrain === 'WHIRO' || (ownTerrain === 'NEUTRAL' && oppTerrain === 'WHIRO');
 }
 
-export function countFriendlyFactionUnits(
+/**
+ * Counts living units on `side` whose PRIMARY trait (`traits[0]`) matches `faction`.
+ * Used by the Conditional Whakapapa Conduit to prevent self-activating secondary traits.
+ */
+export function countPrimaryFactionUnits(
   state: MatchState,
   side: Side,
   faction: AtuaFaction,
@@ -419,7 +478,110 @@ export function countFriendlyFactionUnits(
     const unit = getLaneUnit(state, side, i);
     if (!unit || unit.currentHp <= 0) continue;
     const def = getCardDefinition(unit.cardId, catalog);
-    if (def.traits.includes(faction)) {
+    if (def.traits[0] === faction) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/**
+ * Conditional Whakapapa Conduit:
+ * A unit's primary trait (`traits[0]`) is always active.
+ * Secondary traits (e.g., `TANE_MAHUTA` on 2-Trait 5-Star `tawhiri_te_pouakai`) stay dormant
+ * until at least 2 primary units of that secondary Atua are active on the same side.
+ */
+export function isSecondaryTraitActive(
+  state: MatchState,
+  side: Side,
+  unit: LaneUnit,
+  trait: AtuaFaction,
+  catalog: CardCatalog
+): boolean {
+  const def = getCardDefinition(unit.cardId, catalog);
+  if (!def.traits.includes(trait)) return false;
+  if (def.traits[0] === trait) return true;
+  return countPrimaryFactionUnits(state, side, trait, catalog) >= 2;
+}
+
+const DETERMINISTIC_ATUA_ORDER: readonly AtuaFaction[] = [
+  'TANE_MAHUTA',
+  'TANGAROA',
+  'TAWHIRIMATEA',
+  'TUMATAUENGA',
+  'WHIRO',
+];
+
+/**
+ * Resolves a side's dominant Atua Whakapapa faction based on living units' primary traits
+ * (excluding any 5-trait Tipua wildcard unit so Māui reads the rest of the board cleanly).
+ * Breaks ties in favor of the active Hero's faction, then deterministic Atua order.
+ */
+export function resolveDominantWhakapapaFaction(
+  state: MatchState,
+  side: Side,
+  catalog: CardCatalog,
+  excludeInstanceId?: string
+): AtuaFaction {
+  const counts: Record<AtuaFaction, number> = {
+    TANE_MAHUTA: 0,
+    TANGAROA: 0,
+    TAWHIRIMATEA: 0,
+    TUMATAUENGA: 0,
+    WHIRO: 0,
+  };
+  for (let i = 0; i < state.lanes.length; i++) {
+    const unit = getLaneUnit(state, side, i);
+    if (!unit || unit.currentHp <= 0) continue;
+    if (excludeInstanceId && unit.instanceId === excludeInstanceId) continue;
+    const def = getCardDefinition(unit.cardId, catalog);
+    if (def.traits.length >= 5) continue;
+    counts[def.traits[0]] += 1;
+  }
+
+  const heroFaction = getHeroDefinition(getHeroState(state, side).definitionId, catalog).faction;
+  let bestFaction: AtuaFaction = heroFaction;
+  let bestCount = counts[heroFaction];
+  for (const fac of DETERMINISTIC_ATUA_ORDER) {
+    if (counts[fac] > bestCount) {
+      bestCount = counts[fac];
+      bestFaction = fac;
+    }
+  }
+  return bestFaction;
+}
+
+export function getUnitActiveTraits(
+  state: MatchState,
+  side: Side,
+  unit: LaneUnit,
+  catalog: CardCatalog
+): AtuaFaction[] {
+  const def = getCardDefinition(unit.cardId, catalog);
+  if (def.traits.length >= 5) {
+    return [unit.activeTipuaForm ?? resolveDominantWhakapapaFaction(state, side, catalog, unit.instanceId)];
+  }
+  const active: AtuaFaction[] = [def.traits[0]];
+  for (let i = 1; i < def.traits.length; i++) {
+    const sec = def.traits[i];
+    if (isSecondaryTraitActive(state, side, unit, sec, catalog)) {
+      active.push(sec);
+    }
+  }
+  return active;
+}
+
+export function countFriendlyFactionUnits(
+  state: MatchState,
+  side: Side,
+  faction: AtuaFaction,
+  catalog: CardCatalog
+): number {
+  let count = 0;
+  for (let i = 0; i < state.lanes.length; i++) {
+    const unit = getLaneUnit(state, side, i);
+    if (!unit || unit.currentHp <= 0) continue;
+    if (getUnitActiveTraits(state, side, unit, catalog).includes(faction)) {
       count += 1;
     }
   }
@@ -458,6 +620,17 @@ export function findLowestHpEnemy(
   return best;
 }
 
+function cloneLaneUnit(unit: LaneUnit | null): LaneUnit | null {
+  if (!unit) return null;
+  return {
+    ...unit,
+    activeStatuses: unit.activeStatuses.map((s) => ({ ...s })),
+    tempAtkBuffs: unit.tempAtkBuffs ? unit.tempAtkBuffs.map((b) => ({ ...b })) : undefined,
+    tempDodgeBuffs: unit.tempDodgeBuffs ? unit.tempDodgeBuffs.map((b) => ({ ...b })) : undefined,
+    tempMoanaShieldCap: unit.tempMoanaShieldCap ? { ...unit.tempMoanaShieldCap } : undefined,
+  };
+}
+
 export function cloneMatchState(state: MatchState): MatchState {
   return {
     ...state,
@@ -465,22 +638,14 @@ export function cloneMatchState(state: MatchState): MatchState {
     eventLog: state.eventLog ? state.eventLog.slice() : [],
     sessionRecordDeltas: cloneSessionRecordDeltas(state.sessionRecordDeltas),
     careerKillBaseline: state.careerKillBaseline ? { ...state.careerKillBaseline } : undefined,
+    maramatakaState: state.maramatakaState ? { ...state.maramatakaState } : undefined,
+    tidalCycleUsedIds: state.tidalCycleUsedIds ? state.tidalCycleUsedIds.slice() : undefined,
     playerHero: { ...state.playerHero },
     enemyHero: { ...state.enemyHero },
     lanes: state.lanes.map((lane) => ({
       laneIndex: lane.laneIndex,
-      playerSide: lane.playerSide
-        ? {
-            ...lane.playerSide,
-            activeStatuses: lane.playerSide.activeStatuses.map((s) => ({ ...s })),
-          }
-        : null,
-      enemySide: lane.enemySide
-        ? {
-            ...lane.enemySide,
-            activeStatuses: lane.enemySide.activeStatuses.map((s) => ({ ...s })),
-          }
-        : null,
+      playerSide: cloneLaneUnit(lane.playerSide),
+      enemySide: cloneLaneUnit(lane.enemySide),
       playerTerrain: lane.playerTerrain,
       enemyTerrain: lane.enemyTerrain,
       playerLaneStatuses: lane.playerLaneStatuses.map((s) => ({ ...s })),
@@ -539,6 +704,187 @@ export function isGraveyardSealed(
 export function unitHasDisposal(unit: LaneUnit, catalog: CardCatalog): boolean {
   const def = getCardDefinition(unit.cardId, catalog);
   return getActiveSkills(unit, def).some((s) => s.effectType === 'DISPOSAL');
+}
+
+export function getUnitDodgeChance(
+  state: MatchState,
+  side: Side,
+  laneIndex: number,
+  unit: LaneUnit,
+  catalog: CardCatalog
+): number {
+  const def = getCardDefinition(unit.cardId, catalog);
+  let dodge = 0;
+  for (const skill of getActiveSkills(unit, def)) {
+    if (skill.trigger === 'PASSIVE' && skill.effectType === 'DODGE') {
+      dodge += skill.value;
+    }
+  }
+  const activeTraits = getUnitActiveTraits(state, side, unit, catalog);
+  const isTangaroa = activeTraits.includes('TANGAROA');
+  if (isTangaroa && getLaneTerrain(state, side, laneIndex) === 'TANGAROA') {
+    dodge += 10;
+  }
+  dodge += getMaramatakaTangaroaDodgeBonus(state, isTangaroa);
+  if (def.traits.length >= 5 && unit.activeTipuaForm === 'TANE_MAHUTA') {
+    dodge += 20;
+  }
+  if (unit.tempDodgeBuffs) {
+    for (const buff of unit.tempDodgeBuffs) {
+      if (buff.duration > 0) dodge += buff.value;
+    }
+  }
+  return Math.max(0, Math.min(70, dodge));
+}
+
+export function unitHasAnchor(unit: LaneUnit, catalog: CardCatalog): boolean {
+  const def = getCardDefinition(unit.cardId, catalog);
+  return getActiveSkills(unit, def).some((s) => s.id.startsWith('anchor'));
+}
+
+export function unitHasUnyielding(unit: LaneUnit, catalog: CardCatalog): boolean {
+  if (unit.tempUnyieldingDuration && unit.tempUnyieldingDuration > 0) return true;
+  const def = getCardDefinition(unit.cardId, catalog);
+  if (def.traits.length >= 5 && unit.activeTipuaForm === 'TUMATAUENGA') return true;
+  return getActiveSkills(unit, def).some((s) => s.id === 'unyielding');
+}
+
+export function unitHasEyeOfTheStorm(unit: LaneUnit, catalog: CardCatalog): boolean {
+  const def = getCardDefinition(unit.cardId, catalog);
+  return getActiveSkills(unit, def).some((s) => s.id === 'eye_of_the_storm');
+}
+
+export function unitHasRangatiraCommand(unit: LaneUnit, catalog: CardCatalog): boolean {
+  const def = getCardDefinition(unit.cardId, catalog);
+  return getActiveSkills(unit, def).some((s) => s.id === 'rangatira_command');
+}
+
+export function unitHasTidalCycle(unit: LaneUnit, catalog: CardCatalog): boolean {
+  const def = getCardDefinition(unit.cardId, catalog);
+  return getActiveSkills(unit, def).some((s) => s.id === 'tidal_cycle');
+}
+
+export function unitHasSoulReaper(unit: LaneUnit, catalog: CardCatalog): boolean {
+  const def = getCardDefinition(unit.cardId, catalog);
+  return getActiveSkills(unit, def).some((s) => s.id === 'soul_reaper');
+}
+
+export function getQuickDeployReduction(cardDef: CardDefinition, level = 10): number {
+  let total = 0;
+  for (const s of cardDef.skills) {
+    if (s.unlockLevel <= level && s.id.startsWith('quick_deploy')) {
+      total += s.value;
+    }
+  }
+  return total;
+}
+
+export function getPierceRank(unit: LaneUnit, catalog: CardCatalog): number {
+  const def = getCardDefinition(unit.cardId, catalog);
+  let maxRank = 0;
+  for (const s of getActiveSkills(unit, def)) {
+    if (s.effectType === 'PIERCE') {
+      maxRank = Math.max(maxRank, s.rank ?? Math.max(1, Math.round(s.value / 15)));
+    }
+  }
+  return maxRank;
+}
+
+export function getExecuteRank(unit: LaneUnit, catalog: CardCatalog): number {
+  const def = getCardDefinition(unit.cardId, catalog);
+  let maxRank = 0;
+  for (const s of getActiveSkills(unit, def)) {
+    if (s.id.startsWith('execute_')) maxRank = Math.max(maxRank, s.rank ?? 1);
+  }
+  return maxRank;
+}
+
+export function getShatterBarrierRank(unit: LaneUnit, catalog: CardCatalog): number {
+  const def = getCardDefinition(unit.cardId, catalog);
+  let maxRank = 0;
+  for (const s of getActiveSkills(unit, def)) {
+    if (s.id.startsWith('shatter_barrier_')) maxRank = Math.max(maxRank, s.rank ?? 1);
+  }
+  return maxRank;
+}
+
+export function getHeroSlayerRank(unit: LaneUnit, catalog: CardCatalog): number {
+  const def = getCardDefinition(unit.cardId, catalog);
+  let maxRank = 0;
+  for (const s of getActiveSkills(unit, def)) {
+    if (s.id.startsWith('hero_slayer_')) maxRank = Math.max(maxRank, s.rank ?? 1);
+  }
+  return maxRank;
+}
+
+export function getCleaveRank(unit: LaneUnit, catalog: CardCatalog): number {
+  const def = getCardDefinition(unit.cardId, catalog);
+  let maxRank = 0;
+  for (const s of getActiveSkills(unit, def)) {
+    if (s.id.startsWith('cleave_')) maxRank = Math.max(maxRank, s.rank ?? 1);
+  }
+  return maxRank;
+}
+
+export function getCounterValue(unit: LaneUnit, catalog: CardCatalog): number {
+  const def = getCardDefinition(unit.cardId, catalog);
+  let total = 0;
+  for (const s of getActiveSkills(unit, def)) {
+    if (s.effectType === 'COUNTER') total += s.value;
+  }
+  return total;
+}
+
+export function getBattleRushBonus(unit: LaneUnit, catalog: CardCatalog): number {
+  const def = getCardDefinition(unit.cardId, catalog);
+  let total = 0;
+  for (const s of getActiveSkills(unit, def)) {
+    if (s.id.startsWith('battle_rush_')) total += s.value;
+  }
+  return total;
+}
+
+export function getBloodlustBonus(unit: LaneUnit, catalog: CardCatalog): number {
+  const def = getCardDefinition(unit.cardId, catalog);
+  let total = 0;
+  for (const s of getActiveSkills(unit, def)) {
+    if (s.id.startsWith('bloodlust_')) total += s.value;
+  }
+  return total;
+}
+
+/**
+ * Strips up to `count` positive buffs/Barriers from `unit` (Gale Strip / Gale Sweep).
+ * Returns human-readable names of stripped buffs.
+ */
+export function stripPositiveBuffs(unit: LaneUnit, count: number): string[] {
+  const stripped: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const barrierIdx = unit.activeStatuses.findIndex((s) => s.type === 'BARRIER');
+    if (barrierIdx !== -1) {
+      unit.activeStatuses.splice(barrierIdx, 1);
+      stripped.push('BARRIER');
+      continue;
+    }
+    if (unit.tempAtkBuffs && unit.tempAtkBuffs.length > 0) {
+      const removed = unit.tempAtkBuffs.pop()!;
+      unit.currentAtk = Math.max(0, unit.currentAtk - removed.value);
+      stripped.push('ATK_BUFF');
+      continue;
+    }
+    if (unit.tempDodgeBuffs && unit.tempDodgeBuffs.length > 0) {
+      unit.tempDodgeBuffs.pop();
+      stripped.push('DODGE_BUFF');
+      continue;
+    }
+    if (unit.tempMoanaShieldCap) {
+      unit.tempMoanaShieldCap = undefined;
+      stripped.push('MOANA_SHIELD');
+      continue;
+    }
+    break;
+  }
+  return stripped;
 }
 
 /**

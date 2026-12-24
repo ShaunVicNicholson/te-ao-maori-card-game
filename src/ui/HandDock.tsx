@@ -124,15 +124,19 @@ export function HandDock({
           const dy = isDragging ? drag.y - drag.startY : 0;
           const killBorder = cardKillBorders?.[entry.cardId] ?? 'NONE';
 
+          const isPlayable = isReady && canDeployPhase;
+          const baseLift = isPlayable ? -8 : 4;
+          const factionKey = def.traits[0].toLowerCase();
+
           return (
             <button
               key={`${entry.cardId}_${idx}`}
               type="button"
-              className={`hand-card kill-border-${killBorder} ${isReady && canDeployPhase ? 'is-ready' : 'is-waiting'} ${isDragging ? 'is-dragging' : ''}`}
+              className={`hand-card hand-faction-${factionKey} kill-border-${killBorder} ${isPlayable ? 'is-ready' : 'is-waiting'} ${isDragging ? 'is-dragging' : ''}`}
               style={{
                 transform: isDragging
                   ? `translate(${dx}px, ${dy}px) scale(1.08) rotateY(${tilt.ry}deg)`
-                  : `perspective(600px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+                  : `translateY(${baseLift}px) perspective(600px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
               }}
               onPointerDown={(e) => handlePointerDown(e, idx, isReady)}
               onPointerMove={(e) => handlePointerMove(e, idx)}

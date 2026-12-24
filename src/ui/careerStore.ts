@@ -3,6 +3,7 @@ import {
   RECENT_HISTORY_CAP,
   createEmptyCombatRecord,
   getUnlockedKillBorders,
+  resolveValidHeroId,
   type CombatRecord,
   type KillBorderTier,
   type MatchState,
@@ -117,9 +118,19 @@ export function loadCareerState(): CareerStoreState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<CareerStoreState>;
+    const mergedHeroes: Record<string, OwnedHeroInstance> = { ...fallback.heroes };
+    if (parsed.heroes) {
+      for (const [id, entry] of Object.entries(parsed.heroes)) {
+        const mappedId = resolveValidHeroId(id);
+        if (DEFAULT_CATALOG.heroes[mappedId]) {
+          if (id !== mappedId && parsed.heroes[mappedId]) continue;
+          mergedHeroes[mappedId] = { ...entry, heroId: mappedId };
+        }
+      }
+    }
     return {
       cards: { ...fallback.cards, ...(parsed.cards ?? {}) },
-      heroes: { ...fallback.heroes, ...(parsed.heroes ?? {}) },
+      heroes: mergedHeroes,
     };
   } catch {
     return fallback;
@@ -192,6 +203,22 @@ export function commitMatchToCareer(career: CareerStoreState, matchState: MatchS
   const pHeroId = matchState.playerHero.definitionId;
   const eHeroId = matchState.enemyHero.definitionId;
 
+  // Determine exact side card ownership for W/L attribution across all 5 Atua factions
+  const playerCardIds = new Set<string>([
+    ...matchState.playerDeck,
+    ...matchState.playerHand.map((h) => h.cardId),
+    ...matchState.playerGraveyard,
+    ...matchState.playerExiled,
+    ...matchState.lanes.map((l) => l.playerSide?.cardId).filter((v): v is string => Boolean(v)),
+  ]);
+  const enemyCardIds = new Set<string>([
+    ...matchState.enemyDeck,
+    ...matchState.enemyHand.map((h) => h.cardId),
+    ...matchState.enemyGraveyard,
+    ...matchState.enemyExiled,
+    ...matchState.lanes.map((l) => l.enemySide?.cardId).filter((v): v is string => Boolean(v)),
+  ]);
+
   for (const [id, delta] of Object.entries(deltas)) {
     if (DEFAULT_CATALOG.heroes[id]) {
       const existing = getHeroCareerEntry(next, id);
@@ -219,12 +246,14 @@ export function commitMatchToCareer(career: CareerStoreState, matchState: MatchS
       const existing = getCardCareerEntry(next, id);
       const totalKills = existing.combatRecord.kills + delta.kills;
       const unlocked = getUnlockedKillBorders(totalKills);
+      const onPlayer = playerCardIds.has(id);
+      const onEnemy = enemyCardIds.has(id);
       next.cards[id] = {
         ...existing,
         combatRecord: {
           battlesPlayed: existing.combatRecord.battlesPlayed + 1,
-          wins: existing.combatRecord.wins + (playerWon && id.startsWith('tane_') ? 1 : enemyWon && id.startsWith('whiro_') ? 1 : 0),
-          losses: existing.combatRecord.losses + (enemyWon && id.startsWith('tane_') ? 1 : playerWon && id.startsWith('whiro_') ? 1 : 0),
+          wins: existing.combatRecord.wins + ((playerWon && onPlayer) || (enemyWon && onEnemy) ? 1 : 0),
+          losses: existing.combatRecord.losses + ((enemyWon && onPlayer) || (playerWon && onEnemy) ? 1 : 0),
           kills: totalKills,
           deaths: existing.combatRecord.deaths + delta.deaths,
           totalDamageDealt: existing.combatRecord.totalDamageDealt + delta.damageDealt,

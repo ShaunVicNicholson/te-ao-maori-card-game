@@ -13,6 +13,59 @@ export const FACTION_COUNTERS: Record<AtuaFaction, AtuaFaction> = {
   TUMATAUENGA: 'TAWHIRIMATEA',
 };
 
+export type MaramatakaPhase = 'HOATA' | 'TANGAROA_A_MUA' | 'TAMATEA' | 'RAKAUNUI' | 'WHIRO_MOON';
+
+export interface MaramatakaState {
+  currentPhase: MaramatakaPhase;
+  alignedFaction: AtuaFaction;
+  roundsRemainingInPhase: number;
+  phaseIndex: number;
+}
+
+export interface DeckValidationResult {
+  isValid: boolean;
+  valid: boolean; // Backward-compatible alias for Stage 1 callers
+  isBattleReady: boolean; // true when isValid && cardCount >= 1
+  cardCount: number;
+  unlockedCardSlots: number; // Math.min(10, Math.max(1, accountLevel))
+  errors: string[];
+  totalDeckCost: number;
+  totalCost: number; // Backward-compatible alias for Stage 1 callers
+  maxDeckCost: number;
+  perCardEffectiveCosts: number[];
+  mauriPowerRating: number;
+  waitCurve: { wait2: number; wait4: number; wait6: number };
+  factionBreakdown: Partial<Record<AtuaFaction, number>>;
+}
+
+export const MAX_ACCOUNT_LEVEL = 100;
+export const DECK_TAB_UNLOCK_LEVELS = [1, 5, 10, 15, 20, 25] as const;
+
+export interface PlayerAccountProgression {
+  accountLevel: number; // 1..100
+  accountXp: number;
+  unlockedCardSlots: number; // Math.min(10, accountLevel)
+  maxDeckCost: number; // 10 at Lv 1 -> 82 at Lv 10 -> 142 at Lv 50 -> 180 cap at Lv 100
+  unlockedDeckTabs: number; // 1 at Lv 1, 2 at Lv 5, 3 at Lv 10, 4 at Lv 15, 5 at Lv 20, 6 at Lv 25
+}
+
+export interface DeckCardEntry {
+  cardId: string;
+  level: number;
+  hasLv10Breakthrough?: boolean;
+  hasActive4thSkill?: boolean;
+}
+
+export interface CustomDeckTab {
+  tabIndex: number; // 0..5
+  unlockLevel: 1 | 5 | 10 | 15 | 20 | 25;
+  name: string;
+  heroId: string;
+  heroLevel: number; // 1..10
+  cards: DeckCardEntry[];
+  updatedAt: string;
+}
+
 export type CardRarity = 1 | 2 | 3 | 4 | 5;
 export type WaitTime = 2 | 4 | 6;
 export type MokoTier = 'NONE' | 'BASIC' | 'TOA' | 'RANGATIRA' | 'MYTHIC';
@@ -189,6 +242,7 @@ export interface HeroDefinition {
       targeting: 'STRONGEST_ENEMY' | 'ALL_ENEMIES' | 'ALL_ALLIES' | 'LOWEST_HP_ENEMY';
       dragToFrontLane?: boolean;
       baseDamage: number;
+      damageByLevel?: { lv1: number; lv5: number; lv10: number };
       hitsByLevel: { lv1: number; lv5: number; lv10: number };
     };
     levelMilestones: {
@@ -270,6 +324,20 @@ export interface LaneUnit {
   auraAtkBonus?: number;
   /** Tracks current passive aura Max HP bonus so restack/cleanse/death never double-stacks or leaks. */
   auraHpBonus?: number;
+  /** Tracks whether the unit has already performed a physical strike (for Battle Rush). */
+  hasAttacked?: boolean;
+  /** Temporary ATK buffs (e.g., War Cry, Haka Roar) that expire cleanly at round end. */
+  tempAtkBuffs?: Array<{ value: number; duration: number }>;
+  /** Temporary Dodge percentage buffs (e.g., Moana Mist, Kererū Feint). */
+  tempDodgeBuffs?: Array<{ value: number; duration: number }>;
+  /** Temporary Moana Shield single-hit physical damage cap. */
+  tempMoanaShieldCap?: { cap: number; duration: number };
+  /** Temporary Unyielding immunity duration (turns). */
+  tempUnyieldingDuration?: number;
+  /** Guard ensuring Tidal Cycle only triggers once per unit/card per match. */
+  hasUsedTidalCycle?: boolean;
+  /** Locked elemental form for 5-trait Tipua creatures (e.g., tipua_maui). */
+  activeTipuaForm?: AtuaFaction;
 }
 
 export const MAX_LANES = 10;
@@ -287,9 +355,22 @@ export interface LaneState {
 export type EngineEvent =
   | { type: 'LANE_CREATED'; payload: { laneIndex: number; side: 'PLAYER' | 'ENEMY' } }
   | { type: 'LANES_COLLAPSED'; payload: { newLaneCount: number } }
+  | {
+      type: 'WERO_RESOLVED';
+      payload: {
+        firstPlayer: 'PLAYER' | 'ENEMY';
+        responderSide: 'PLAYER' | 'ENEMY';
+        choice: 'MEASURED_RESPONSE' | 'FIERCE_CHALLENGE';
+        affectedCardIndex?: number;
+      };
+    }
+  | { type: 'CARD_DRAWN'; payload: { side: 'PLAYER' | 'ENEMY'; remainingDeckCount: number; handIndex: number; cardId?: string } }
   | { type: 'UNIT_DEPLOYED'; payload: { laneIndex: number; side: 'PLAYER' | 'ENEMY'; unit: LaneUnit } }
   | { type: 'TERRAIN_CHANGED'; payload: { laneIndex: number; side: 'PLAYER' | 'ENEMY'; terrain: AtuaFaction | 'NEUTRAL' } }
   | { type: 'TERRAIN_OVERRIDDEN'; payload: { laneIndex: number; side: 'PLAYER' | 'ENEMY'; newTerrain: AtuaFaction; oldTerrain: AtuaFaction } }
+  | { type: 'MARAMATAKA_SHIFTED'; payload: { phase: MaramatakaPhase; alignedFaction: AtuaFaction; roundNumber: number } }
+  | { type: 'DODGE_TRIGGERED'; payload: { unitInstanceId: string; laneIndex: number; side: 'PLAYER' | 'ENEMY' } }
+  | { type: 'TIDE_SHIFTED'; payload: { unitInstanceId: string; side: 'PLAYER' | 'ENEMY'; fromLaneIndex: number; toLaneIndex: number } }
   | { type: 'WHAKAPAPA_TRIGGERED'; payload: { side: 'PLAYER' | 'ENEMY'; tier: number; faction: AtuaFaction } }
   | { type: 'HERO_SKILL_FIRED'; payload: { side: 'PLAYER' | 'ENEMY'; skillId: string; rank: number } }
   | { type: 'HERO_STRIKE_RESOLVED'; payload: { side: 'PLAYER' | 'ENEMY'; skillId: string; hitIndex: number; totalHits: number; targetInstanceId: string; damage: number; draggedToFront: boolean } }
@@ -309,6 +390,7 @@ export type EngineEvent =
   | { type: 'MATCH_ENDED'; payload: { winner: 'PLAYER' | 'ENEMY' | 'DRAW'; reason: 'HERO_DEATH' | 'BOARD_WIPE' | 'SUDDEN_DEATH_TIMEOUT' } };
 
 export type Side = 'PLAYER' | 'ENEMY';
+export type TurnOrderMode = 'RANDOM' | 'PLAYER_FIRST' | 'ENEMY_FIRST';
 export type MatchWinner = 'PLAYER' | 'ENEMY' | 'DRAW';
 export type MatchEndReason = 'HERO_DEATH' | 'BOARD_WIPE' | 'SUDDEN_DEATH_TIMEOUT';
 
@@ -324,6 +406,8 @@ export interface MatchState {
   eventLog?: EngineEvent[];
   sessionRecordDeltas?: Record<string, SessionRecordDelta>;
   careerKillBaseline?: Record<string, number>;
+  maramatakaState?: MaramatakaState;
+  tidalCycleUsedIds?: string[];
   playerHero: {
     definitionId: string;
     currentHp: number;
@@ -357,11 +441,23 @@ export interface MatchState {
   armedTohu?: { playerTohuId: string | null; playerArmed: boolean; enemyArmed: boolean };
   /** Deterministic internal engine state (JSON-serializable for immutable snapshots & replays). */
   firstPlayer?: Side;
+  turnOrderMode?: TurnOrderMode;
   rngCursor?: number;
   nextInstanceSeq?: number;
   defaultUnitLevel?: number;
   winner?: MatchWinner;
   endReason?: MatchEndReason;
+}
+
+export interface RedactedHandSlot {
+  hidden: true;
+  slotIndex: number;
+}
+
+export interface SanitizedMatchState extends MatchState {
+  viewerSide: Side;
+  opponentHandCount: number;
+  redactedOpponentHand: RedactedHandSlot[];
 }
 
 export interface BoardFramingMetrics {
@@ -400,6 +496,7 @@ export interface MatchConfig {
   rngSeed: string;
   terrainPersistence?: 'persistent' | 'card-linked';
   firstPlayer?: Side;
+  turnOrderMode?: TurnOrderMode;
   playerHeroId?: string;
   enemyHeroId?: string;
   playerHeroLevel?: number;
@@ -409,6 +506,7 @@ export interface MatchConfig {
   enemyDeck: string[];
   defaultUnitLevel?: number;
   shuffleDecks?: boolean;
+  enableMaramataka?: boolean;
 }
 
 export interface CardCatalog {
@@ -439,6 +537,52 @@ export const STAGE1_CREATURE_SKILL_IDS = [
   'revive_1',
   'makutu_backlash_8',
   'graveyard_seal_5star',
+] as const;
+
+export const STAGE2_CREATURE_SKILL_IDS = [
+  'hero_blessing_6',
+  'quick_deploy_1',
+  'soul_reaper',
+  'makutu_silence_2',
+  'dodge_3',
+  'undertow_delay_1',
+  'dodge_4',
+  'tide_shift_1',
+  'frost_freeze_4',
+  'anchor_punga',
+  'moana_shield_6',
+  'tide_shift_2',
+  'taniwha_ambush_6',
+  'dodge_6',
+  'frost_freeze_8',
+  'tidal_cycle',
+  'paralysis_2',
+  'sky_strike_2',
+  'gale_strip_1',
+  'squall_haste_1',
+  'chain_lightning_4',
+  'paralysis_4',
+  'tempest_backlash_6',
+  'gale_strip_2',
+  'sky_strike_7',
+  'eye_of_the_storm',
+  'sky_strike_8',
+  'chain_lightning_8',
+  'battle_rush_2',
+  'pierce_2',
+  'bloodlust_4',
+  'unyielding',
+  'war_cry_4',
+  'hero_slayer_4',
+  'execute_6',
+  'shatter_barrier_6',
+  'cleave_6',
+  'counter_6',
+  'pierce_8',
+  'rangatira_command',
+  'tipua_alignment',
+  'maui_hook_card',
+  'tipua_rebirth',
 ] as const;
 
 export interface EventPlaybackStep {
