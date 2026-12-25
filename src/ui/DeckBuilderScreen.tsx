@@ -206,11 +206,81 @@ export function DeckBuilderScreen({
 
   const heroScrollRef = useRef<HTMLDivElement>(null);
   const conveyorScrollRef = useRef<HTMLDivElement>(null);
+  const deckRowRef = useRef<HTMLDivElement>(null);
   const cardSlotsRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<DragSession | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const suppressNextClickRef = useRef(0);
   const [dragState, setDragState] = useState<DragSession | null>(null);
+
+  const [stageMetrics, setStageMetrics] = useState({
+    slotW: 142,
+    slotH: 200,
+    heroW: 250,
+    heroH: 412,
+    gap: 12,
+    heroGap: 18,
+    trayW: 758,
+  });
+
+  // Live ResizeObserver computing the exact maximum 5:7 card dimensions filling the upper stage
+  useEffect(() => {
+    const el = deckRowRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+      if (width <= 0 || height <= 0) return;
+
+      const isCompact = height < 240 || width < 900;
+      const padX = isCompact ? 8 : 28;
+      const padY = isCompact ? 6 : 20;
+      const gap = isCompact ? 5 : 12;
+      const heroGap = isCompact ? 8 : 18;
+      const usableW = Math.max(200, width - padX);
+      const usableH = Math.max(100, height - padY);
+      const maxSlotH_fromHeight = (usableH - gap) / 2;
+      const maxSlotW_fromWidth = (usableW - heroGap - 4 * gap) / 6.5;
+      const minH = isCompact ? 54 : 120;
+      const slotH = Math.max(
+        minH,
+        Math.floor(Math.min(maxSlotH_fromHeight, maxSlotW_fromWidth * (7 / 5)))
+      );
+      const slotW = Math.floor(slotH * (5 / 7));
+      const heroH = slotH * 2 + gap;
+      const heroW = Math.floor(
+        Math.max(
+          slotW * 1.5,
+          Math.min(heroH * 0.66, usableW - 5 * slotW - 4 * gap - heroGap)
+        )
+      );
+      const gridW = 5 * slotW + 4 * gap;
+      const trayW = Math.max(gridW, Math.floor(usableW - heroW - heroGap));
+
+      setStageMetrics((prev) =>
+        prev.slotW === slotW &&
+        prev.slotH === slotH &&
+        prev.heroW === heroW &&
+        prev.heroH === heroH &&
+        prev.gap === gap &&
+        prev.heroGap === heroGap &&
+        prev.trayW === trayW
+          ? prev
+          : { slotW, slotH, heroW, heroH, gap, heroGap, trayW }
+      );
+    };
+
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const progression = useMemo(() => getAccountProgression(accountLevel), [accountLevel]);
 
@@ -728,6 +798,7 @@ export function DeckBuilderScreen({
           role="button"
           tabIndex={0}
           className="db3-hero-slot is-empty"
+          style={{ width: `${stageMetrics.heroW}px`, height: `${stageMetrics.heroH}px` }}
           data-testid="active-hero-slot"
           data-hero-empty="true"
           onClick={() => setHeroMenuOpen(true)}
@@ -753,6 +824,8 @@ export function DeckBuilderScreen({
         tabIndex={0}
         className="db3-hero-slot is-filled"
         style={{
+          width: `${stageMetrics.heroW}px`,
+          height: `${stageMetrics.heroH}px`,
           borderColor: fColor,
           boxShadow: `0 0 18px ${fColor}44, inset 0 0 22px ${fColor}1a`,
         }}
@@ -861,7 +934,14 @@ export function DeckBuilderScreen({
       className={`db3-cards-stage is-slot-grid ${cardDropClass}`}
       data-testid="visual-slots-card-slots"
     >
-      <div className="db3-slot-grid">
+      <div
+        className="db3-slot-grid"
+        style={{
+          gridTemplateColumns: `repeat(5, ${stageMetrics.slotW}px)`,
+          gridTemplateRows: `repeat(2, ${stageMetrics.slotH}px)`,
+          gap: `${stageMetrics.gap}px`,
+        }}
+      >
         {Array.from({ length: 10 }).map((_, slotIdx) => {
           const isSlotUnlocked = slotIdx < progression.unlockedCardSlots;
           const entry = activeTab.cards[slotIdx];
@@ -962,6 +1042,7 @@ export function DeckBuilderScreen({
     <div
       ref={cardSlotsRef}
       className={`db3-cards-stage db3-curve-stage ${cardDropClass}`}
+      style={{ width: `${stageMetrics.trayW}px`, height: `${stageMetrics.heroH}px` }}
       data-testid="curve-stack-card-slots"
     >
       <div className="db2-wait-columns db3-wait-columns">
@@ -1040,6 +1121,7 @@ export function DeckBuilderScreen({
     <div
       ref={cardSlotsRef}
       className={`db3-cards-stage db3-list-stage ${cardDropClass}`}
+      style={{ width: `${stageMetrics.trayW}px`, height: `${stageMetrics.heroH}px` }}
       data-testid="compact-list-card-slots"
     >
       <div className="db2-list-scroll db3-list-scroll">
@@ -1337,8 +1419,12 @@ export function DeckBuilderScreen({
 
       {/* Tier 2: Upper Main Stage — Active Deck Only (1 Hero Slot + 10 Card Slots) */}
       <main className="db3-stage" data-testid="db-active-deck-stage">
-        <div className="db3-deck-row">
-          <div className="db3-stage-frame" data-testid="db-stage-frame">
+        <div className="db3-deck-row" ref={deckRowRef}>
+          <div
+            className="db3-stage-row-inner"
+            data-testid="db-stage-frame"
+            style={{ gap: `${stageMetrics.heroGap}px` }}
+          >
             {renderActiveHeroAnchor()}
             {layoutMode === 'VISUAL_SLOTS' && renderSlotGridTray()}
             {layoutMode === 'HORIZONTAL_STACK' && renderCurveStackTray()}
@@ -1347,7 +1433,16 @@ export function DeckBuilderScreen({
         </div>
 
         {/* Compact Deck Telemetry & Match Setup Strip */}
-        <div className="db3-telemetry-bar" ref={popoverAreaRef}>
+        <div
+          className="db3-telemetry-bar"
+          ref={popoverAreaRef}
+          style={{
+            maxWidth: `${Math.max(
+              960,
+              stageMetrics.heroW + stageMetrics.heroGap + 5 * stageMetrics.slotW + 4 * stageMetrics.gap
+            )}px`,
+          }}
+        >
           <div className="db3-tel-chip">
             <span>{s.deckCountLabel}</span>
             <strong data-testid="db-deck-count">

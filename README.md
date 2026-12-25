@@ -1,6 +1,6 @@
 # Kaitiaki of the Five Atua
 
-*Kaitiakitanga Studios* — **Milestone `v0.3.0-88cards`** (Full 88-Card & 25-Hero Expansion + Overhauled Animated Deck Builder)
+*Kaitiakitanga Studios* — **Milestone `v0.3.0-88cards` / `v0.3.1-deckbuilder-polish`** (Full 88-Card & 25-Hero Expansion + Full-Stage Animated Deck Builder)
 
 A 2.5D tactical auto-battler card game inspired by Te Ao Māori pūrākau, built with strict separation between the deterministic combat engine (**THE BRAIN**) and the 2.5D Three.js / React UI presentation layer (**THE SKIN**).
 
@@ -43,7 +43,7 @@ The presentation layer never computes combat math, damage totals, targeting, or 
 - Supports clearable blank drafting (`heroId: string | null`, down to `0` cards), gating **Launch Battle** until `1` Hero + `1+` cards are slotted within available Deck Space.
 
 ### Overhauled Deck Builder (`Wharehanga`) & Living `5★` Visuals (`/src/ui/` & `/src/scene/`)
-- **Full-Stage `5:7` Active Hero Slot & Pixel-Flush `2×5` Card Grid:** Responsive `--slot-h` / `--slot-w` scaling fills the upper stage symmetrically with exact `5:7` playing-card proportions, zero empty margins, caption-free Hero crest art (no duplicate Name/*Reo* Title), and pixel-flush top/bottom alignment with Rows 1 and 2 — plus translucent dark glassmorphism across every panel.
+- **Full-Stage Live `ResizeObserver` `5:7` Active Hero Slot & `2×5` Card Grid:** Boxless upper stage dynamically measures its container to maximize exact `5:7` playing-card dimensions directly over the full-screen Hero backdrop (`~94%–97%` fill with zero wrapper box or empty margins), pairing caption-free Hero crest art with a pixel-flush `2×5` grid, translucent dark glass slots, and proportional `cqw` typography across cards and Hero controls (and matching `Curve Stack` / `Compact List` height).
 - **Full-Screen Equipped Hero Backdrops:** Dedicated fixed viewport backdrop behind the entire Deck Builder with smooth opacity crossfade, zero-404 drop-in support for `/assets/arenas/hero_backdrop_{heroId}.webp|.webm|.mov`, refined static Atua compositions for `1★–4★` Heroes, and live 60 FPS animated procedural canvases for `5★` Mythic Heroes (with `prefers-reduced-motion` guard).
 - **Live Animated `5★` Mythic Creature Cards:** GPU-accelerated flowing Atua auras, rising elemental motes, *Tā Moko* shimmer, and diagonal iridescent *pāua* holographic foil sweeps (plus zero-404 `.webm`/`.mov` drop-in support and `IntersectionObserver` off-screen pause culling) across the Deck Builder conveyor, 10-card deck slots, 4-tab Inspector, Player Hand, and 2.5D Battlefield shader — while `1★–4★` cards remain crisp and static.
 - **Click-Hero Selection Menu Modal:** Sideways-scrolling `25`-Hero framed portrait window with Search, Atua, `1★–5★`, `Lv 1/5/10` controls, and `‹` / `›` arrows. Left-click equips and closes the menu; right-click / `ⓘ` opens the 4-tab Hero Details Modal on top without closing the Hero Menu (`Escape` closes Inspector first).

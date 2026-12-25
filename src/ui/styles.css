@@ -6184,60 +6184,55 @@ body,
   backdrop-filter: blur(10px);
 }
 
-/* Tier 2: Upper Active Deck Stage (Full Width, 1 Hero Slot + 10 Card Slots) */
+/* Tier 2: Upper Active Deck Stage (Full Width, ResizeObserver Max-Fit 5:7 Scaling) */
 .db3-stage {
-  --slot-h: clamp(156px, min(22.2vh, calc((100vw - 80px) / 5.4)), 275px);
-  --slot-w: calc(var(--slot-h) * 5 / 7);
-  --deck-gap: clamp(8px, 1vh, 12px);
   position: relative;
   z-index: 2;
   flex: 1 1 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 6px 12px;
+  gap: 6px;
+  padding: 6px 12px 4px;
   overflow: hidden;
 }
 
 .db3-deck-row {
   flex: 1 1 0;
   min-height: 0;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
 }
 
-.db3-stage-frame {
+/* Boxless layout row — Hero Panel + 10 Cards float directly over the Hero backdrop */
+.db3-stage-row-inner {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  padding: 8px 14px;
-  border-radius: 16px;
-  background: rgba(8, 12, 18, 0.54);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(218, 182, 108, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 42px rgba(0, 0, 0, 0.48);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
   max-width: 100%;
   max-height: 100%;
 }
 
-/* Left Anchor — Pixel-Flush Active Hero Panel matching 2×5 Grid Height */
+/* Left Anchor — Pixel-Flush Active Hero Panel (sized live via ResizeObserver) */
 .db3-hero-slot {
   position: relative;
-  height: calc(var(--slot-h) * 2 + var(--deck-gap));
-  width: clamp(200px, calc(var(--slot-w) * 1.52), 305px);
+  container-type: inline-size;
   flex: 0 0 auto;
   box-sizing: border-box;
-  padding: 10px;
-  gap: 8px;
+  padding: clamp(8px, 4.5cqw, 16px);
+  gap: clamp(6px, 3.2cqw, 12px);
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
-  border: 2px solid rgba(241, 201, 107, 0.52);
-  background: linear-gradient(160deg, rgba(14, 18, 28, 0.84), rgba(7, 10, 16, 0.88));
+  border-radius: clamp(10px, 5cqw, 16px);
+  border: 2px solid rgba(241, 201, 107, 0.56);
+  background: linear-gradient(160deg, rgba(12, 16, 26, 0.78), rgba(7, 10, 16, 0.84));
   backdrop-filter: blur(8px);
   overflow: hidden;
   cursor: pointer;
@@ -6254,30 +6249,30 @@ body,
   border-style: dashed;
   border-color: rgba(241, 201, 107, 0.65);
   background:
-    radial-gradient(circle at 50% 42%, rgba(241, 201, 107, 0.14), rgba(10, 14, 22, 0.94) 72%);
+    radial-gradient(circle at 50% 42%, rgba(241, 201, 107, 0.14), rgba(8, 12, 18, 0.68) 74%);
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 8px;
-  padding: 16px 14px;
+  gap: clamp(6px, 3.2cqw, 12px);
+  padding: clamp(10px, 6cqw, 22px);
   box-shadow: inset 0 0 28px rgba(241, 201, 107, 0.08);
 }
 
 .db3-hero-empty-crown {
-  font-size: 32px;
+  font-size: clamp(26px, 15cqw, 56px);
   filter: drop-shadow(0 2px 8px rgba(241, 201, 107, 0.4));
 }
 
 .db3-hero-empty-eyebrow {
-  font-size: 10px;
+  font-size: clamp(9.5px, 4.2cqw, 14px);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(244, 239, 228, 0.68);
+  color: rgba(244, 239, 228, 0.74);
 }
 
 .db3-hero-empty-cta {
-  font-size: 13.5px;
+  font-size: clamp(12px, 5.8cqw, 22px);
   font-weight: 800;
   color: #fde9b3;
   line-height: 1.25;
@@ -6287,8 +6282,8 @@ body,
   position: relative;
   flex: 1 1 0;
   min-height: 0;
-  border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: clamp(7px, 3.8cqw, 12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6306,14 +6301,14 @@ body,
 
 .db3-hero-slot-stars {
   position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 2px 6px;
-  border-radius: 5px;
+  top: clamp(4px, 2.5cqw, 10px);
+  left: clamp(4px, 2.5cqw, 10px);
+  padding: clamp(2px, 1.2cqw, 5px) clamp(5px, 2.5cqw, 10px);
+  border-radius: 6px;
   background: rgba(8, 11, 18, 0.9);
   color: #f8d568;
-  font-size: 9.5px;
-  line-height: 1.25;
+  font-size: clamp(9.5px, 4.6cqw, 16px);
+  line-height: 1.2;
   border: 1px solid rgba(248, 213, 104, 0.35);
 }
 
@@ -6333,13 +6328,13 @@ body,
 .db3-hero-slot-unequip,
 .db3-hero-slot-inspect {
   position: absolute;
-  top: 6px;
-  width: 22px;
-  height: 22px;
+  top: clamp(4px, 2.5cqw, 10px);
+  width: clamp(20px, 9.5cqw, 34px);
+  height: clamp(20px, 9.5cqw, 34px);
   padding: 0;
   border-radius: 50%;
   background: rgba(8, 11, 18, 0.92);
-  font-size: 12px;
+  font-size: clamp(11px, 5.2cqw, 18px);
   font-weight: 800;
   display: inline-grid;
   place-items: center;
@@ -6347,13 +6342,13 @@ body,
 }
 
 .db3-hero-slot-unequip {
-  right: 6px;
+  right: clamp(4px, 2.5cqw, 10px);
   border: 1px solid rgba(248, 113, 113, 0.72);
   color: #fecaca;
 }
 
 .db3-hero-slot-inspect {
-  right: 32px;
+  right: clamp(30px, 13.5cqw, 48px);
   border: 1px solid rgba(241, 201, 107, 0.65);
   color: #fde9b3;
 }
@@ -6363,7 +6358,7 @@ body,
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: clamp(4px, 2.2cqw, 9px);
   border: 0;
   background: transparent;
 }
@@ -6372,12 +6367,12 @@ body,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: clamp(4px, 2.2cqw, 8px);
   min-width: 0;
 }
 
 .db3-hero-slot-name {
-  font-size: 14px;
+  font-size: clamp(13px, 6.8cqw, 25px);
   font-weight: 800;
   color: #fff6de;
   line-height: 1.15;
@@ -6389,20 +6384,20 @@ body,
 
 .db3-hero-hp-pill {
   flex: 0 0 auto;
-  padding: 2px 6px;
+  padding: clamp(2px, 1.1cqw, 5px) clamp(6px, 2.5cqw, 11px);
   border-radius: 6px;
   background: rgba(16, 48, 32, 0.85);
   border: 1px solid rgba(134, 239, 172, 0.45);
   color: #86efac;
-  font-size: 10.5px;
+  font-size: clamp(10px, 4.6cqw, 16px);
   font-weight: 800;
   line-height: 1.2;
 }
 
 .db3-hero-slot-reo {
-  font-size: 10.5px;
+  font-size: clamp(10px, 4.6cqw, 16px);
   font-weight: 700;
-  margin-top: -3px;
+  margin-top: -2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -6410,51 +6405,50 @@ body,
 
 .db3-hero-slot-lv-row {
   display: flex;
-  gap: 4px;
+  gap: clamp(4px, 1.8cqw, 7px);
 }
 
 .db3-hero-slot-lv-row .db-slot-lv-btn {
   flex: 1;
   text-align: center;
-  padding: 4px 0;
-  font-size: 10.5px;
+  padding: clamp(4px, 2cqw, 9px) 0;
+  font-size: clamp(10px, 4.4cqw, 15px);
   border-radius: 6px;
 }
 
 .db3-hero-slot .db2-hero-wp-pips {
-  gap: 4px;
+  gap: clamp(3px, 1.6cqw, 7px);
   margin-top: 0;
 }
 
 .db3-hero-slot .db2-hero-wp-pip {
-  padding: 3px 0;
-  font-size: 10px;
+  padding: clamp(3px, 1.5cqw, 7px) 0;
+  font-size: clamp(9.5px, 4.2cqw, 14.5px);
   border-radius: 5px;
 }
 
 .db3-hero-change-pill {
-  padding: 4px 8px;
+  padding: clamp(4px, 1.8cqw, 9px) 10px;
   border-radius: 6px;
   text-align: center;
-  font-size: 10px;
+  font-size: clamp(9.5px, 4.2cqw, 14.5px);
   font-weight: 700;
   color: #fde9b3;
-  background: rgba(241, 201, 107, 0.11);
-  border: 1px solid rgba(241, 201, 107, 0.34);
+  background: rgba(241, 201, 107, 0.12);
+  border: 1px solid rgba(241, 201, 107, 0.36);
   letter-spacing: 0.02em;
 }
 
-/* Center-Right Spacious 10-Card Deck Stage */
+/* Center-Right Spacious 10-Card Deck Stage (sized live via ResizeObserver) */
 .db3-cards-stage {
   flex: 0 0 auto;
-  height: calc(var(--slot-h) * 2 + var(--deck-gap));
-  width: calc(var(--slot-w) * 5 + var(--deck-gap) * 4);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   border-radius: 12px;
-  background: rgba(13, 17, 25, 0.86);
-  border: 1.5px solid rgba(218, 182, 108, 0.28);
+  background: rgba(8, 12, 18, 0.58);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(218, 182, 108, 0.32);
   padding: 10px;
   overflow: hidden;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
@@ -6466,13 +6460,14 @@ body,
   padding: 0;
   border: 0;
   background: transparent;
+  backdrop-filter: none;
   border-radius: 10px;
   overflow: visible;
 }
 
 .db3-cards-stage.db3-curve-stage,
 .db3-cards-stage.db3-list-stage {
-  min-width: min(640px, 60vw);
+  min-width: 0;
 }
 
 .db3-cards-stage.is-drop-target {
@@ -6492,25 +6487,24 @@ body,
   outline-offset: 4px;
 }
 
-/* Default Slot Grid: Exact 5:7 Playing Cards (2 rows × 5 columns) */
+/* Default Slot Grid: Exact 5:7 Playing Cards (sized live via ResizeObserver) */
 .db3-slot-grid {
   display: grid;
-  grid-template-columns: repeat(5, var(--slot-w));
-  grid-template-rows: repeat(2, var(--slot-h));
-  gap: var(--deck-gap);
   overflow: visible;
 }
 
 .db3-slot-card {
   position: relative;
-  width: var(--slot-w);
-  height: var(--slot-h);
+  container-type: inline-size;
+  width: 100%;
+  height: 100%;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  border-radius: 10px;
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  background: rgba(16, 21, 31, 0.92);
+  border-radius: clamp(8px, 6cqw, 14px);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  background: rgba(8, 12, 18, 0.58);
+  backdrop-filter: blur(6px);
   overflow: hidden;
   user-select: none;
   -webkit-user-drag: none;
@@ -6518,7 +6512,7 @@ body,
 
 .db3-slot-card.is-locked {
   border-style: dashed;
-  opacity: 0.52;
+  opacity: 0.56;
   align-items: center;
   justify-content: center;
   gap: 4px;
@@ -6527,26 +6521,28 @@ body,
 
 .db3-slot-card.is-open {
   border-style: dashed;
-  border-color: rgba(241, 201, 107, 0.36);
-  background: rgba(8, 12, 18, 0.46);
+  border-color: rgba(241, 201, 107, 0.38);
+  background: rgba(8, 12, 18, 0.58);
+  backdrop-filter: blur(6px);
   align-items: center;
   justify-content: center;
-  color: rgba(244, 239, 228, 0.48);
+  color: rgba(244, 239, 228, 0.58);
 }
 
 .db3-slot-num {
-  font-size: 10px;
-  font-weight: 700;
+  font-size: clamp(10px, 8.5cqw, 17px);
+  font-weight: 800;
 }
 
 .db3-slot-plus {
-  font-size: 24px;
-  color: rgba(241, 201, 107, 0.45);
+  font-size: clamp(22px, 22cqw, 46px);
+  color: rgba(241, 201, 107, 0.52);
+  line-height: 1;
 }
 
 .db3-slot-card.is-filled {
   cursor: grab;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
 }
 
 .db3-slot-card.is-filled:active {
@@ -6570,28 +6566,37 @@ body,
   -webkit-user-drag: none;
 }
 
+.db3-slot-art .db-card-wait,
 .db3-slot-cost-badge {
   position: absolute;
-  bottom: 4px;
-  left: 4px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(8, 11, 18, 0.9);
-  border: 1px solid rgba(241, 201, 107, 0.45);
-  color: #fde68a;
-  font-size: 9.5px;
+  font-size: clamp(9.5px, 7cqw, 15px);
   font-weight: 800;
+  padding: clamp(1px, 1.2cqw, 4px) clamp(4px, 3cqw, 8px);
+  border-radius: clamp(4px, 2.5cqw, 7px);
+}
+
+.db3-slot-art .db-card-wait {
+  top: clamp(3px, 2.5cqw, 8px);
+  left: clamp(3px, 2.5cqw, 8px);
+}
+
+.db3-slot-cost-badge {
+  bottom: clamp(3px, 2.5cqw, 8px);
+  left: clamp(3px, 2.5cqw, 8px);
+  background: rgba(8, 11, 18, 0.92);
+  border: 1px solid rgba(241, 201, 107, 0.5);
+  color: #fde68a;
 }
 
 .db3-slot-remove,
 .db3-slot-info {
   position: absolute;
-  width: 20px;
-  height: 20px;
+  width: clamp(18px, 14cqw, 30px);
+  height: clamp(18px, 14cqw, 30px);
   padding: 0;
   border-radius: 50%;
   background: rgba(8, 11, 18, 0.92);
-  font-size: 11px;
+  font-size: clamp(10px, 8cqw, 16px);
   font-weight: 800;
   display: inline-grid;
   place-items: center;
@@ -6599,31 +6604,31 @@ body,
 }
 
 .db3-slot-remove {
-  top: 4px;
-  right: 4px;
+  top: clamp(3px, 2.5cqw, 8px);
+  right: clamp(3px, 2.5cqw, 8px);
   border: 1px solid rgba(248, 113, 113, 0.72);
   color: #fecaca;
 }
 
 .db3-slot-info {
-  bottom: 4px;
-  right: 4px;
+  bottom: clamp(3px, 2.5cqw, 8px);
+  right: clamp(3px, 2.5cqw, 8px);
   border: 1px solid rgba(241, 201, 107, 0.58);
   color: #fde9b3;
 }
 
 .db3-slot-meta {
   flex: 0 0 auto;
-  padding: 4px 6px 5px;
+  padding: clamp(4px, 3cqw, 9px) clamp(5px, 4cqw, 11px);
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  background: rgba(9, 12, 19, 0.96);
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  gap: clamp(2px, 1.5cqw, 5px);
+  background: rgba(7, 10, 16, 0.88);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .db3-slot-name {
-  font-size: 10.5px;
+  font-size: clamp(10px, 7.6cqw, 17px);
   font-weight: 800;
   color: #f8f4ea;
   line-height: 1.15;
@@ -6635,8 +6640,8 @@ body,
 .db3-slot-stats {
   display: flex;
   justify-content: space-between;
-  font-size: 9.5px;
-  font-weight: 700;
+  font-size: clamp(9.5px, 7.2cqw, 15.5px);
+  font-weight: 800;
 }
 
 /* Curve Stack & Compact List inside Upper Stage */
@@ -7236,23 +7241,14 @@ body,
   text-overflow: ellipsis;
 }
 
-/* Mobile Landscape (844×390) — Locked 100dvh, Zero Outer Scrollbars */
+/* Mobile Landscape (844×390) — Locked 100dvh, ResizeObserver drives card sizes */
 @media (max-height: 460px), (max-width: 920px) {
   .db3-stage {
-    --slot-h: clamp(56px, 16vh, 72px);
-    --deck-gap: 4px;
-    padding: 4px 6px 3px;
-    gap: 4px;
-  }
-
-  .db3-stage-frame {
-    padding: 4px 6px;
-    gap: 6px;
-    border-radius: 10px;
+    padding: 3px 4px 2px;
+    gap: 3px;
   }
 
   .db3-hero-slot {
-    width: clamp(92px, calc(var(--slot-w) * 1.9), 116px);
     padding: 4px;
     gap: 3px;
     border-radius: 9px;
