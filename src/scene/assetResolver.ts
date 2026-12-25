@@ -672,6 +672,286 @@ function drawCardMotif(ctx: CanvasRenderingContext2D, card: CardDefinition): voi
       ctx.restore();
       break;
     }
+    /* === 88-Card Expansion: 6 Distinct Habitat Taniwha Silhouettes === */
+    case 'tane_taniwha_awa':
+      // River guardian serpent coiled around freshwater bends & ponga fern fronds
+      ctx.strokeStyle = primary;
+      ctx.lineWidth = 22;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - 120, cy + 125);
+      ctx.bezierCurveTo(cx - 165, cy + 10, cx + 140, cy - 10, cx + 70, cy - 108);
+      ctx.stroke();
+      ctx.strokeStyle = secondary;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 110, cy + 125);
+      ctx.bezierCurveTo(cx - 140, cy + 30, cx + 120, cy + 10, cx + 66, cy - 90);
+      ctx.stroke();
+      drawKoru(ctx, cx + 65, cy - 108, 42, '#86efac', 7, 1);
+      drawWaveMotif(ctx, cx, cy + 110, 270, '#38bdf8', '#22d3ee');
+      break;
+    case 'tangaroa_taniwha_moana':
+      // Deep-sea harbour leviathan jaw & curling abyssal swell
+      drawWaveMotif(ctx, cx, cy + 95, 300, '#22d3ee', '#67e8f9');
+      ctx.beginPath();
+      ctx.arc(cx, cy - 15, 112, Math.PI * 0.18, Math.PI * 1.52);
+      ctx.lineTo(cx + 35, cy - 42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#67e8f9';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      drawKoru(ctx, cx - 16, cy - 18, 46, '#0891b2', 7, -1);
+      break;
+    case 'tangaroa_kaikaiawaro':
+      // Graceful leaping dolphin / ocean guide arc over tide ripples
+      ctx.fillStyle = '#0e7490';
+      ctx.beginPath();
+      ctx.moveTo(cx - 135, cy + 48);
+      ctx.quadraticCurveTo(cx - 30, cy - 160, cx + 128, cy - 28);
+      ctx.quadraticCurveTo(cx + 15, cy - 55, cx - 135, cy + 48);
+      ctx.fill();
+      ctx.strokeStyle = '#67e8f9';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      drawWaveMotif(ctx, cx, cy + 88, 280, '#22d3ee', '#67e8f9');
+      break;
+    case 'tu_horomatangi':
+      // Geothermal Taupō lake dragon rising from boiling steam geysers
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 10;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cx + i * 36, cy + 145);
+        ctx.quadraticCurveTo(cx + i * 24, cy + 30, cx + i * 52, cy - 115);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.arc(cx, cy + 12, 86, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      drawKoru(ctx, cx, cy + 12, 42, '#fde047', 6, 1);
+      break;
+    case 'tawhiri_ngake_whataitai':
+      // Twin harbour-carving dragon loops + storm bolts
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.arc(cx - 46, cy - 12, 68, Math.PI * 0.25, Math.PI * 1.9);
+      ctx.stroke();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(cx + 46, cy + 18, 68, Math.PI * 1.25, Math.PI * 2.9);
+      ctx.stroke();
+      drawLightningBolt(ctx, cx, cy - 130, 120, '#bae6fd');
+      break;
+    case 'whiro_pekehaua':
+      // Subterranean cave spring maw & hex snare rings
+      ctx.fillStyle = '#1e1033';
+      ctx.beginPath();
+      ctx.arc(cx, cy + 8, 118, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      ctx.strokeStyle = '#e879f9';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 8, 68, 0, Math.PI * 2);
+      ctx.stroke();
+      drawKoru(ctx, cx, cy + 8, 44, '#c084fc', 7, -1);
+      break;
+    /* === Celestial / Solar / Lunar / Primordial Legends === */
+    case 'tawhiri_tamanuitera':
+      // Blazing Tamanuiterā solar disc with 12 radiating kōwhai rays
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 8, 82, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 8;
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI * 2) / 12;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * 94, cy - 8 + Math.sin(a) * 94);
+        ctx.lineTo(cx + Math.cos(a) * 158, cy - 8 + Math.sin(a) * 158);
+        ctx.stroke();
+      }
+      break;
+    case 'tawhiri_rona_marama':
+      // Crescent moon cradling the ngaio tree silhouette
+      ctx.fillStyle = '#dbeafe';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 10, 118, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(cx + 46, cy - 34, 96, 0, Math.PI * 2);
+      ctx.fill();
+      drawKoru(ctx, cx - 42, cy + 28, 46, '#60a5fa', 6, 1);
+      break;
+    case 'tawhiri_uenuku': {
+      // Prismatic arching rainbow bands
+      const rb = ['#f87171', '#fb923c', '#facc15', '#34d399', '#38bdf8', '#a855f7'];
+      rb.forEach((col, i) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(cx, cy + 88, 152 - i * 16, Math.PI, Math.PI * 2);
+        ctx.stroke();
+      });
+      break;
+    }
+    case 'multi_nga_matariki': {
+      // Nine-star Matariki celestial cluster
+      const stars: Array<[number, number, number]> = [
+        [0, 0, 26], [-82, -48, 16], [84, -36, 18], [-110, 42, 14], [108, 48, 15],
+        [-36, -98, 15], [44, -92, 14], [-34, 92, 15], [48, 86, 13],
+      ];
+      stars.forEach(([ox, oy, r]) => {
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(cx + ox, cy + oy - 8, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      });
+      break;
+    }
+    case 'multi_ranginui':
+      // Primal Sky Father arching firmament dome & golden star rays
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 70, 158, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.stroke();
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 5;
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cx + i * 38, cy - 95);
+        ctx.lineTo(cx + i * 18, cy + 125);
+        ctx.stroke();
+      }
+      drawKoru(ctx, cx, cy + 10, 56, '#60a5fa', 7, 1);
+      break;
+    case 'multi_papatuanuku':
+      // Primal Earth Mother layered green-earth cradle & intertwined koru roots
+      ctx.fillStyle = '#14532d';
+      ctx.beginPath();
+      ctx.arc(cx, cy + 28, 132, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 9;
+      ctx.stroke();
+      drawKoru(ctx, cx - 54, cy + 24, 52, '#bbf7d0', 7, 1);
+      drawKoru(ctx, cx + 54, cy + 24, 52, '#fde047', 7, -1);
+      drawWaveMotif(ctx, cx, cy + 110, 270, '#86efac', '#4ade80');
+      break;
+    case 'multi_kupe':
+    case 'multi_rata':
+      // Voyaging waka hull & carved tauihu prow + sail
+      ctx.strokeStyle = '#f8df8c';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(cx - 140, cy + 44);
+      ctx.quadraticCurveTo(cx, cy + 118, cx + 148, cy + 24);
+      ctx.stroke();
+      ctx.fillStyle = primary;
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, cy + 56);
+      ctx.lineTo(cx - 10, cy - 122);
+      ctx.lineTo(cx + 96, cy + 4);
+      ctx.closePath();
+      ctx.fill();
+      drawWaveMotif(ctx, cx, cy + 112, 290, '#22d3ee', '#67e8f9');
+      break;
+    case 'multi_hinenuitepo':
+    case 'whiro_kaitiaki_te_po':
+      // Gateway of Te Pō arch + serene spirit orb
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 10, 118, Math.PI, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 6, 36, 0, Math.PI * 2);
+      ctx.fill();
+      drawKoru(ctx, cx, cy - 6, 26, '#e9d5ff', 5, 1);
+      break;
+    case 'multi_mataora':
+      // Sacred Tā Moko spiral mask emblem
+      drawKoru(ctx, cx - 54, cy - 38, 56, '#4ade80', 8, 1);
+      drawKoru(ctx, cx + 54, cy - 38, 56, '#f87171', 8, -1);
+      drawKoru(ctx, cx - 44, cy + 58, 48, '#c084fc', 7, -1);
+      drawKoru(ctx, cx + 44, cy + 58, 48, '#fbbf24', 7, 1);
+      break;
+    case 'tangaroa_wheke_muturangi':
+      // Colossal octopus dome & sweeping tentacles
+      ctx.fillStyle = '#0f766e';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 48, 72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#5eead4';
+      ctx.lineWidth = 8;
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cx + i * 18, cy + 10);
+        ctx.quadraticCurveTo(cx + i * 48, cy + 85, cx + i * 32, cy + 148);
+        ctx.stroke();
+      }
+      break;
+    case 'tangaroa_paikea':
+      // Great Tohorā whale fluke silhouette over ocean horizon
+      ctx.fillStyle = '#0369a1';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + 85);
+      ctx.quadraticCurveTo(cx - 125, cy - 12, cx - 138, cy - 92);
+      ctx.quadraticCurveTo(cx - 32, cy - 38, cx, cy - 22);
+      ctx.quadraticCurveTo(cx + 32, cy - 38, cx + 138, cy - 92);
+      ctx.quadraticCurveTo(cx + 125, cy - 12, cx, cy + 85);
+      ctx.fill();
+      drawWaveMotif(ctx, cx, cy + 105, 280, '#67e8f9', '#22d3ee');
+      break;
+    case 'tu_ruaumoko':
+    case 'multi_te_hoata':
+    case 'tu_mahuika':
+      // Fracturing volcanic earth chevron & radiant kōkōwai flame crown
+      ctx.fillStyle = '#991b1b';
+      ctx.beginPath();
+      ctx.moveTo(cx - 132, cy + 115);
+      ctx.lineTo(cx - 48, cy - 68);
+      ctx.lineTo(cx, cy - 148);
+      ctx.lineTo(cx + 52, cy - 62);
+      ctx.lineTo(cx + 132, cy + 115);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      drawLightningBolt(ctx, cx, cy - 108, 165, '#fde047');
+      break;
+    case 'tane_moa_nui':
+    case 'tane_kiwi_po':
+    case 'tane_kakapo':
+    case 'tane_piwakawaka':
+    case 'tane_tui':
+      // Taonga native bird crest with fanned tail & forest koru
+      ctx.fillStyle = primary;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 10, 74, 112, 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = secondary;
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      drawKoru(ctx, cx - 22, cy - 42, 38, '#fef08a', 6, 1);
+      break;
     case 'tu_rangatira_ariki':
     default:
       // Supreme Rangatira war-crest (gold & crimson crown + taiaha rays)
@@ -831,22 +1111,25 @@ function buildProceduralMokoMaskTexture(card: CardDefinition): THREE.CanvasTextu
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-  if (card.traits.length >= 5) {
-    // 5-Trait Split Tā Moko Mask (tipua_maui): R = 255 mask line opacity, G = sector index 0..4
+  if (card.traits.length >= 3) {
+    // Generalized 3/4/5-Trait Split Tā Moko Mask: R = 255 line opacity, G = Atua sector index 0..4
     // Order matches TANE_MAHUTA=0, TANGAROA=1, TAWHIRIMATEA=2, TUMATAUENGA=3, WHIRO=4
+    const sectorOrder = ['TANE_MAHUTA', 'TANGAROA', 'TAWHIRIMATEA', 'TUMATAUENGA', 'WHIRO'];
     const cx = CARD_W * 0.5;
     const cy = CARD_H * 0.41;
+    const n = card.traits.length;
     ctx.lineWidth = 10;
-    for (let i = 0; i < 5; i++) {
-      const gVal = Math.round(((i + 0.5) / 5) * 255);
+    for (let k = 0; k < n; k++) {
+      const sectorIdx = Math.max(0, sectorOrder.indexOf(card.traits[k]));
+      const gVal = Math.round(((sectorIdx + 0.5) / 5) * 255);
       const col = `rgb(255, ${gVal}, 0)`;
-      const ang = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+      const ang = -Math.PI / 2 + (k * Math.PI * 2) / n;
       const px = cx + Math.cos(ang) * 148;
       const py = cy + Math.sin(ang) * 148;
-      drawKoru(ctx, px, py, 56, col, 9, i % 2 === 0 ? 1 : -1);
+      drawKoru(ctx, px, py, 54, col, 9, k % 2 === 0 ? 1 : -1);
       ctx.strokeStyle = col;
       ctx.beginPath();
-      ctx.arc(cx, cy, 118, ang - 0.5, ang + 0.5);
+      ctx.arc(cx, cy, 118, ang - (Math.PI / n) * 0.72, ang + (Math.PI / n) * 0.72);
       ctx.stroke();
     }
   } else if (card.traits.length > 1) {
@@ -1471,26 +1754,38 @@ export function getDeployDropZoneTexture(): THREE.Texture {
 
 /**
  * Resolves a Hero portrait from public/assets/cards/{hero.assetIds.portrait}, falling back
- * to a cached faction-themed procedural canvas portrait for all 6 Stage 2 Heroes (zero 404s).
+ * to a cached faction-themed procedural canvas portrait for all 25 Heroes (zero 404s).
+ * Set `includeCaption: false` to omit baked-in bottom Name/Reo text when displayed inside
+ * UI cards that render their own crisp text block below the artwork.
  */
-export function getHeroPortraitDataUrl(hero: HeroDefinition): string {
+export function getHeroPortraitDataUrl(
+  hero: HeroDefinition,
+  options?: { includeCaption?: boolean }
+): string {
   const filename = hero.assetIds?.portrait;
   if (filename && AVAILABLE_ASSETS.cards.includes(filename)) {
     return `./assets/cards/${filename}`;
   }
-  const cached = heroPortraitDataUrlCache.get(hero.id);
+  const includeCaption = options?.includeCaption ?? true;
+  const cacheKey = includeCaption ? hero.id : `${hero.id}::art`;
+  const cached = heroPortraitDataUrlCache.get(cacheKey);
   if (cached) return cached;
 
   const pal = FACTION_PALETTE[hero.faction];
   const gold = '#f1c96b';
   const [canvas, ctx] = createCanvas(320, 400);
 
-  const bg = ctx.createRadialGradient(160, 170, 24, 160, 200, 260);
+  const bg = ctx.createRadialGradient(160, includeCaption ? 170 : 200, 24, 160, 200, 260);
   bg.addColorStop(0, pal.bgMid);
   bg.addColorStop(0.55, pal.bgTop);
   bg.addColorStop(1, pal.bgBot);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 320, 400);
+
+  if (!includeCaption) {
+    ctx.save();
+    ctx.translate(0, 20);
+  }
 
   ctx.save();
   ctx.globalAlpha = 0.22;
@@ -1622,25 +1917,35 @@ export function getHeroPortraitDataUrl(hero: HeroDefinition): string {
     ctx.stroke();
   }
 
-  ctx.strokeStyle = gold;
-  ctx.lineWidth = hero.starLevel === 5 ? 8 : 6;
-  ctx.strokeRect(10, 10, 300, 380);
-  ctx.strokeStyle = hero.starLevel === 5 ? '#fff1b5' : pal.primary;
-  ctx.lineWidth = hero.starLevel === 5 ? 3 : 2;
-  ctx.strokeRect(18, 18, 284, 364);
+  if (!includeCaption) {
+    ctx.restore();
+  }
 
-  ctx.fillStyle = 'rgba(8, 10, 16, 0.84)';
-  ctx.fillRect(18, 306, 284, 76);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#fff6dc';
-  ctx.font = 'bold 24px Georgia, serif';
-  ctx.fillText(hero.name, 160, 340);
-  ctx.fillStyle = pal.primary;
-  ctx.font = 'italic 15px Georgia, serif';
-  ctx.fillText(hero.reoTitle, 160, 366);
+  const outerBorder =
+    hero.starLevel >= 4 ? gold : hero.starLevel === 3 ? pal.secondary : hero.starLevel === 2 ? '#cbd5e1' : '#8b7e6b';
+  ctx.strokeStyle = outerBorder;
+  ctx.lineWidth = hero.starLevel === 5 ? 9 : hero.starLevel >= 3 ? 6 : 4;
+  ctx.strokeRect(10, 10, 300, 380);
+  if (hero.starLevel >= 3) {
+    ctx.strokeStyle = hero.starLevel === 5 ? '#fff1b5' : pal.primary;
+    ctx.lineWidth = hero.starLevel === 5 ? 3 : 2;
+    ctx.strokeRect(18, 18, 284, 364);
+  }
+
+  if (includeCaption) {
+    ctx.fillStyle = 'rgba(8, 10, 16, 0.84)';
+    ctx.fillRect(18, 306, 284, 76);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff6dc';
+    ctx.font = 'bold 24px Georgia, serif';
+    ctx.fillText(hero.name, 160, 340);
+    ctx.fillStyle = pal.primary;
+    ctx.font = 'italic 15px Georgia, serif';
+    ctx.fillText(hero.reoTitle, 160, 366);
+  }
 
   const dataUrl = canvas.toDataURL('image/png');
-  heroPortraitDataUrlCache.set(hero.id, dataUrl);
+  heroPortraitDataUrlCache.set(cacheKey, dataUrl);
   return dataUrl;
 }
 
@@ -2146,4 +2451,49 @@ export function getHeroDomainBorderTexture(
   tex.needsUpdate = true;
   textureCache.set(key, tex);
   return tex;
+}
+
+export type HeroBackdropAsset =
+  | { kind: 'video'; url: string }
+  | { kind: 'image'; url: string }
+  | { kind: 'procedural' };
+
+/**
+ * Zero-404 drop-in resolver for full-screen Deck Builder Hero backgrounds.
+ * Checks AVAILABLE_ASSETS.arenas before emitting any URL.
+ */
+export function resolveHeroBackdropAsset(heroId: string, isFiveStar: boolean): HeroBackdropAsset {
+  const arenas = AVAILABLE_ASSETS.arenas;
+  if (isFiveStar) {
+    const webm = `hero_backdrop_${heroId}.webm`;
+    if (arenas.includes(webm)) {
+      return { kind: 'video', url: `./assets/arenas/${webm}` };
+    }
+    const mov = `hero_backdrop_${heroId}.mov`;
+    if (arenas.includes(mov)) {
+      return { kind: 'video', url: `./assets/arenas/${mov}` };
+    }
+  }
+  const webp = `hero_backdrop_${heroId}.webp`;
+  if (arenas.includes(webp)) {
+    return { kind: 'image', url: `./assets/arenas/${webp}` };
+  }
+  return { kind: 'procedural' };
+}
+
+/**
+ * Zero-404 drop-in resolver for looping 5★ Mythic animated creature cards.
+ * Checks AVAILABLE_ASSETS.cards before emitting any URL.
+ */
+export function resolveAnimatedCardAsset(cardId: string): string | null {
+  const cards = AVAILABLE_ASSETS.cards;
+  const webm = `${cardId}_animated.webm`;
+  if (cards.includes(webm)) {
+    return `./assets/cards/${webm}`;
+  }
+  const mov = `${cardId}_animated.mov`;
+  if (cards.includes(mov)) {
+    return `./assets/cards/${mov}`;
+  }
+  return null;
 }

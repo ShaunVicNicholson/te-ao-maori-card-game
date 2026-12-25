@@ -80,12 +80,11 @@ describe('Sprint 2C — Preset Decks, Custom Deck Store & Maramataka Wheel State
 
     const dupMythic = [...validHybrid];
     dupMythic[1] = 'tawhiri_te_pouakai';
-    const badDup = validateDeck('hero_tane_01', dupMythic, {
+    const dupOk = validateDeck('hero_tane_01', dupMythic, {
       maxDeckCost: 120,
       catalog: DEFAULT_CATALOG,
     });
-    expect(badDup.isValid).toBe(false);
-    expect(badDup.errors.length).toBeGreaterThanOrEqual(1);
+    expect(dupOk.isValid, dupOk.errors.join('; ')).toBe(true);
   });
 
   it('serializes, deserializes, upserts, caps at 5 slots, and deletes custom deck slots safely', () => {
@@ -223,5 +222,14 @@ describe('Sprint 2C — Preset Decks, Custom Deck Store & Maramataka Wheel State
     expect(state.roundNumber).toBeGreaterThanOrEqual(3);
     expect(sawShift).toBe(true);
     expect(state.maramatakaState?.currentPhase).toBe('TANGAROA_A_MUA');
+  });
+
+  it('preserves cleared heroId: null drafts through serializeDeckTabs / deserializeDeckTabs', () => {
+    const tabs = createDefaultDeckTabs();
+    tabs[0] = { ...tabs[0], heroId: null, cards: [] };
+    const raw = serializeDeckTabs(tabs);
+    const restored = deserializeDeckTabs(raw);
+    expect(restored[0].heroId).toBeNull();
+    expect(restored[0].cards).toEqual([]);
   });
 });

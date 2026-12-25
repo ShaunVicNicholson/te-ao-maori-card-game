@@ -8,6 +8,7 @@ import {
   type CardDefinition,
   type DeckCardEntry,
   type DeckValidationResult,
+  type HeroDefinition,
   type OwnedCardInstance,
   type PlayerAccountProgression,
 } from './types';
@@ -110,15 +111,25 @@ function isOwnedCardInstance(
 }
 
 /**
- * Pure, deterministic Section 6 Deck Validator:
+ * Trims and caps custom deck names to 24 characters (full Unicode / Te Reo Māori macrons allowed).
+ */
+export function sanitizeDeckName(rawName: string, tabIndex: number): string {
+  const cleaned = rawName.trim().slice(0, 24);
+  return cleaned.length > 0 ? cleaned : `Deck ${tabIndex + 1}`;
+}
+
+/**
+ * Pure, deterministic Section 6 Space-Limit-Only Deck Validator:
  * - Allows 0 cards while drafting/editing (`isValid: true`, `isBattleReady: false`).
- * - Enforces `1 <= cardCount <= unlockedCardSlots` to mark `isBattleReady: true`.
- * - Enforces dynamic `totalDeckCost <= maxDeckCost` using `getEffectiveCardCost()`.
- * - Enforces max 2 Mythic (5-Star), max 3 Epic (4-Star), max 1 Multi-Trait,
- *   max 2 copies of 1–4★, and max 1 copy of 5★ / Named Legends.
+ * - Strictly enforces ONLY:
+ *   1. Valid Hero & Card IDs
+ *   2. `cardCount <= unlockedCardSlots` (`Math.min(10, accountLevel)`)
+ *   3. `totalDeckCost <= maxDeckCost` using dynamic `getEffectiveCardCost()`
+ * - Players may freely slot any number of Multi-Trait, 5-Star, 4-Star, mixed-faction,
+ *   or duplicate cards as long as they fit within Deck Space and Unlocked Slots.
  */
 export function validateDeck(
-  heroId: string,
+  heroInput: string | HeroDefinition | null,
   cards: readonly (string | OwnedCardInstance | DeckCardEntry)[],
   options: ValidateDeckOptions = {}
 ): DeckValidationResult {
@@ -134,20 +145,27 @@ export function validateDeck(
 
   const errors: string[] = [];
   let totalDeckCost = 0;
-  let mythicCount = 0;
-  let epicCount = 0;
-  let multiTraitCount = 0;
-  const copyCounts: Record<string, number> = {};
   const waitCurve = { wait2: 0, wait4: 0, wait6: 0 };
   const factionBreakdown: Partial<Record<AtuaFaction, number>> = {};
   const perCardEffectiveCosts: number[] = [];
 
-  let heroExists = true;
-  try {
-    getHeroDefinition(heroId, catalog);
-  } catch {
-    heroExists = false;
-    errors.push(`Unknown hero id: "${heroId}".`);
+  const resolvedHeroId =
+    typeof heroInput === 'string'
+      ? heroInput.trim() || null
+      : heroInput
+      ? heroInput.id
+      : null;
+
+  let hasHero = false;
+  if (resolvedHeroId === null) {
+    errors.push('Slot 1 Hero + at least 1 card to battle.');
+  } else {
+    try {
+      getHeroDefinition(resolvedHeroId, catalog);
+      hasHero = true;
+    } catch {
+      errors.push(`Unknown hero id: "${resolvedHeroId}".`);
+    }
   }
 
   if (cards.length > unlockedCardSlots) {
@@ -214,8 +232,6 @@ export function validateDeck(
       }
     }
 
-    copyCounts[cardId] = (copyCounts[cardId] ?? 0) + 1;
-
     if (def.waitTime === 2) waitCurve.wait2 += 1;
     else if (def.waitTime === 4) waitCurve.wait4 += 1;
     else if (def.waitTime === 6) waitCurve.wait6 += 1;
@@ -223,62 +239,36 @@ export function validateDeck(
     for (const trait of def.traits) {
       factionBreakdown[trait] = (factionBreakdown[trait] ?? 0) + 1;
     }
-
-    if (def.rarity === 5) {
-      mythicCount += 1;
-      if (copyCounts[cardId] > 1) {
-        errors.push(`Mythic (5-Star) card "${def.name}" exceeds max 1 copy limit.`);
-      }
-    } else if (copyCounts[cardId] > 2) {
-      errors.push(`Card "${def.name}" exceeds max 2 copy limit.`);
-    }
-
-    if (def.rarity === 4) {
-      epicCount += 1;
-    }
-
-    if (def.traits.length > 1) {
-      multiTraitCount += 1;
-    }
   }
 
-  if (mythicCount > 2) {
-    errors.push(`Deck contains ${mythicCount} Mythic (5-Star) cards (max 2).`);
-  }
-  if (epicCount > 3) {
-    errors.push(`Deck contains ${epicCount} Epic (4-Star) cards (max 3).`);
-  }
-  if (multiTraitCount > 1) {
-    errors.push(`Deck contains ${multiTraitCount} Multi-Trait cards (max 1).`);
-  }
   if (totalDeckCost > maxDeckCost) {
     errors.push(`Deck cost ${totalDeckCost} exceeds limit of ${maxDeckCost}.`);
   }
 
-  const mauriPowerRating = heroExists
-    ? calculateActiveDeckMauriPower(
-        {
-          heroId,
-          heroLevel: options.heroLevel,
-          heroStarLevel: options.heroStarLevel,
-          heroGearPower: options.heroGearPower,
-          defaultCardLevel: options.defaultCardLevel ?? 10,
-          ...(hasAnyObjectEntries
-            ? { cardInstances: syntheticInstances }
-            : { cardIds: validCardIds }),
-        },
-        catalog
-      )
-    : 0;
+  // Always compute card power cleanly (HeroPower = 0 when Hero Slot is empty)
+  const mauriPowerRating = calculateActiveDeckMauriPower(
+    {
+      heroId: hasHero ? resolvedHeroId : null,
+      heroLevel: options.heroLevel,
+      heroStarLevel: options.heroStarLevel,
+      heroGearPower: options.heroGearPower,
+      defaultCardLevel: options.defaultCardLevel ?? 10,
+      ...(hasAnyObjectEntries
+        ? { cardInstances: syntheticInstances }
+        : { cardIds: validCardIds }),
+    },
+    catalog
+  );
 
   const isValid = errors.length === 0;
   const cardCount = cards.length;
-  const isBattleReady = isValid && cardCount >= 1 && validCardIds.length === cardCount;
+  const isBattleReady = isValid && hasHero && cardCount >= 1 && validCardIds.length === cardCount;
 
   return {
     isValid,
     valid: isValid,
     isBattleReady,
+    hasHero,
     cardCount,
     unlockedCardSlots,
     errors,

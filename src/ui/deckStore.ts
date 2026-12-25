@@ -203,7 +203,7 @@ export function serializeDeckTabs(tabs: readonly CustomDeckTab[]): string {
       tabIndex: idx,
       unlockLevel,
       name: src.name.trim().slice(0, 28) || `Deck ${idx + 1}`,
-      heroId: resolveValidHeroId(src.heroId),
+      heroId: src.heroId ? resolveValidHeroId(src.heroId) : null,
       heroLevel: clampHeroLevel(src.heroLevel),
       cards: src.cards.slice(0, 10).map((c) => ({
         cardId: c.cardId,
@@ -230,7 +230,9 @@ export function deserializeDeckTabs(raw: string | null | undefined): CustomDeckT
       ) as Record<string, unknown> | undefined;
       if (!candidate) return defaults[idx];
       const heroId =
-        typeof candidate.heroId === 'string' && candidate.heroId.trim().length > 0
+        candidate.heroId === null
+          ? null
+          : typeof candidate.heroId === 'string' && candidate.heroId.trim().length > 0
           ? resolveValidHeroId(candidate.heroId.trim())
           : defaults[idx].heroId;
       const cards = Array.isArray(candidate.cards)
@@ -279,15 +281,15 @@ export function saveDeckTabs(tabs: readonly CustomDeckTab[]): void {
 }
 
 export function loadDeckLayoutMode(): DeckBuilderLayoutMode {
-  if (typeof window === 'undefined' || !window.localStorage) return 'HORIZONTAL_STACK';
+  if (typeof window === 'undefined' || !window.localStorage) return 'VISUAL_SLOTS';
   try {
     const raw = window.localStorage.getItem(DECK_LAYOUT_STORAGE_KEY);
     if (raw === 'HORIZONTAL_STACK' || raw === 'CLASSIC_LIST' || raw === 'VISUAL_SLOTS') {
       return raw;
     }
-    return 'HORIZONTAL_STACK';
+    return 'VISUAL_SLOTS';
   } catch {
-    return 'HORIZONTAL_STACK';
+    return 'VISUAL_SLOTS';
   }
 }
 

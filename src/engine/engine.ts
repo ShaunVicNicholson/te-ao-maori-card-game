@@ -12,6 +12,7 @@ import {
   findLowestHpEnemy,
   findLowestHpRatioAlly,
   getActiveSkills,
+  getAtuaBaneBonusMultiplier,
   getBattleRushBonus,
   getBloodlustBonus,
   getCleaveRank,
@@ -31,8 +32,10 @@ import {
   getShatterBarrierRank,
   getStatus,
   getStoneskinValue,
+  getSweepRatio,
   getUnitActiveTraits,
   getUnitDodgeChance,
+  hasEternalAnchor,
   hasStatus,
   isCounterFaction,
   isWhiroTerrainThreat,
@@ -48,6 +51,7 @@ import {
   unitHasEyeOfTheStorm,
   unitHasRangatiraCommand,
   unitHasSoulReaper,
+  unitHasSpellImmunity,
   unitHasTidalCycle,
   unitHasUnyielding,
 } from './combatMath';
@@ -60,6 +64,7 @@ import {
   getMaramatakaTuAtkMultiplier,
   getMaramatakaTuHeroStrikeManaBonus,
   getMaramatakaWhiroPotencyMultiplier,
+  shiftMaramatakaPhase,
 } from './maramataka';
 import {
   getHeroStrikeDamage,
@@ -269,6 +274,11 @@ function applyLaneTerrainWithOverride(
   const oppUnitFaction = oppUnit ? getCardDefinition(oppUnit.cardId, catalog).traits[0] : null;
   const countersTerrain = oppTerrain !== 'NEUTRAL' && isCounterFaction(faction, oppTerrain);
   const countersUnit = oppUnitFaction !== null && isCounterFaction(faction, oppUnitFaction);
+
+  // PapatÅ«Änuku's Eternal Anchor permanently guards all friendly lane terrains against enemy overrides
+  if ((countersTerrain || countersUnit) && hasEternalAnchor(state, oppSide, catalog)) {
+    return;
+  }
 
   if (countersTerrain) {
     setLaneTerrain(state, oppSide, laneIndex, faction);
@@ -605,7 +615,7 @@ function handleUnitDeath(
     return;
   }
 
-  // Grant +12 Hero Mana to Tūmatauenga killer hero on unit kill
+  // Grant +12 Hero Mana to TÅ«matauenga killer hero on unit kill
   if (resolvedKiller?.entityType === 'CARD' && killerUnit) {
     const oppHero = getHeroState(state, getOppositeSide(side));
     if (getHeroDefinition(oppHero.definitionId, catalog).faction === 'TUMATAUENGA') {
@@ -1045,7 +1055,7 @@ function dragEnemyUnitToFrontLane(
 }
 
 /**
- * Aligns a 5-Trait Tipua unit (Māui) to the player's highest active Atua Whakapapa,
+ * Aligns a 5-Trait Tipua unit (MÄui) to the player's highest active Atua Whakapapa,
  * locks its elemental form & lane terrain, and executes that form's entry/reshift effect.
  */
 function alignTipuaForm(
@@ -1066,7 +1076,7 @@ function alignTipuaForm(
   const targetIds: string[] = [unit.instanceId];
 
   if (dominant === 'TANE_MAHUTA') {
-    // Kererū guise: Whakanoa cleanse on self & adjacent allies + 350 Root Barrier on self
+    // KererÅ« guise: Whakanoa cleanse on self & adjacent allies + 350 Root Barrier on self
     for (const idx of [laneIndex - 1, laneIndex, laneIndex + 1]) {
       if (idx < 0 || idx >= state.lanes.length) continue;
       const ally = getLaneUnit(state, side, idx);
@@ -1093,7 +1103,7 @@ function alignTipuaForm(
       );
     }
   } else if (dominant === 'TANGAROA') {
-    // Te Matau-a-Māui: Hook-Drag strongest enemy to Lane 0 + Undertow Delay
+    // Te Matau-a-MÄui: Hook-Drag strongest enemy to Lane 0 + Undertow Delay
     const strongest = findStrongestEnemyLane(state, oppSide);
     if (strongest) {
       dragEnemyUnitToFrontLane(state, oppSide, strongest.laneIndex, catalog, onEvent);
@@ -1101,7 +1111,7 @@ function alignTipuaForm(
     }
     applyUndertowDelay(state, oppSide, 1, catalog);
   } else if (dominant === 'TAWHIRIMATEA') {
-    // Kāhu flight: 220 aerial lightning AoE + Paralyze strongest non-Unyielding enemy
+    // KÄhu flight: 220 aerial lightning AoE + Paralyze strongest non-Unyielding enemy
     const mult = getMaramatakaTawhiriSkillMultiplier(state, 'TAWHIRIMATEA');
     const dmg = Math.round(220 * mult);
     for (let li = 0; li < state.lanes.length; li++) {
@@ -1149,7 +1159,7 @@ function alignTipuaForm(
       );
     }
   } else if (dominant === 'WHIRO') {
-    // Shadow of Rarohenga: Backlash 260 on opposing/strongest enemy + Drain 240 HP to Māui
+    // Shadow of Rarohenga: Backlash 260 on opposing/strongest enemy + Drain 240 HP to MÄui
     const oppUnit = getLaneUnit(state, oppSide, laneIndex) ?? findStrongestEnemyLane(state, oppSide)?.unit ?? null;
     if (oppUnit && oppUnit.currentHp > 0) {
       const mult = getMaramatakaWhiroPotencyMultiplier(state, 'WHIRO');
@@ -1560,7 +1570,7 @@ export function applyWeroChoice(
 }
 
 /**
- * Step 1 — Active Player Restack Left.
+ * Step 1 â€” Active Player Restack Left.
  * ONLY activeSide's surviving units slide left; Defender stays completely untouched.
  */
 export function stepRestackLeft(
@@ -1606,7 +1616,7 @@ export function stepRestackLeft(
 }
 
 /**
- * Step 2 — Active Player Draw & Tick Timers.
+ * Step 2 â€” Active Player Draw & Tick Timers.
  * ONLY activeSide draws 1 card (if Hand < 5) and decrements Wait Timers in Hand.
  */
 export function stepDrawAndTick(
@@ -1715,7 +1725,7 @@ function resolveDeployForSide(
       auraHpBonus: 0,
     };
 
-    // Check Mākutu: Locked Lane penalty on target lane half
+    // Check MÄkutu: Locked Lane penalty on target lane half
     const laneStatuses = getLaneStatuses(state, side, vacantLane);
     if (laneStatuses.length > 0) {
       unit.currentHp = Math.max(1, Math.round(unit.maxHp * 0.8));
@@ -1756,7 +1766,7 @@ function resolveDeployForSide(
     );
 
     // Dynamic Lane Terrain & Instant Lane Terrain Override across all 5 Atua matchups.
-    // 5-Trait Tipua cards (Māui) defer terrain assignment to `tipua_alignment` so they lock
+    // 5-Trait Tipua cards (MÄui) defer terrain assignment to `tipua_alignment` so they lock
     // directly into the player's dominant Whakapapa terrain.
     const unitFaction = cardDef.traits[0];
     if (cardDef.traits.length < 5) {
@@ -1827,53 +1837,269 @@ function resolveDeployForSide(
           onEvent
         );
       } else if (skill.effectType === 'HASTEN') {
-        const waitingSameFaction: number[] = [];
-        const waitingAny: number[] = [];
-        for (let hi = 0; hi < hand.length; hi++) {
-          if (removedHandIndices.has(hi)) continue;
-          const hCard = hand[hi];
-          if (hCard.currentWait > 0) {
-            waitingAny.push(hi);
-            const hDef = getCardDefinition(hCard.cardId, catalog);
-            if (hDef.traits.includes('TANE_MAHUTA')) {
-              waitingSameFaction.push(hi);
+        if (skill.target === 'ALL_ALLIES') {
+          const hastenedIds: string[] = [];
+          for (let hi = 0; hi < hand.length; hi++) {
+            if (removedHandIndices.has(hi)) continue;
+            const hCard = hand[hi];
+            if (hCard.currentWait > 0) {
+              hCard.currentWait = Math.max(0, hCard.currentWait - skill.value);
+              hastenedIds.push(hCard.cardId);
+            }
+          }
+          if (hastenedIds.length > 0) {
+            emit(
+              state,
+              {
+                type: 'SKILL_TRIGGERED',
+                payload: {
+                  sourceInstanceId: unit.instanceId,
+                  skillId: skill.id,
+                  effectType: 'HASTEN',
+                  targetInstanceIds: hastenedIds,
+                },
+              },
+              onEvent
+            );
+          }
+        } else {
+          const waitingSameFaction: number[] = [];
+          const waitingAny: number[] = [];
+          for (let hi = 0; hi < hand.length; hi++) {
+            if (removedHandIndices.has(hi)) continue;
+            const hCard = hand[hi];
+            if (hCard.currentWait > 0) {
+              waitingAny.push(hi);
+              const hDef = getCardDefinition(hCard.cardId, catalog);
+              if (hDef.traits.includes('TANE_MAHUTA')) {
+                waitingSameFaction.push(hi);
+              }
+            }
+          }
+          const pool = waitingSameFaction.length > 0 ? waitingSameFaction : waitingAny;
+          if (pool.length > 0) {
+            const roll = nextInt(state.rngSeed, state.rngCursor ?? 0, pool.length);
+            state.rngCursor = roll.nextCursor;
+            const chosenHandIdx = pool[roll.value];
+            hand[chosenHandIdx].currentWait = Math.max(
+              0,
+              hand[chosenHandIdx].currentWait - skill.value
+            );
+            emit(
+              state,
+              {
+                type: 'SKILL_TRIGGERED',
+                payload: {
+                  sourceInstanceId: unit.instanceId,
+                  skillId: skill.id,
+                  effectType: 'HASTEN',
+                  targetInstanceIds: [hand[chosenHandIdx].cardId],
+                },
+              },
+              onEvent
+            );
+          }
+        }
+      } else if (skill.id === 'maramataka_shift') {
+        if (!state.maramatakaState) {
+          state.maramatakaState = getMaramatakaStateForRound(state.roundNumber, state.maramatakaPhaseShift ?? 0);
+        }
+        shiftMaramatakaPhase(state, skill.value || 1, (ev) => emit(state, ev, onEvent));
+        emit(
+          state,
+          {
+            type: 'SKILL_TRIGGERED',
+            payload: {
+              sourceInstanceId: unit.instanceId,
+              skillId: 'maramataka_shift',
+              effectType: 'BUFF',
+              targetInstanceIds: [unit.instanceId],
+            },
+          },
+          onEvent
+        );
+      } else if (skill.id === 'solar_flare') {
+        const hitIds: string[] = [];
+        const solarDmg = Math.round(
+          (skill.value || 360) * getMaramatakaTawhiriSkillMultiplier(state, 'TAWHIRIMATEA')
+        );
+        for (let li = 0; li < state.lanes.length; li++) {
+          const enemy = getLaneUnit(state, oppSide, li);
+          if (enemy && enemy.currentHp > 0 && !unitHasSpellImmunity(enemy, catalog)) {
+            const res = applyDamageToUnit(enemy, solarDmg, {
+              isPhysical: false,
+              bypassBarrier: false,
+              stoneskinValue: 0,
+            });
+            recordDamageDelta(state, unit.cardId, res.totalEffectiveDamage);
+            hitIds.push(enemy.instanceId);
+            if (enemy.currentHp <= 0) {
+              handleUnitDeath(
+                state,
+                oppSide,
+                li,
+                catalog,
+                onEvent,
+                unit,
+                { entityType: 'CARD', id: unit.cardId, name: cardDef.name },
+                res.totalEffectiveDamage
+              );
             }
           }
         }
-        const pool = waitingSameFaction.length > 0 ? waitingSameFaction : waitingAny;
-        if (pool.length > 0) {
-          const roll = nextInt(state.rngSeed, state.rngCursor ?? 0, pool.length);
-          state.rngCursor = roll.nextCursor;
-          const chosenHandIdx = pool[roll.value];
-          hand[chosenHandIdx].currentWait = Math.max(
-            0,
-            hand[chosenHandIdx].currentWait - skill.value
-          );
+        // Purge MÄkutu & Blight from all friendly units
+        for (let li = 0; li < state.lanes.length; li++) {
+          const ally = getLaneUnit(state, side, li);
+          if (!ally || ally.currentHp <= 0) continue;
+          const removed = removeStatuses(ally, ['MAKUTU_SEAL', 'MAKUTU_BACKLASH', 'BLIGHT'], 3);
+          if (removed.length > 0) {
+            emit(
+              state,
+              { type: 'STATUS_CLEANSED', payload: { targetInstanceId: ally.instanceId, cleansedStatuses: removed } },
+              onEvent
+            );
+          }
+        }
+        // Override opposing WHIRO Rarohenga Mist terrain (unless guarded by Eternal Anchor)
+        if (!hasEternalAnchor(state, oppSide, catalog)) {
+          for (let li = 0; li < state.lanes.length; li++) {
+            const oppT = getLaneTerrain(state, oppSide, li);
+            if (oppT === 'WHIRO') {
+              setLaneTerrain(state, oppSide, li, 'TAWHIRIMATEA');
+              emit(
+                state,
+                {
+                  type: 'TERRAIN_OVERRIDDEN',
+                  payload: { laneIndex: li, side: oppSide, newTerrain: 'TAWHIRIMATEA', oldTerrain: 'WHIRO' },
+                },
+                onEvent
+              );
+            }
+          }
+        }
+        emit(
+          state,
+          {
+            type: 'SKILL_TRIGGERED',
+            payload: {
+              sourceInstanceId: unit.instanceId,
+              skillId: 'solar_flare',
+              effectType: 'TERRAIN_OVERRIDE',
+              targetInstanceIds: hitIds,
+            },
+          },
+          onEvent
+        );
+      } else if (skill.id === 'tectonic_override') {
+        const overriddenIds: string[] = [];
+        if (!hasEternalAnchor(state, oppSide, catalog)) {
+          for (let li = 0; li < state.lanes.length; li++) {
+            const oppT = getLaneTerrain(state, oppSide, li);
+            if (oppT !== 'TUMATAUENGA') {
+              setLaneTerrain(state, oppSide, li, 'TUMATAUENGA');
+              if (oppT !== 'NEUTRAL') {
+                emit(
+                  state,
+                  {
+                    type: 'TERRAIN_OVERRIDDEN',
+                    payload: { laneIndex: li, side: oppSide, newTerrain: 'TUMATAUENGA', oldTerrain: oppT },
+                  },
+                  onEvent
+                );
+              } else {
+                emit(
+                  state,
+                  { type: 'TERRAIN_CHANGED', payload: { laneIndex: li, side: oppSide, terrain: 'TUMATAUENGA' } },
+                  onEvent
+                );
+              }
+              overriddenIds.push(`lane_${li}`);
+            }
+          }
+        }
+        emit(
+          state,
+          {
+            type: 'SKILL_TRIGGERED',
+            payload: {
+              sourceInstanceId: unit.instanceId,
+              skillId: 'tectonic_override',
+              effectType: 'TERRAIN_OVERRIDE',
+              targetInstanceIds: overriddenIds,
+            },
+          },
+          onEvent
+        );
+      } else if (skill.id === 'sky_down_blessing') {
+        const dominant = resolveDominantWhakapapaFaction(state, side, catalog, unit.instanceId);
+        unit.activeTipuaForm = dominant;
+        const buffedIds: string[] = [];
+        for (let li = 0; li < state.lanes.length; li++) {
+          const ally = getLaneUnit(state, side, li);
+          if (ally && ally.currentHp > 0 && !hasStatus(ally, 'MAKUTU_SEAL')) {
+            if (!ally.tempAtkBuffs) ally.tempAtkBuffs = [];
+            ally.tempAtkBuffs.push({ value: 140, duration: 2 });
+            ally.currentAtk += 140;
+            applyBarrier(ally, 160, { stack: false });
+            buffedIds.push(ally.instanceId);
+          }
+          if (getLaneTerrain(state, side, li) === 'NEUTRAL') {
+            setLaneTerrain(state, side, li, dominant);
+            emit(
+              state,
+              { type: 'TERRAIN_CHANGED', payload: { laneIndex: li, side, terrain: dominant } },
+              onEvent
+            );
+          }
+        }
+        emit(
+          state,
+          {
+            type: 'SKILL_TRIGGERED',
+            payload: {
+              sourceInstanceId: unit.instanceId,
+              skillId: 'sky_down_blessing',
+              effectType: 'BUFF',
+              targetInstanceIds: buffedIds,
+            },
+          },
+          onEvent
+        );
+      } else if (skill.id === 'eternal_anchor') {
+        const dominant = resolveDominantWhakapapaFaction(state, side, catalog, unit.instanceId);
+        unit.activeTipuaForm = dominant;
+        if (getLaneTerrain(state, side, vacantLane) === 'NEUTRAL') {
+          setLaneTerrain(state, side, vacantLane, dominant);
           emit(
             state,
-            {
-              type: 'SKILL_TRIGGERED',
-              payload: {
-                sourceInstanceId: unit.instanceId,
-                skillId: skill.id,
-                effectType: 'HASTEN',
-                targetInstanceIds: [hand[chosenHandIdx].cardId],
-              },
-            },
+            { type: 'TERRAIN_CHANGED', payload: { laneIndex: vacantLane, side, terrain: dominant } },
             onEvent
           );
         }
+        emit(
+          state,
+          {
+            type: 'SKILL_TRIGGERED',
+            payload: {
+              sourceInstanceId: unit.instanceId,
+              skillId: 'eternal_anchor',
+              effectType: 'BUFF',
+              targetInstanceIds: [unit.instanceId],
+            },
+          },
+          onEvent
+        );
       } else if (skill.effectType === 'MAKUTU_SEAL') {
         const rank = skill.rank ?? 1;
         const targets: LaneUnit[] = [];
         const enemy = getLaneUnit(state, oppSide, vacantLane);
-        if (enemy && enemy.currentHp > 0) targets.push(enemy);
+        if (enemy && enemy.currentHp > 0 && !unitHasSpellImmunity(enemy, catalog)) targets.push(enemy);
         if (rank > 1) {
           const pool: LaneUnit[] = [];
           for (let li = 0; li < state.lanes.length; li++) {
             if (li === vacantLane) continue;
             const cand = getLaneUnit(state, oppSide, li);
-            if (cand && cand.currentHp > 0) pool.push(cand);
+            if (cand && cand.currentHp > 0 && !unitHasSpellImmunity(cand, catalog)) pool.push(cand);
           }
           for (let extra = 0; extra < rank - 1 && pool.length > 0; extra++) {
             const roll = nextInt(state.rngSeed, state.rngCursor ?? 0, pool.length);
@@ -2107,7 +2333,7 @@ function resolveDeployForSide(
 }
 
 /**
- * Step 3 — Active Player Deploy Ready (0-Wait) Creatures.
+ * Step 3 â€” Active Player Deploy Ready (0-Wait) Creatures.
  * ONLY activeSide deploys; Defender stays untouched.
  */
 export function stepDeployUnits(
@@ -2224,7 +2450,7 @@ export function deploySideBatch(
 }
 
 /**
- * Step 4 — Active Player Hero Mana, 100-Mana Hero Skill & Whakapapa Threshold Activation (Mandatory).
+ * Step 4 â€” Active Player Hero Mana, 100-Mana Hero Skill & Whakapapa Threshold Activation (Mandatory).
  * ONLY activeSide gains passive Mana (Turn 3+), fires activeSkill at 100 Mana, and activates its
  * highest unlocked Whakapapa skill (Tier 2 or 3).
  */
@@ -2246,7 +2472,7 @@ export function stepHeroPhase(
     applyHeroMana(heroState, 10);
   }
 
-  // 100-Mana Hero Active Skill (Lv 1–10 Shard Scaling + Striking / Hook-Drag)
+  // 100-Mana Hero Active Skill (Lv 1â€“10 Shard Scaling + Striking / Hook-Drag)
   const heroLevel = Math.max(1, Math.min(10, heroState.level ?? 1));
   if (heroState.currentMana >= heroDef.activeSkill.manaCost) {
     heroState.currentMana = 0;
@@ -2257,15 +2483,17 @@ export function stepHeroPhase(
       const totalHits = getHeroStrikeHits(heroLevel, cfg.hitsByLevel);
       const rawStrikeDamage = getHeroStrikeDamage(heroLevel, cfg.baseDamage, cfg.damageByLevel);
       const isPierceTaiaha = skillId === 'te_wero_o_tu';
+      const isWarCryStrike = skillId === 'war_cry_strike';
       const isDarkStrike = skillId === 'grasp_of_rarohenga';
       const isOceanHook = skillId === 'matau_o_tangaroa';
       const isStormBarrage = skillId === 'uira_barrage';
+      const isThunderArc = skillId === 'thunder_arc';
       const isTaneRoots = skillId === 'roots_of_tane';
       const strikeDamage = isDarkStrike
         ? Math.round(rawStrikeDamage * getMaramatakaWhiroPotencyMultiplier(state, 'WHIRO'))
         : isOceanHook
         ? Math.round(rawStrikeDamage * getMaramatakaTangaroaSkillMultiplier(state, 'TANGAROA'))
-        : isStormBarrage
+        : isStormBarrage || isThunderArc
         ? Math.round(rawStrikeDamage * getMaramatakaTawhiriSkillMultiplier(state, 'TAWHIRIMATEA'))
         : rawStrikeDamage;
 
@@ -2299,16 +2527,34 @@ export function stepHeroPhase(
           draggedToFront = dragged.draggedToFront;
         }
 
-        const stoneskin = isPierceTaiaha || isDarkStrike || isStormBarrage ? 0 : getStoneskinValue(targetUnit, catalog);
+        const stoneskin =
+          isPierceTaiaha || isWarCryStrike || isDarkStrike || isStormBarrage || isThunderArc
+            ? 0
+            : getStoneskinValue(targetUnit, catalog);
         const dmgRes = applyDamageToUnit(targetUnit, strikeDamage, {
-          isPhysical: isPierceTaiaha,
-          bypassBarrier: isPierceTaiaha,
+          isPhysical: isPierceTaiaha || isWarCryStrike,
+          bypassBarrier: isPierceTaiaha || isWarCryStrike,
           stoneskinValue: stoneskin,
         });
         recordDamageDelta(state, heroDef.id, dmgRes.totalEffectiveDamage);
 
         if (targetUnit.currentHp > 0 && !unitHasUnyielding(targetUnit, catalog)) {
-          if (
+          if (isThunderArc) {
+            const paraChance = heroLevel >= 10 ? 0.5 : heroLevel >= 5 ? 0.4 : 0.3;
+            const roll = nextFloat(state.rngSeed, state.rngCursor ?? 0);
+            state.rngCursor = roll.nextCursor;
+            if (roll.value < paraChance) {
+              addOrRefreshStatus(targetUnit, { type: 'PARALYZE', duration: 1 });
+              emit(
+                state,
+                {
+                  type: 'STATUS_APPLIED',
+                  payload: { targetInstanceId: targetUnit.instanceId, status: 'PARALYZE', duration: 1 },
+                },
+                onEvent
+              );
+            }
+          } else if (
             isTaneRoots ||
             (isStormBarrage && heroLevel >= 5) ||
             (isPierceTaiaha && (heroLevel >= 10 || (hitIndex === 0 && heroDef.talents.includes('talent_sun_snare_01'))))
@@ -2453,6 +2699,36 @@ export function stepHeroPhase(
         ensureLaneExists(state, 0, side, onEvent);
         applyLaneTerrainWithOverride(state, side, 0, 'TAWHIRIMATEA', catalog, onEvent);
       } else if (isPierceTaiaha) {
+        ensureLaneExists(state, 0, side, onEvent);
+        applyLaneTerrainWithOverride(state, side, 0, 'TUMATAUENGA', catalog, onEvent);
+      } else if (isThunderArc) {
+        if (heroLevel >= 10) {
+          for (let i = 0; i < state.lanes.length; i++) {
+            const e = getLaneUnit(state, oppSide, i);
+            if (!e || e.currentHp <= 0) continue;
+            if (hasStatus(e, 'BARRIER')) {
+              const stripped = stripPositiveBuffs(e, 1);
+              if (stripped.length > 0) {
+                emit(
+                  state,
+                  { type: 'STATUS_CLEANSED', payload: { targetInstanceId: e.instanceId, cleansedStatuses: stripped } },
+                  onEvent
+                );
+              }
+              break;
+            }
+          }
+        }
+        ensureLaneExists(state, 0, side, onEvent);
+        applyLaneTerrainWithOverride(state, side, 0, 'TAWHIRIMATEA', catalog, onEvent);
+      } else if (isWarCryStrike) {
+        const atkBonus = heroLevel >= 10 ? 240 : heroLevel >= 5 ? 160 : 100;
+        for (let i = 0; i < state.lanes.length; i++) {
+          const ally = getLaneUnit(state, side, i);
+          if (ally && ally.currentHp > 0 && !hasStatus(ally, 'MAKUTU_SEAL')) {
+            ally.currentAtk += atkBonus;
+          }
+        }
         ensureLaneExists(state, 0, side, onEvent);
         applyLaneTerrainWithOverride(state, side, 0, 'TUMATAUENGA', catalog, onEvent);
       }
@@ -2731,6 +3007,327 @@ export function stepHeroPhase(
         applyLaneTerrainWithOverride(state, side, li, 'WHIRO', catalog, onEvent);
       }
       reconcilePassiveAuras(state, catalog);
+    } else if (heroDef.activeSkill.id === 'dew_of_tane') {
+      const hoataMult = getMaramatakaHealBarrierMultiplier(state, 'TANE_MAHUTA');
+      const healAmt = Math.round((heroLevel >= 10 ? 420 : heroLevel >= 5 ? 260 : 150) * hoataMult);
+      const maxTargets = heroLevel >= 5 ? 2 : 1;
+      const barrierAmt = heroLevel >= 10 ? Math.round(100 * hoataMult) : 0;
+      const allies = state.lanes
+        .map((l) => ({ laneIndex: l.laneIndex, unit: side === 'PLAYER' ? l.playerSide : l.enemySide }))
+        .filter((x): x is { laneIndex: LaneState['laneIndex']; unit: LaneUnit } => Boolean(x.unit && x.unit.currentHp > 0))
+        .sort((a, b) => a.unit.currentHp / a.unit.maxHp - b.unit.currentHp / b.unit.maxHp)
+        .slice(0, maxTargets);
+      for (const a of allies) {
+        const res = applyHealWithOverheal(state, side, a.laneIndex, a.unit, healAmt, catalog);
+        recordHealingDelta(state, heroDef.id, res.healed + res.barrierGained);
+        if (barrierAmt > 0) {
+          const gained = applyBarrier(a.unit, barrierAmt, { stack: true });
+          if (gained > 0) {
+            recordHealingDelta(state, heroDef.id, gained);
+            emit(state, { type: 'STATUS_APPLIED', payload: { targetInstanceId: a.unit.instanceId, status: 'BARRIER', duration: 99 } }, onEvent);
+          }
+        }
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'TANE_MAHUTA', catalog, onEvent);
+    } else if (heroDef.activeSkill.id === 'manuka_balm') {
+      const hoataMult = getMaramatakaHealBarrierMultiplier(state, 'TANE_MAHUTA');
+      const healAmt = Math.round((heroLevel >= 10 ? 560 : heroLevel >= 5 ? 360 : 210) * hoataMult);
+      const maxTargets = heroLevel >= 10 ? 10 : heroLevel >= 5 ? 3 : 2;
+      const allies = state.lanes
+        .map((l) => ({ laneIndex: l.laneIndex, unit: side === 'PLAYER' ? l.playerSide : l.enemySide }))
+        .filter((x): x is { laneIndex: LaneState['laneIndex']; unit: LaneUnit } => Boolean(x.unit && x.unit.currentHp > 0))
+        .sort((a, b) => a.unit.currentHp / a.unit.maxHp - b.unit.currentHp / b.unit.maxHp)
+        .slice(0, maxTargets);
+      for (const a of allies) {
+        const removed = removeStatuses(a.unit, CLEANSE_PRIORITY, 1);
+        if (removed.length > 0) {
+          emit(state, { type: 'STATUS_CLEANSED', payload: { targetInstanceId: a.unit.instanceId, cleansedStatuses: removed } }, onEvent);
+        }
+        const res = applyHealWithOverheal(state, side, a.laneIndex, a.unit, healAmt, catalog);
+        recordHealingDelta(state, heroDef.id, res.healed + res.barrierGained);
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'TANE_MAHUTA', catalog, onEvent);
+    } else if (heroDef.activeSkill.id === 'bloom_barrier') {
+      const hoataMult = getMaramatakaHealBarrierMultiplier(state, 'TANE_MAHUTA');
+      const barrierAmt = Math.round((heroLevel >= 10 ? 600 : heroLevel >= 5 ? 380 : 220) * hoataMult);
+      const healAmt = Math.round((heroLevel >= 10 ? 450 : heroLevel >= 5 ? 280 : 160) * hoataMult);
+      for (let i = 0; i < state.lanes.length; i++) {
+        const ally = getLaneUnit(state, side, i);
+        if (!ally || ally.currentHp <= 0) continue;
+        const gained = applyBarrier(ally, barrierAmt, { stack: true });
+        if (gained > 0) {
+          recordHealingDelta(state, heroDef.id, gained);
+          emit(state, { type: 'STATUS_APPLIED', payload: { targetInstanceId: ally.instanceId, status: 'BARRIER', duration: 99 } }, onEvent);
+        }
+      }
+      const lowest = findLowestHpRatioAlly(state, side);
+      if (lowest) {
+        const res = applyHealWithOverheal(state, side, lowest.laneIndex, lowest.unit, healAmt, catalog);
+        recordHealingDelta(state, heroDef.id, res.healed + res.barrierGained);
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'TANE_MAHUTA', catalog, onEvent);
+    } else if (heroDef.activeSkill.id === 'whisper_of_blight') {
+      const whiroMult = getMaramatakaWhiroPotencyMultiplier(state, 'WHIRO');
+      const blightVal = Math.round((heroLevel >= 10 ? 360 : heroLevel >= 5 ? 220 : 120) * whiroMult);
+      const maxTargets = heroLevel >= 5 ? 2 : 1;
+      let hit = 0;
+      for (let i = 0; i < state.lanes.length && hit < maxTargets; i++) {
+        const enemy = getLaneUnit(state, oppSide, i);
+        if (!enemy || enemy.currentHp <= 0) continue;
+        addOrRefreshStatus(enemy, { type: 'BLIGHT', duration: 2, value: blightVal });
+        emit(state, { type: 'STATUS_APPLIED', payload: { targetInstanceId: enemy.instanceId, status: 'BLIGHT', duration: 2 } }, onEvent);
+        if (heroLevel >= 10) {
+          enemy.currentAtk = Math.max(0, enemy.currentAtk - 80);
+        }
+        hit += 1;
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'WHIRO', catalog, onEvent);
+    } else if (heroDef.activeSkill.id === 'dusk_drain') {
+      const whiroMult = getMaramatakaWhiroPotencyMultiplier(state, 'WHIRO');
+      const drainAmt = Math.round((heroLevel >= 10 ? 520 : heroLevel >= 5 ? 330 : 190) * whiroMult);
+      const maxTargets = heroLevel >= 5 ? 2 : 1;
+      let hit = 0;
+      for (let i = 0; i < state.lanes.length && hit < maxTargets; i++) {
+        const enemy = getLaneUnit(state, oppSide, i);
+        if (!enemy || enemy.currentHp <= 0) continue;
+        const dmgRes = applyDamageToUnit(enemy, drainAmt, { isPhysical: false, bypassBarrier: true, stoneskinValue: 0 });
+        recordDamageDelta(state, heroDef.id, dmgRes.totalEffectiveDamage);
+        const healedHero = Math.min(heroState.maxHp - heroState.currentHp, dmgRes.totalEffectiveDamage);
+        heroState.currentHp += Math.max(0, healedHero);
+        if (healedHero > 0) recordHealingDelta(state, heroDef.id, healedHero);
+        if (heroLevel >= 10 && enemy.currentHp > 0) {
+          addOrRefreshStatus(enemy, { type: 'MAKUTU_SEAL', duration: 1 });
+          emit(state, { type: 'STATUS_APPLIED', payload: { targetInstanceId: enemy.instanceId, status: 'MAKUTU_SEAL', duration: 1 } }, onEvent);
+        }
+        if (enemy.currentHp <= 0) {
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, dmgRes.totalEffectiveDamage);
+        }
+        hit += 1;
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'WHIRO', catalog, onEvent);
+    } else if (heroDef.activeSkill.id === 'hex_of_te_po') {
+      const whiroMult = getMaramatakaWhiroPotencyMultiplier(state, 'WHIRO');
+      const backlashVal = Math.round((heroLevel >= 10 ? 550 : heroLevel >= 5 ? 360 : 220) * whiroMult);
+      const maxTargets = heroLevel >= 10 ? 10 : heroLevel >= 5 ? 3 : 2;
+      let hit = 0;
+      for (let i = 0; i < state.lanes.length && hit < maxTargets; i++) {
+        const enemy = getLaneUnit(state, oppSide, i);
+        if (!enemy || enemy.currentHp <= 0) continue;
+        addOrRefreshStatus(enemy, { type: 'MAKUTU_BACKLASH', duration: 2, value: backlashVal });
+        emit(state, { type: 'STATUS_APPLIED', payload: { targetInstanceId: enemy.instanceId, status: 'MAKUTU_BACKLASH', duration: 2 } }, onEvent);
+        if (heroLevel >= 5 && heroLevel < 10) {
+          addOrRefreshStatus(enemy, { type: 'BLIGHT', duration: 2, value: Math.round(150 * whiroMult) });
+          emit(state, { type: 'STATUS_APPLIED', payload: { targetInstanceId: enemy.instanceId, status: 'BLIGHT', duration: 2 } }, onEvent);
+        }
+        hit += 1;
+      }
+      if (heroLevel >= 10) {
+        resurrectFromGraveyard(
+          state,
+          side,
+          { destination: 'BATTLEFIELD', selection: 'HIGHEST_ATK', hpRatio: 0.6, sourceInstanceId: heroDef.id },
+          catalog,
+          onEvent
+        );
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'WHIRO', catalog, onEvent);
+    } else if (heroDef.activeSkill.id === 'coastal_splash') {
+      const maraMult = getMaramatakaTangaroaSkillMultiplier(state, 'TANGAROA');
+      const dmg = Math.round((heroLevel >= 10 ? 400 : heroLevel >= 5 ? 250 : 140) * maraMult);
+      for (let i = 0; i < state.lanes.length; i++) {
+        const enemy = getLaneUnit(state, oppSide, i);
+        if (!enemy || enemy.currentHp <= 0) continue;
+        const res = applyDamageToUnit(enemy, dmg, { isPhysical: false, bypassBarrier: false, stoneskinValue: 0 });
+        recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
+        if (enemy.currentHp <= 0) {
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+        }
+        break;
+      }
+      if (heroLevel >= 5) {
+        const dodgeVal = heroLevel >= 10 ? 25 : 15;
+        const maxAllies = heroLevel >= 10 ? 2 : 1;
+        let buffed = 0;
+        for (let i = 0; i < state.lanes.length && buffed < maxAllies; i++) {
+          const ally = getLaneUnit(state, side, i);
+          if (!ally || ally.currentHp <= 0) continue;
+          if (!ally.tempDodgeBuffs) ally.tempDodgeBuffs = [];
+          ally.tempDodgeBuffs.push({ value: dodgeVal, duration: 2 });
+          buffed += 1;
+        }
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'TANGAROA', catalog, onEvent);
+    } else if (heroDef.activeSkill.id === 'rip_current') {
+      const maraMult = getMaramatakaTangaroaSkillMultiplier(state, 'TANGAROA');
+      const dmg = Math.round((heroLevel >= 10 ? 520 : heroLevel >= 5 ? 320 : 190) * maraMult);
+      const maxTargets = heroLevel >= 10 ? 2 : 1;
+      let hit = 0;
+      for (let i = 0; i < state.lanes.length && hit < maxTargets; i++) {
+        const enemy = getLaneUnit(state, oppSide, i);
+        if (!enemy || enemy.currentHp <= 0) continue;
+        const res = applyDamageToUnit(enemy, dmg, { isPhysical: false, bypassBarrier: false, stoneskinValue: 0 });
+        recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
+        if (enemy.currentHp <= 0) {
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+        }
+        hit += 1;
+      }
+      const oppHand = getHand(state, oppSide);
+      const delayCount = heroLevel >= 10 ? 2 : 1;
+      for (let d = 0; d < delayCount && oppHand.length > 0; d++) {
+        let targetIdx = -1;
+        for (let hi = 0; hi < oppHand.length; hi++) {
+          if (targetIdx === -1 || oppHand[hi].currentWait < oppHand[targetIdx].currentWait) targetIdx = hi;
+        }
+        if (targetIdx >= 0) oppHand[targetIdx].currentWait += 1;
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'TANGAROA', catalog, onEvent);
+    } else if (heroDef.activeSkill.id === 'undertow_strike') {
+      const maraMult = getMaramatakaTangaroaSkillMultiplier(state, 'TANGAROA');
+      const dmg = Math.round((heroLevel >= 10 ? 680 : heroLevel >= 5 ? 420 : 260) * maraMult);
+      const maxTargets = heroLevel >= 10 ? 2 : 1;
+      let firstEnemyLane = -1;
+      let hit = 0;
+      for (let i = 0; i < state.lanes.length && hit < maxTargets; i++) {
+        const enemy = getLaneUnit(state, oppSide, i);
+        if (!enemy || enemy.currentHp <= 0) continue;
+        if (firstEnemyLane === -1) firstEnemyLane = i;
+        const res = applyDamageToUnit(enemy, dmg, { isPhysical: false, bypassBarrier: false, stoneskinValue: 0 });
+        recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
+        if (enemy.currentHp <= 0) {
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+        } else if (heroLevel >= 10 && hit === 0 && !unitHasUnyielding(enemy, catalog)) {
+          addOrRefreshStatus(enemy, { type: 'FREEZE', duration: 1 });
+          emit(state, { type: 'STATUS_APPLIED', payload: { targetInstanceId: enemy.instanceId, status: 'FREEZE', duration: 1 } }, onEvent);
+        } else if (heroLevel >= 5 && heroLevel < 10 && hit === 0 && !unitHasUnyielding(enemy, catalog)) {
+          const roll = nextFloat(state.rngSeed, state.rngCursor ?? 0);
+          state.rngCursor = roll.nextCursor;
+          if (roll.value < 0.4) {
+            addOrRefreshStatus(enemy, { type: 'FREEZE', duration: 1 });
+            emit(state, { type: 'STATUS_APPLIED', payload: { targetInstanceId: enemy.instanceId, status: 'FREEZE', duration: 1 } }, onEvent);
+          }
+        }
+        hit += 1;
+      }
+      if (firstEnemyLane >= 0 && heroLevel < 10) {
+        applyTideShift(state, oppSide, firstEnemyLane, catalog, onEvent);
+      }
+      const shieldAllies = heroLevel >= 10 ? 2 : 1;
+      let shielded = 0;
+      for (let i = 0; i < state.lanes.length && shielded < shieldAllies; i++) {
+        const ally = getLaneUnit(state, side, i);
+        if (!ally || ally.currentHp <= 0) continue;
+        ally.tempMoanaShieldCap = { cap: 260, duration: 2 };
+        shielded += 1;
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'TANGAROA', catalog, onEvent);
+    } else if (heroDef.activeSkill.id === 'static_gust') {
+      const maraMult = getMaramatakaTawhiriSkillMultiplier(state, 'TAWHIRIMATEA');
+      const dmg = Math.round((heroLevel >= 10 ? 420 : heroLevel >= 5 ? 260 : 150) * maraMult);
+      for (let i = 0; i < state.lanes.length; i++) {
+        const enemy = getLaneUnit(state, oppSide, i);
+        if (!enemy || enemy.currentHp <= 0) continue;
+        const res = applyDamageToUnit(enemy, dmg, { isPhysical: false, bypassBarrier: false, stoneskinValue: 0 });
+        recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
+        if (enemy.currentHp <= 0) {
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+        } else if (heroLevel >= 5 && !unitHasUnyielding(enemy, catalog)) {
+          const paraChance = heroLevel >= 10 ? 0.4 : 0.25;
+          const roll = nextFloat(state.rngSeed, state.rngCursor ?? 0);
+          state.rngCursor = roll.nextCursor;
+          if (roll.value < paraChance) {
+            addOrRefreshStatus(enemy, { type: 'PARALYZE', duration: 1 });
+            emit(state, { type: 'STATUS_APPLIED', payload: { targetInstanceId: enemy.instanceId, status: 'PARALYZE', duration: 1 } }, onEvent);
+          }
+        }
+        break;
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'TAWHIRIMATEA', catalog, onEvent);
+    } else if (heroDef.activeSkill.id === 'gale_spark') {
+      const maraMult = getMaramatakaTawhiriSkillMultiplier(state, 'TAWHIRIMATEA');
+      const dmg = Math.round((heroLevel >= 10 ? 520 : heroLevel >= 5 ? 310 : 180) * maraMult);
+      const maxTargets = heroLevel >= 10 ? 3 : 2;
+      let hit = 0;
+      let strippedAny = false;
+      for (let i = 0; i < state.lanes.length && hit < maxTargets; i++) {
+        const enemy = getLaneUnit(state, oppSide, i);
+        if (!enemy || enemy.currentHp <= 0) continue;
+        if (heroLevel >= 10 || !strippedAny) {
+          if (hasStatus(enemy, 'BARRIER')) {
+            const stripped = stripPositiveBuffs(enemy, 1);
+            if (stripped.length > 0) {
+              strippedAny = true;
+              emit(state, { type: 'STATUS_CLEANSED', payload: { targetInstanceId: enemy.instanceId, cleansedStatuses: stripped } }, onEvent);
+            }
+          }
+        }
+        const res = applyDamageToUnit(enemy, dmg, { isPhysical: false, bypassBarrier: false, stoneskinValue: 0 });
+        recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
+        if (enemy.currentHp <= 0) {
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+        }
+        hit += 1;
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'TAWHIRIMATEA', catalog, onEvent);
+    } else if (heroDef.activeSkill.id === 'first_charge') {
+      const dmg = heroLevel >= 10 ? 450 : heroLevel >= 5 ? 280 : 160;
+      const atkBonus = heroLevel >= 10 ? 150 : heroLevel >= 5 ? 90 : 50;
+      for (let i = 0; i < state.lanes.length; i++) {
+        const enemy = getLaneUnit(state, oppSide, i);
+        if (!enemy || enemy.currentHp <= 0) continue;
+        const res = applyDamageToUnit(enemy, dmg, { isPhysical: true, bypassBarrier: false, stoneskinValue: getStoneskinValue(enemy, catalog) });
+        recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
+        if (enemy.currentHp <= 0) {
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+        }
+        break;
+      }
+      const maxAllies = heroLevel >= 10 ? 2 : 1;
+      let buffed = 0;
+      for (let i = 0; i < state.lanes.length && buffed < maxAllies; i++) {
+        const ally = getLaneUnit(state, side, i);
+        if (!ally || ally.currentHp <= 0 || hasStatus(ally, 'MAKUTU_SEAL')) continue;
+        ally.currentAtk += atkBonus;
+        buffed += 1;
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'TUMATAUENGA', catalog, onEvent);
+    } else if (heroDef.activeSkill.id === 'taiaha_thrust') {
+      const dmg = heroLevel >= 10 ? 580 : heroLevel >= 5 ? 370 : 220;
+      const atkBonus = heroLevel >= 10 ? 180 : heroLevel >= 5 ? 110 : 0;
+      for (let i = 0; i < state.lanes.length; i++) {
+        const enemy = getLaneUnit(state, oppSide, i);
+        if (!enemy || enemy.currentHp <= 0) continue;
+        const res = applyDamageToUnit(enemy, dmg, { isPhysical: true, bypassBarrier: true, stoneskinValue: 0 });
+        recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
+        if (enemy.currentHp <= 0) {
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+        }
+        break;
+      }
+      if (atkBonus > 0) {
+        const maxAllies = heroLevel >= 10 ? 10 : 2;
+        let buffed = 0;
+        for (let i = 0; i < state.lanes.length && buffed < maxAllies; i++) {
+          const ally = getLaneUnit(state, side, i);
+          if (!ally || ally.currentHp <= 0 || hasStatus(ally, 'MAKUTU_SEAL')) continue;
+          ally.currentAtk += atkBonus;
+          buffed += 1;
+        }
+      }
+      ensureLaneExists(state, 0, side, onEvent);
+      applyLaneTerrainWithOverride(state, side, 0, 'TUMATAUENGA', catalog, onEvent);
     }
 
     emit(
@@ -2798,7 +3395,7 @@ export function stepHeroPhase(
       triggerSquallHasteIfApplicable(state, side, li, tbUnit, catalog, onEvent);
     }
 
-    // Auto-reshift any 5-Trait Tipua units (Māui) when the player's 100-Mana Hero Skill fires
+    // Auto-reshift any 5-Trait Tipua units (MÄui) when the player's 100-Mana Hero Skill fires
     for (let li = 0; li < state.lanes.length; li++) {
       const tipuaUnit = getLaneUnit(state, side, li);
       if (!tipuaUnit || tipuaUnit.currentHp <= 0) continue;
@@ -2809,12 +3406,13 @@ export function stepHeroPhase(
     }
 
     // Lv 10 Hero milestone automatically triggers highest active Whakapapa skill on cast
-    if (heroLevel >= 10) {
+    // (for 4â˜…/5â˜… Rangatira Heroes and 3â˜… KÅwhai Kaitiaki's Bloom Barrier)
+    if (heroLevel >= 10 && (heroDef.starLevel >= 4 || heroDef.activeSkill.id === 'bloom_barrier')) {
       executeHighestWhakapapaSkill(state, side, catalog, onEvent);
     }
   }
 
-  // Whakapapa Threshold Check — execute highest active unlocked tier (2, 4, 6, 8, or 10)
+  // Whakapapa Threshold Check â€” execute highest active unlocked tier (2, 4, 6, 8, or 10)
   executeHighestWhakapapaSkill(state, side, catalog, onEvent);
 
   state.activePhase = 'COMBAT';
@@ -3183,7 +3781,7 @@ function executeHighestWhakapapaSkill(
       if (enemy && enemy.currentHp > 0) occupied.push({ laneIndex: i, unit: enemy });
     }
     const targetList =
-      wpSkill.name === 'Wero-Pū Assault'
+      wpSkill.name === 'Wero-PÅ« Assault'
         ? occupied.sort((a, b) => b.unit.currentAtk - a.unit.currentAtk).slice(0, 2)
         : occupied;
     for (const t of targetList) {
@@ -3291,7 +3889,7 @@ function executeHighestWhakapapaSkill(
 }
 
 /**
- * Step 5 — Sequential Left-to-Right Lane Combat (Lanes 0 → 4, activeSide Attacking ONLY).
+ * Step 5 â€” Sequential Left-to-Right Lane Combat (Lanes 0 â†’ 4, activeSide Attacking ONLY).
  * Defender units do NOT make normal attacks; they strictly defend with Barriers/Stoneskin
  * and reactive death/defense triggers (e.g., ON_DEATH Revive).
  */
@@ -3308,7 +3906,7 @@ export function stepLaneCombat(
   const friendlyHero = getHeroState(state, side);
   const friendlyHeroDef = getHeroDefinition(friendlyHero.definitionId, catalog);
 
-  // Pre-attack TURN_START skills on activeSide (e.g., Whakanoa Purify cleanses Mākutu BEFORE backlash triggers)
+  // Pre-attack TURN_START skills on activeSide (e.g., Whakanoa Purify cleanses MÄkutu BEFORE backlash triggers)
   for (let laneIdx = 0; laneIdx < state.lanes.length; laneIdx++) {
     const unit = getLaneUnit(state, side, laneIdx);
     if (!unit || unit.currentHp <= 0) continue;
@@ -3321,7 +3919,7 @@ export function stepLaneCombat(
     }
   }
 
-  // Sequential Lane Loop (Lanes 0 → active lanes.length - 1, activeSide attacking only)
+  // Sequential Lane Loop (Lanes 0 â†’ active lanes.length - 1, activeSide attacking only)
   for (let laneIndex = 0; laneIndex < state.lanes.length; laneIndex++) {
     const attacker = getLaneUnit(state, side, laneIndex);
     if (!attacker || attacker.currentHp <= 0) continue;
@@ -3908,7 +4506,7 @@ export function stepLaneCombat(
       }
     }
 
-    // 5b. Mākutu Backlash Check on Attacker (before physical strike)
+    // 5b. MÄkutu Backlash Check on Attacker (before physical strike)
     const willStrike = canPhysicalAttack || onAttackSkills.length > 0;
     if (willStrike && attacker.currentHp > 0) {
       const backlash = getStatus(attacker, 'MAKUTU_BACKLASH');
@@ -3972,7 +4570,7 @@ export function stepLaneCombat(
       }
       attacker.hasAttacked = true;
 
-      // Rangatira Command (on Kōkōwai Battleground: ignore 50% damage reduction + +15 Hero Mana)
+      // Rangatira Command (on KÅkÅwai Battleground: ignore 50% damage reduction + +15 Hero Mana)
       let ignoreReductionRatio = 0;
       if (unitHasRangatiraCommand(attacker, catalog) && getLaneTerrain(state, side, laneIndex) === 'TUMATAUENGA') {
         ignoreReductionRatio = 0.5;
@@ -4007,7 +4605,9 @@ export function stepLaneCombat(
         }
 
         const isCounter = isCounterFaction(attackerFaction, defenderFaction);
-        const multiplier = getFactionDamageMultiplier(attackerFaction, defenderFaction);
+        const multiplier =
+          getFactionDamageMultiplier(attackerFaction, defenderFaction) *
+          getAtuaBaneBonusMultiplier(attacker, defenderDef, catalog);
         let rawDamage = Math.round(effectiveAtk * multiplier);
 
         // 2. Shatter Barrier (strips opposing Barrier and deals +35 * rank bonus physical damage)
@@ -4107,6 +4707,56 @@ export function stepLaneCombat(
           recordDamageDelta(state, attacker.cardId, actualOverkill);
         }
 
+        // 6b. Sweep (physical splash damage into adjacent opposing lanes)
+        const sweepRatio = getSweepRatio(attacker, catalog);
+        if (sweepRatio > 0 && result.postReductionDamage > 0) {
+          const splashDmg = Math.round(result.postReductionDamage * sweepRatio);
+          const splashTargets: string[] = [];
+          for (const adjIdx of [laneIndex - 1, laneIndex + 1]) {
+            if (adjIdx < 0 || adjIdx >= state.lanes.length) continue;
+            const adjEnemy = getLaneUnit(state, oppSide, adjIdx);
+            if (!adjEnemy || adjEnemy.currentHp <= 0) continue;
+            const adjDef = getCardDefinition(adjEnemy.cardId, catalog);
+            const adjRes = applyDamageToUnit(adjEnemy, splashDmg, {
+              isPhysical: true,
+              bypassBarrier: false,
+              stoneskinValue: getStoneskinValue(adjEnemy, catalog),
+              moanaShieldCap: getMoanaShieldCap(adjEnemy, catalog),
+            });
+            recordDamageDelta(state, attacker.cardId, adjRes.totalEffectiveDamage);
+            splashTargets.push(adjEnemy.instanceId);
+            if (adjEnemy.currentHp <= 0) {
+              handleUnitDeath(
+                state,
+                oppSide,
+                adjIdx,
+                catalog,
+                onEvent,
+                attacker,
+                { entityType: 'CARD', id: attacker.cardId, name: attackerDef.name },
+                adjRes.totalEffectiveDamage
+              );
+            } else {
+              void adjDef;
+            }
+          }
+          if (splashTargets.length > 0) {
+            emit(
+              state,
+              {
+                type: 'SKILL_TRIGGERED',
+                payload: {
+                  sourceInstanceId: attacker.instanceId,
+                  skillId: 'sweep',
+                  effectType: 'SWEEP',
+                  targetInstanceIds: splashTargets,
+                },
+              },
+              onEvent
+            );
+          }
+        }
+
         // 7. Counter (defender retaliates immediately for 45 * rank physical damage)
         const counterDmg = getCounterValue(defender, catalog);
         if (counterDmg > 0 && attacker.currentHp > 0) {
@@ -4203,7 +4853,7 @@ export function stepLaneCombat(
 }
 
 /**
- * Step 6 — Active Player Round-End Effects, Victory Check & Turn Handoff.
+ * Step 6 â€” Active Player Round-End Effects, Victory Check & Turn Handoff.
  * Runs activeSide's ROUND_END skills, Blight DoT ticks, Terrain ticks, and status countdowns,
  * checks Victory/Sudden Death, then flips activeSide and increments turnNumber.
  */
@@ -4265,6 +4915,36 @@ export function stepVictoryCheck(
               onEvent
             );
           }
+        }
+      } else if (skill.effectType === 'HEAL' && skill.target === 'ALL_ALLIES') {
+        const healVal = Math.round(skill.value * getMaramatakaHealBarrierMultiplier(state, def.traits[0]));
+        const healedIds: string[] = [];
+        for (let li = 0; li < state.lanes.length; li++) {
+          const ally = getLaneUnit(state, side, li);
+          if (!ally || ally.currentHp <= 0) continue;
+          const healRes = applyHealWithOverheal(state, side, li, ally, healVal, catalog);
+          if (healRes.healed > 0 || healRes.barrierGained > 0) {
+            recordHealingDelta(state, unit.cardId, healRes.healed + healRes.barrierGained);
+            healedIds.push(ally.instanceId);
+          }
+        }
+        if (healedIds.length > 0) {
+          if (heroDef.faction === 'TANE_MAHUTA') {
+            applyHeroMana(heroState, FACTION_TRIGGER_MANA);
+          }
+          emit(
+            state,
+            {
+              type: 'SKILL_TRIGGERED',
+              payload: {
+                sourceInstanceId: unit.instanceId,
+                skillId: skill.id,
+                effectType: 'HEAL',
+                targetInstanceIds: healedIds,
+              },
+            },
+            onEvent
+          );
         }
       } else if (skill.effectType === 'HEAL' && skill.target === 'FRIENDLY_HERO') {
         const healVal = Math.round(skill.value * getMaramatakaHealBarrierMultiplier(state, def.traits[0]));

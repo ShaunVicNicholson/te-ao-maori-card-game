@@ -105,9 +105,9 @@ describe('Architecture & Schema Integrity', () => {
     }
   });
 
-  it('matches Stage 2 expanded schema counts (10 Heroes, 36 Creatures, 7 per Atua + 5-Trait Māui) and FACTION_COUNTERS', () => {
-    expect(cardsJson.heroes).toHaveLength(10);
-    expect(cardsJson.heroes.map((h) => h.id)).toEqual([
+  it('matches 25-Hero & 88-card expanded schema counts and FACTION_COUNTERS', () => {
+    expect(cardsJson.heroes).toHaveLength(25);
+    expect(cardsJson.heroes.slice(0, 10).map((h) => h.id)).toEqual([
       'hero_tane_01',
       'hero_whiro_01',
       'hero_tane_02',
@@ -121,12 +121,13 @@ describe('Architecture & Schema Integrity', () => {
     ]);
     expect(cardsJson.heroes.some((h) => h.id === 'hero_maui_01')).toBe(false);
 
-    expect(cardsJson.cards).toHaveLength(36);
-    expect(cardsJson.cards.filter((c) => c.traits.length === 1 && c.traits[0] === 'TANE_MAHUTA').length + cardsJson.cards.filter((c) => c.traits.length === 2 && c.traits[0] === 'TANE_MAHUTA').length).toBe(7);
-    expect(cardsJson.cards.filter((c) => c.traits[0] === 'WHIRO')).toHaveLength(7);
-    expect(cardsJson.cards.filter((c) => c.traits[0] === 'TANGAROA')).toHaveLength(7);
-    expect(cardsJson.cards.filter((c) => c.traits[0] === 'TAWHIRIMATEA')).toHaveLength(7);
-    expect(cardsJson.cards.filter((c) => c.traits[0] === 'TUMATAUENGA')).toHaveLength(7);
+    expect(cardsJson.cards).toHaveLength(88);
+    expect(cardsJson.cards.filter((c) => c.traits.length > 1)).toHaveLength(12);
+    expect(cardsJson.cards.filter((c) => c.traits.length === 1 && c.traits[0] === 'TANE_MAHUTA')).toHaveLength(17);
+    expect(cardsJson.cards.filter((c) => c.traits.length === 1 && c.traits[0] === 'WHIRO')).toHaveLength(14);
+    expect(cardsJson.cards.filter((c) => c.traits.length === 1 && c.traits[0] === 'TANGAROA')).toHaveLength(17);
+    expect(cardsJson.cards.filter((c) => c.traits.length === 1 && c.traits[0] === 'TAWHIRIMATEA')).toHaveLength(13);
+    expect(cardsJson.cards.filter((c) => c.traits.length === 1 && c.traits[0] === 'TUMATAUENGA')).toHaveLength(15);
     expect(cardsJson.cards.some((c) => c.id === 'tipua_maui' && c.traits.length === 5)).toBe(true);
 
     const allSkillIds = new Set(cardsJson.cards.flatMap((c) => c.skills.map((s) => s.id)));

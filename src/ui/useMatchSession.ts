@@ -213,6 +213,21 @@ const HERO_SKILL_LABEL: Record<string, string> = {
   te_wero_o_tu: 'Te Wero o Tū!',
   tidal_surge: 'Tidal Surge!',
   cyclone_fury: 'Cyclone Fury!',
+  dew_of_tane: 'Dew of Tāne!',
+  manuka_balm: 'Mānuka Balm!',
+  bloom_barrier: 'Bloom Barrier!',
+  whisper_of_blight: 'Whisper of Blight!',
+  dusk_drain: 'Dusk Drain!',
+  hex_of_te_po: 'Hex of Te Pō!',
+  coastal_splash: 'Coastal Splash!',
+  rip_current: 'Rip Current!',
+  undertow_strike: 'Undertow Strike!',
+  static_gust: 'Static Gust!',
+  gale_spark: 'Gale Spark!',
+  thunder_arc: 'Thunder Arc!',
+  first_charge: 'First Charge!',
+  taiaha_thrust: 'Taiaha Thrust!',
+  war_cry_strike: 'War Cry Strike!',
   fury_of_tu: 'Fury of Tū!',
 };
 
@@ -602,6 +617,22 @@ export function useMatchSession() {
           } else if (sid === 'maui_hook_card') {
             playSfx('override');
             pushPopup({ text: 'TE MATAU-A-MĀUI!', kind: 'counter', laneIndex: srcLoc?.laneIndex ?? 0, side: 'CENTER' }, now, 1250);
+          } else if (sid === 'solar_flare') {
+            playSfx('override');
+            pushPopup({ text: 'SOLAR FLARE!', kind: 'storm', laneIndex: srcLoc?.laneIndex ?? 1, side: 'CENTER' }, now, 1300);
+          } else if (sid === 'maramataka_shift') {
+            playSfx('maramataka');
+            setMaramatakaShiftTs(now);
+            pushPopup({ text: 'MARAMATAKA SHIFT!', kind: 'whakapapa', laneIndex: srcLoc?.laneIndex ?? 1, side: srcLoc?.side ?? 'PLAYER' }, now, 1250);
+          } else if (sid === 'tectonic_override') {
+            playSfx('override');
+            pushPopup({ text: 'TECTONIC OVERRIDE!', kind: 'pierce', laneIndex: srcLoc?.laneIndex ?? 1, side: 'CENTER' }, now, 1300);
+          } else if (sid === 'eternal_anchor') {
+            playSfx('barrier');
+            pushPopup({ text: 'ETERNAL ANCHOR!', kind: 'whakapapa', laneIndex: srcLoc?.laneIndex ?? 1, side: srcLoc?.side ?? 'PLAYER' }, now, 1250);
+          } else if (sid === 'sky_down_blessing') {
+            playSfx('whakapapa');
+            pushPopup({ text: 'SKY-DOWN BLESSING!', kind: 'hero', laneIndex: srcLoc?.laneIndex ?? 1, side: srcLoc?.side ?? 'PLAYER' }, now, 1350);
           } else if (sid.startsWith('taniwha_ambush')) {
             playSfx('tide_shift');
             pushPopup({ text: 'AMBUSH!', kind: 'tide', laneIndex: srcLoc?.laneIndex ?? 0, side: 'CENTER' }, now);

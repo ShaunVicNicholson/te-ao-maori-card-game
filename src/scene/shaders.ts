@@ -17,14 +17,16 @@ const TA_MOKO_FRAGMENT = /* glsl */ `
   uniform sampler2D uMokoMask;
   uniform vec3 uAtuaColor;
   uniform vec3 uSecondaryAtuaColor;
+  uniform vec3 uSectorColors[5];
   uniform float uIgnitionProgress;  // 0.0 = Base Ink, 1.0 = Fully Ignited (primary)
   uniform float uSecondaryIgnition; // 0.0 = Stone-Grey/Ink, 1.0 = Fully Ignited (secondary)
   uniform float uHasMoko;           // 0.0 = NONE (hide tattoo lines), 1.0 = Engraved/Preview
   uniform float uIsMultiTrait;      // 1.0 = 2-Trait Split shader (R=primary, G=secondary)
-  uniform float uIsFiveTrait;       // 1.0 = 5-Trait Split shader (R=mask, G=sector 0..4)
-  uniform float uActiveTraitIndex;  // 0.0..4.0 active Tipua sector when uIsFiveTrait >= 0.5
+  uniform float uIsSectorMulti;     // 1.0 = 3/4/5-Trait Split shader (R=mask, G=sector 0..4)
+  uniform float uActiveSectorBits;  // Bitmask of active Atua sectors (1, 2, 4, 8, 16)
   uniform float uPrimaryActive;     // 0.0 = Dormant stone-grey, 1.0 = Active color
   uniform float uSecondaryActive;   // 0.0 = Dormant stone-grey, 1.0 = Active color
+  uniform float uIsMythic5;         // 1.0 = 5★ Mythic live aura, motes & pāua foil sweep
   uniform float uTime;
   varying vec2 vUv;
 
@@ -42,15 +44,21 @@ const TA_MOKO_FRAGMENT = /* glsl */ `
 
     vec3 finalOutput = baseColor.rgb;
 
-    if (uIsFiveTrait >= 0.5) {
-      // 5-Trait Split Tā Moko Shader (Māui tipua_maui): R = line opacity, G = Atua sector 0..4
+    if (uIsSectorMulti >= 0.5) {
+      // 3/4/5-Trait Split Tā Moko Shader: R = line opacity, G = Atua sector 0..4
       float sector = clamp(floor(mokoData.g * 5.0), 0.0, 4.0);
-      float isActive = step(abs(sector - uActiveTraitIndex), 0.45);
-      vec3 activeGlow = mix(inkColor, uAtuaColor * (1.55 + pulse), uIgnitionProgress);
+      float bitDiv = sector < 0.5 ? 1.0 : sector < 1.5 ? 2.0 : sector < 2.5 ? 4.0 : sector < 3.5 ? 8.0 : 16.0;
+      float isActive = step(0.5, mod(floor(uActiveSectorBits / bitDiv), 2.0));
+      vec3 secCol = uSectorColors[0];
+      if (sector >= 0.5 && sector < 1.5) secCol = uSectorColors[1];
+      else if (sector >= 1.5 && sector < 2.5) secCol = uSectorColors[2];
+      else if (sector >= 2.5 && sector < 3.5) secCol = uSectorColors[3];
+      else if (sector >= 3.5) secCol = uSectorColors[4];
+      vec3 activeGlow = mix(inkColor, secCol * (1.55 + pulse), uIgnitionProgress);
       vec3 mokoCol = mix(stoneGrey, activeGlow, isActive);
       finalOutput = mix(finalOutput, mokoCol, mokoData.r * uHasMoko);
     } else if (uIsMultiTrait >= 0.5) {
-      // Multi-Trait 5-Star Split Tā Moko Shader (e.g. Te Pouākai: TAWHIRIMATEA + TANE_MAHUTA)
+      // Multi-Trait 2-Trait Split Tā Moko Shader (e.g. Te Pouākai, Hinenuitepō, Te Hoata)
       vec3 primaryCol = mix(
         stoneGrey,
         mix(inkColor, uAtuaColor * (1.45 + pulse), uIgnitionProgress),
@@ -67,6 +75,36 @@ const TA_MOKO_FRAGMENT = /* glsl */ `
       vec3 glowingMoko = mix(inkColor, uAtuaColor * (1.5 + pulse), uIgnitionProgress);
       float effectiveMask = mokoData.r * uHasMoko;
       finalOutput = mix(finalOutput, glowingMoko, effectiveMask);
+    }
+
+    if (uIsMythic5 >= 0.5) {
+      // Flowing Atua elemental aura wave
+      float auraWave = sin(uTime * 1.65 + vUv.y * 5.2 + sin(vUv.x * 4.2 + uTime * 1.1)) * 0.5 + 0.5;
+      float edgeGlow = pow(max(abs(vUv.x - 0.5), abs(vUv.y - 0.5)) * 2.0, 2.2);
+      vec3 auraTint = mix(uAtuaColor, uSecondaryAtuaColor, vUv.x);
+      finalOutput += auraTint * auraWave * (0.09 + edgeGlow * 0.22);
+
+      // Rising luminous elemental motes in UV space
+      float mGridX = floor(vUv.x * 9.0);
+      float seed = fract(sin(mGridX * 127.1 + 311.7) * 43758.5453);
+      float speed = 0.16 + seed * 0.16;
+      float moteY = fract(vUv.y - uTime * speed + seed);
+      float moteX = fract(vUv.x * 9.0) - (0.28 + seed * 0.44);
+      float moteDist = length(vec2(moteX * 0.8, (moteY - 0.5) * 3.2));
+      float moteSpark = smoothstep(0.24, 0.0, moteDist) * smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
+      finalOutput += mix(auraTint, vec3(1.0, 0.94, 0.76), 0.45) * moteSpark * 0.42;
+
+      // Slow diagonal iridescent pāua holographic foil sweep
+      float diag = vUv.x * 0.85 + vUv.y * 0.55;
+      float sweepPos = fract(uTime * 0.18);
+      float foilBand = smoothstep(0.18, 0.0, abs(diag - sweepPos * 1.8 + 0.25));
+      vec3 pauaTeal = vec3(0.08, 0.86, 0.78);
+      vec3 pauaViolet = vec3(0.62, 0.34, 0.96);
+      vec3 pauaGold = vec3(0.98, 0.82, 0.36);
+      float fShift = fract(diag * 1.7 + uTime * 0.15);
+      vec3 foilColor = mix(pauaTeal, pauaViolet, smoothstep(0.0, 0.5, fShift));
+      foilColor = mix(foilColor, pauaGold, smoothstep(0.55, 0.95, fShift));
+      finalOutput += foilColor * foilBand * 0.26;
     }
 
     gl_FragColor = vec4(finalOutput, baseColor.a);
@@ -92,19 +130,37 @@ export function getAtuaShaderColor(faction: AtuaFaction): THREE.Color {
   }
 }
 
+export const ATUA_SECTOR_ORDER: readonly AtuaFaction[] = [
+  'TANE_MAHUTA',
+  'TANGAROA',
+  'TAWHIRIMATEA',
+  'TUMATAUENGA',
+  'WHIRO',
+];
+
+export function computeActiveSectorBits(activeTraits: readonly AtuaFaction[]): number {
+  let bits = 0;
+  for (const t of activeTraits) {
+    const idx = ATUA_SECTOR_ORDER.indexOf(t);
+    if (idx >= 0) bits |= 1 << idx;
+  }
+  return bits;
+}
+
 export function createTaMokoMaterial(params: {
   baseTexture: THREE.Texture;
   mokoMask: THREE.Texture;
   faction: AtuaFaction;
   secondaryFaction?: AtuaFaction;
   isMultiTrait?: boolean;
-  isFiveTrait?: boolean;
-  activeTraitIndex?: number;
+  isSectorMulti?: boolean;
+  activeSectorBits?: number;
   primaryActive?: boolean;
   secondaryActive?: boolean;
   hasMoko: boolean;
   ignitionProgress: number;
   secondaryIgnition?: number;
+  isMythic5?: boolean;
 }): THREE.ShaderMaterial {
   const secFaction = params.secondaryFaction ?? params.faction;
   return new THREE.ShaderMaterial({
@@ -115,14 +171,18 @@ export function createTaMokoMaterial(params: {
       uMokoMask: { value: params.mokoMask },
       uAtuaColor: { value: getAtuaShaderColor(params.faction) },
       uSecondaryAtuaColor: { value: getAtuaShaderColor(secFaction) },
+      uSectorColors: {
+        value: ATUA_SECTOR_ORDER.map((f) => getAtuaShaderColor(f)),
+      },
       uIgnitionProgress: { value: params.ignitionProgress },
       uSecondaryIgnition: { value: params.secondaryIgnition ?? (params.secondaryActive ? params.ignitionProgress : 0.0) },
       uHasMoko: { value: params.hasMoko ? 1.0 : 0.0 },
       uIsMultiTrait: { value: params.isMultiTrait ? 1.0 : 0.0 },
-      uIsFiveTrait: { value: params.isFiveTrait ? 1.0 : 0.0 },
-      uActiveTraitIndex: { value: params.activeTraitIndex ?? 0.0 },
+      uIsSectorMulti: { value: params.isSectorMulti ? 1.0 : 0.0 },
+      uActiveSectorBits: { value: params.activeSectorBits ?? 1.0 },
       uPrimaryActive: { value: params.primaryActive === false ? 0.0 : 1.0 },
       uSecondaryActive: { value: params.secondaryActive ? 1.0 : 0.0 },
+      uIsMythic5: { value: params.isMythic5 ? 1.0 : 0.0 },
       uTime: { value: 0 },
     },
     toneMapped: true,

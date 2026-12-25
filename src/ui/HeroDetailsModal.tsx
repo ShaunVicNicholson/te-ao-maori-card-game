@@ -174,7 +174,24 @@ export function HeroDetailsModal({ matchState, side, lang, onClose }: HeroDetail
               {lang === 'MI' ? 'Whakapapa (2 / 4 / 6 / 8 / 10)' : `Whakapapa Abilities — Active Units: ${factionCount}`}
             </h3>
             <div className="hero-wp-grid">
-              {heroDef.whakapapaSkills.map((ws) => {
+              {([2, 4, 6, 8, 10] as const).map((tier) => {
+                const unlocked = heroDef.learnedWhakapapaTiers.includes(tier);
+                const ws = heroDef.whakapapaSkills.find((s) => s.tier === tier);
+                if (!unlocked || !ws) {
+                  return (
+                    <div
+                      key={tier}
+                      className="hero-wp-item is-locked"
+                      data-testid={`hero-wp-tier-${tier}-locked`}
+                    >
+                      <div className="hero-ability-head">
+                        <span className="hero-wp-tier-badge">Tier {tier}</span>
+                        <strong>🔒 Locked</strong>
+                      </div>
+                      <p>Unlocks on higher-★ Heroes (above {heroDef.starLevel}★).</p>
+                    </div>
+                  );
+                }
                 const isMet = factionCount >= ws.tier;
                 const isHighestActive = activeTier === ws.tier;
                 return (

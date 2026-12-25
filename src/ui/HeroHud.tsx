@@ -128,15 +128,24 @@ export function HeroHud({
           <ReoTerm term="Whakapapa" lang={lang} /> ({factionCount})
         </span>
         <div className="wp-tier-row">
-          {([2, 4, 6, 8, 10] as const).map((tier) => (
-            <span
-              key={tier}
-              className={`whakapapa-tier-pip ${factionCount >= tier ? 'active' : ''}`}
-              title={`Whakapapa Tier ${tier}`}
-            >
-              {tier}
-            </span>
-          ))}
+          {([2, 4, 6, 8, 10] as const).map((tier) => {
+            const isUnlocked = heroDef.learnedWhakapapaTiers.includes(tier);
+            const isActive = isUnlocked && factionCount >= tier;
+            return (
+              <span
+                key={tier}
+                className={`whakapapa-tier-pip ${isActive ? 'active' : ''} ${!isUnlocked ? 'is-locked' : ''}`}
+                data-testid={`${side.toLowerCase()}-wp-pip-${tier}`}
+                title={
+                  isUnlocked
+                    ? `Whakapapa Tier ${tier}`
+                    : `Locked on ${heroDef.starLevel}★ Hero`
+                }
+              >
+                {isUnlocked ? tier : `🔒`}
+              </span>
+            );
+          })}
         </div>
       </div>
     </aside>

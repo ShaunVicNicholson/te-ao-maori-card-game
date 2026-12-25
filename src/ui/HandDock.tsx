@@ -3,6 +3,7 @@ import { DEFAULT_CATALOG, getBoardFramingMetrics, getCardDefinition } from '../e
 import type { CardDefinition, KillBorderTier, MatchState } from '../engine/types';
 import { getCardPortraitDataUrl } from '../scene';
 import { UI_STRINGS, type LanguageMode } from './i18n';
+import { MythicCardMedia } from './MythicCardMedia';
 
 interface HandDockProps {
   matchState: MatchState;
@@ -132,7 +133,9 @@ export function HandDock({
             <button
               key={`${entry.cardId}_${idx}`}
               type="button"
-              className={`hand-card hand-faction-${factionKey} kill-border-${killBorder} ${isPlayable ? 'is-ready' : 'is-waiting'} ${isDragging ? 'is-dragging' : ''}`}
+              className={`hand-card hand-faction-${factionKey} kill-border-${killBorder} ${
+                def.rarity === 5 ? 'is-mythic5' : ''
+              } ${isPlayable ? 'is-ready' : 'is-waiting'} ${isDragging ? 'is-dragging' : ''}`}
               style={{
                 transform: isDragging
                   ? `translate(${dx}px, ${dy}px) scale(1.08) rotateY(${tilt.ry}deg)`
@@ -152,7 +155,7 @@ export function HandDock({
               aria-label={`${def.name} (${isReady ? s.ready : `${s.wait} ${entry.currentWait}`})`}
               data-testid={`hand-card-${idx}`}
             >
-              <img src={portraits[entry.cardId]} alt={def.name} draggable={false} />
+              <MythicCardMedia card={def} portraitSrc={portraits[entry.cardId]} />
               <div className={`wait-badge ${isReady ? 'ready' : ''}`}>
                 {isReady ? s.ready : `${entry.currentWait}`}
               </div>

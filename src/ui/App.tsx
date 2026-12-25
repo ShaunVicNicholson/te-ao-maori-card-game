@@ -505,6 +505,7 @@ export function App() {
           lang={lang}
           isFullscreen={isFullscreen}
           fullscreenSupported={fullscreenSupported}
+          isInspectorOpen={Boolean(inspectedEntity)}
           onToggleFullscreen={toggleFullscreen}
           onChangeLang={setLang}
           onInspectHero={(heroId, level) => setInspectedEntity({ kind: 'HERO_DEF', heroId, level })}

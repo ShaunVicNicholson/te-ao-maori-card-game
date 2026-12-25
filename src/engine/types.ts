@@ -25,7 +25,8 @@ export interface MaramatakaState {
 export interface DeckValidationResult {
   isValid: boolean;
   valid: boolean; // Backward-compatible alias for Stage 1 callers
-  isBattleReady: boolean; // true when isValid && cardCount >= 1
+  isBattleReady: boolean; // true when isValid && hasHero && cardCount >= 1
+  hasHero: boolean; // true when 1 valid Hero is slotted in the Active Hero Slot
   cardCount: number;
   unlockedCardSlots: number; // Math.min(10, Math.max(1, accountLevel))
   errors: string[];
@@ -60,7 +61,7 @@ export interface CustomDeckTab {
   tabIndex: number; // 0..5
   unlockLevel: 1 | 5 | 10 | 15 | 20 | 25;
   name: string;
-  heroId: string;
+  heroId: string | null;
   heroLevel: number; // 1..10
   cards: DeckCardEntry[];
   updatedAt: string;
@@ -168,6 +169,8 @@ export type SkillTarget =
 export interface CardSkill {
   id: string;
   name: string;
+  description?: string;
+  reoDescription?: string;
   rank?: number;
   inheritable: boolean;
   unlockLevel: 1 | 5 | 10;
@@ -407,6 +410,7 @@ export interface MatchState {
   sessionRecordDeltas?: Record<string, SessionRecordDelta>;
   careerKillBaseline?: Record<string, number>;
   maramatakaState?: MaramatakaState;
+  maramatakaPhaseShift?: number;
   tidalCycleUsedIds?: string[];
   playerHero: {
     definitionId: string;

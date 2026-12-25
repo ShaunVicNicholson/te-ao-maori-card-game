@@ -245,6 +245,29 @@ export interface UiStrings {
   enemyChoseFierce: string;
   enemyChoseMeasured: string;
   alreadyReadyTurn2: string;
+  deckControlHint: string;
+  dropToAdd: string;
+  dropToRemove: string;
+  dropToEquipHero: string;
+  heroSlotTitle: string;
+  heroSlotEmptyHint: string;
+  slotHeroAndCardPrompt: string;
+  dropToUnequipHero: string;
+  noHeroSlotted: string;
+  clickToSelectHero: string;
+  clickToChangeHero: string;
+  selectHeroTitle: string;
+  equippedBadge: string;
+  dragUpHint: string;
+  heroMenuHint: string;
+  heroSearchPlaceholder: string;
+  sortLabel: string;
+  sortWait: string;
+  sortCost: string;
+  sortRarity: string;
+  sortAtk: string;
+  presetsBtn: string;
+  matchSetupBtn: string;
 }
 
 export const UI_STRINGS: Record<LanguageMode, UiStrings> = {
@@ -346,6 +369,29 @@ export const UI_STRINGS: Record<LanguageMode, UiStrings> = {
     enemyChoseFierce: 'Opponent chose Fierce Challenge (+25 Energy & Lane 1 Terrain)',
     enemyChoseMeasured: 'Opponent chose Measured Response (-1 Wait on an opening card)',
     alreadyReadyTurn2: 'Ready on Turn 2',
+    deckControlHint: 'Left-drag to add • Right-click for details',
+    dropToAdd: 'Drop to Add',
+    dropToRemove: 'Release to Remove',
+    dropToEquipHero: 'Drop to Equip Hero',
+    heroSlotTitle: 'HERO SLOT',
+    heroSlotEmptyHint: 'Drop or Click a Hero',
+    slotHeroAndCardPrompt: 'Slot 1 Hero + at least 1 card to battle',
+    dropToUnequipHero: 'Release to Unequip',
+    noHeroSlotted: 'No Hero Slotted',
+    clickToSelectHero: 'Click to Select Hero',
+    clickToChangeHero: 'Click to Change Hero',
+    selectHeroTitle: 'Select Hero',
+    equippedBadge: 'Equipped',
+    dragUpHint: 'Drag up to add • Right-click for details',
+    heroMenuHint: 'Left-click to equip • Right-click or ⓘ for details',
+    heroSearchPlaceholder: 'Search Hero name, title, skill...',
+    sortLabel: 'Sort',
+    sortWait: 'Wait',
+    sortCost: 'Cost',
+    sortRarity: 'Rarity',
+    sortAtk: 'ATK',
+    presetsBtn: 'Presets',
+    matchSetupBtn: 'Opponent & Order',
   },
   REO_RUA: {
     round: 'Round',
@@ -445,6 +491,29 @@ export const UI_STRINGS: Record<LanguageMode, UiStrings> = {
     enemyChoseFierce: 'Enemy chose Fierce Challenge (+25 Mana & Lane 1 Terrain)',
     enemyChoseMeasured: 'Enemy chose Measured Response (-1 Wait on an opening card)',
     alreadyReadyTurn2: 'Ready on Turn 2',
+    deckControlHint: 'Left-drag to add • Right-click for details',
+    dropToAdd: 'Drop to Add',
+    dropToRemove: 'Release to Remove',
+    dropToEquipHero: 'Drop to Equip Hero',
+    heroSlotTitle: 'HERO SLOT • TE POU RANGATIRA',
+    heroSlotEmptyHint: 'Drop or Click a Hero',
+    slotHeroAndCardPrompt: 'Slot 1 Hero + at least 1 card to battle',
+    dropToUnequipHero: 'Release to Unequip',
+    noHeroSlotted: 'No Hero Slotted',
+    clickToSelectHero: 'Click to Select Hero',
+    clickToChangeHero: 'Click to Change Hero',
+    selectHeroTitle: 'Kōwhiri Rangatira — Select Hero',
+    equippedBadge: 'Equipped',
+    dragUpHint: 'Drag up to add • Right-click for details',
+    heroMenuHint: 'Left-click to equip • Right-click or ⓘ for details',
+    heroSearchPlaceholder: 'Search Hero name, Reo title, skill...',
+    sortLabel: 'Sort',
+    sortWait: 'Wait',
+    sortCost: 'Cost',
+    sortRarity: 'Rarity',
+    sortAtk: 'ATK',
+    presetsBtn: 'Presets',
+    matchSetupBtn: 'Opponent & Turn Order',
   },
   MI: {
     round: 'Rauna',
@@ -544,5 +613,28 @@ export const UI_STRINGS: Record<LanguageMode, UiStrings> = {
     enemyChoseFierce: 'I whiriwhiri te hoariri i te Whakautu Kaha (+25 Mana)',
     enemyChoseMeasured: 'I whiriwhiri te hoariri i te Whakautu Āta Haere (-1 Tatari)',
     alreadyReadyTurn2: 'Rite i te Hurihanga 2',
+    deckControlHint: 'Tō-mauī ki te tāpiri • Pāwhiri-matau mō ngā taipitopito',
+    dropToAdd: 'Tukua kia Tāpiri',
+    dropToRemove: 'Tukua kia Tango',
+    dropToEquipHero: 'Tukua kia Tīpako Rangatira',
+    heroSlotTitle: 'TE POU RANGATIRA',
+    heroSlotEmptyHint: 'Tukua, pāwhiritia rānei he Rangatira',
+    slotHeroAndCardPrompt: 'Tīpakohia 1 Rangatira + 1 kāri kia whawhai',
+    dropToUnequipHero: 'Tukua kia Tangohia',
+    noHeroSlotted: 'Kāore he Rangatira',
+    clickToSelectHero: 'Pāwhiri hei Tīpako Rangatira',
+    clickToChangeHero: 'Pāwhiri hei Huri Rangatira',
+    selectHeroTitle: 'Kōwhiri Rangatira',
+    equippedBadge: 'Kua Tīpakohia',
+    dragUpHint: 'Tōia whakarunga • Pāwhiri-matau mō ngā taipitopito',
+    heroMenuHint: 'Pāwhiri-mauī hei tīpako • Pāwhiri-matau mō ngā taipitopito',
+    heroSearchPlaceholder: 'Rapu Rangatira, taitara, pūkenga...',
+    sortLabel: 'Raupapa',
+    sortWait: 'Tatari',
+    sortCost: 'Utu',
+    sortRarity: 'Whetū',
+    sortAtk: 'Kaha',
+    presetsBtn: 'Ngā Tauira',
+    matchSetupBtn: 'Hoariri & Raupapa',
   },
 };

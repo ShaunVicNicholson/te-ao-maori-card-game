@@ -20,6 +20,7 @@ import {
   type CareerStoreState,
 } from './careerStore';
 import { UI_STRINGS, type LanguageMode } from './i18n';
+import { MythicCardMedia } from './MythicCardMedia';
 
 export type InspectedEntity =
   | { kind: 'HERO'; side: Side }
@@ -184,9 +185,13 @@ export function EntityInspectorModal({
           <div
             className={`hero-modal-portrait kill-border-${displayBorder} ${
               !isHero && localMoko ? 'moko-glow' : ''
-            }`}
+            } ${!isHero && cardDef?.rarity === 5 ? 'is-mythic5' : ''}`}
           >
-            <img src={portraitUrl} alt={name} draggable={false} />
+            {!isHero && cardDef ? (
+              <MythicCardMedia card={cardDef} portraitSrc={portraitUrl} />
+            ) : (
+              <img src={portraitUrl} alt={name} draggable={false} />
+            )}
           </div>
 
           <div className="hero-modal-identity">
@@ -413,13 +418,31 @@ export function EntityInspectorModal({
                   <section className="hero-modal-section">
                     <h3>Whakapapa Abilities — Active Units: {factionCount}</h3>
                     <div className="hero-wp-grid">
-                      {heroDef!.whakapapaSkills.map((ws) => {
+                      {([2, 4, 6, 8, 10] as const).map((tier) => {
+                        const unlocked = heroDef!.learnedWhakapapaTiers.includes(tier);
+                        const ws = heroDef!.whakapapaSkills.find((s) => s.tier === tier);
+                        if (!unlocked || !ws) {
+                          return (
+                            <div
+                              key={tier}
+                              className="hero-wp-item is-locked"
+                              data-testid={`inspector-wp-tier-${tier}-locked`}
+                            >
+                              <div className="hero-ability-head">
+                                <span className="hero-wp-tier-badge">Tier {tier}</span>
+                                <strong>🔒 Locked</strong>
+                              </div>
+                              <p>Unlocks on higher-★ Heroes (above {heroDef!.starLevel}★).</p>
+                            </div>
+                          );
+                        }
                         const isMet = factionCount >= ws.tier;
                         const isHighestActive = activeTier === ws.tier;
                         return (
                           <div
                             key={ws.tier}
                             className={`hero-wp-item ${isMet ? 'is-met' : ''} ${isHighestActive ? 'is-active' : ''}`}
+                            data-testid={`inspector-wp-tier-${ws.tier}`}
                           >
                             <div className="hero-ability-head">
                               <span className="hero-wp-tier-badge">Tier {ws.tier}</span>
@@ -466,7 +489,11 @@ export function EntityInspectorModal({
                               </span>
                             </div>
                             <p>
-                              {sk.effectType} ({sk.value}) → {sk.target}
+                              {lang === 'MI' && sk.reoDescription
+                                ? sk.reoDescription
+                                : sk.description
+                                ? sk.description
+                                : `${sk.effectType} (${sk.value}) → ${sk.target}`}
                             </p>
                           </div>
                         );

@@ -2,7 +2,12 @@ import { useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { DEFAULT_CATALOG, getCardDefinition, getHeroDefinition } from '../engine/catalog';
-import { getBoardFramingMetrics, isGraveyardSealed, isSecondaryTraitActive } from '../engine/combatMath';
+import {
+  getBoardFramingMetrics,
+  getUnitActiveTraits,
+  isGraveyardSealed,
+  isSecondaryTraitActive,
+} from '../engine/combatMath';
 import type { CardDefinition, KillBorderTier, LaneUnit, MatchState, Side } from '../engine/types';
 import { BattleVfx } from './BattleVfx';
 import {
@@ -343,6 +348,7 @@ export function BattlefieldCanvas({
           <group key={lane.laneIndex}>
             {lane.playerSide && (() => {
               const card = getCardDefinition(lane.playerSide.cardId, DEFAULT_CATALOG);
+              const unitActiveTraits = getUnitActiveTraits(matchState, 'PLAYER', lane.playerSide, DEFAULT_CATALOG);
               const secActive =
                 card.traits.length > 1
                   ? isSecondaryTraitActive(matchState, 'PLAYER', lane.playerSide, card.traits[1], DEFAULT_CATALOG)
@@ -357,6 +363,7 @@ export function BattlefieldCanvas({
                   mokoPreview={mokoPreview || metrics.playerActiveWhakapapaTier >= 8}
                   whakapapaActive={metrics.playerActiveWhakapapaTier >= 2}
                   secondaryTraitActive={secActive}
+                  activeTraits={unitActiveTraits}
                   activeTipuaForm={lane.playerSide.activeTipuaForm}
                   killBorder={cardKillBorders?.[lane.playerSide.cardId]}
                   scale={layout.cardScale}
@@ -369,6 +376,7 @@ export function BattlefieldCanvas({
             })()}
             {lane.enemySide && (() => {
               const card = getCardDefinition(lane.enemySide.cardId, DEFAULT_CATALOG);
+              const unitActiveTraits = getUnitActiveTraits(matchState, 'ENEMY', lane.enemySide, DEFAULT_CATALOG);
               const secActive =
                 card.traits.length > 1
                   ? isSecondaryTraitActive(matchState, 'ENEMY', lane.enemySide, card.traits[1], DEFAULT_CATALOG)
@@ -383,6 +391,7 @@ export function BattlefieldCanvas({
                   mokoPreview={mokoPreview || metrics.enemyActiveWhakapapaTier >= 8}
                   whakapapaActive={metrics.enemyActiveWhakapapaTier >= 2}
                   secondaryTraitActive={secActive}
+                  activeTraits={unitActiveTraits}
                   activeTipuaForm={lane.enemySide.activeTipuaForm}
                   killBorder={cardKillBorders?.[lane.enemySide.cardId]}
                   scale={layout.cardScale}

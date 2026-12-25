@@ -6,7 +6,10 @@ export {
   getHeroDomainBackdropTexture,
   getHeroDomainBorderTexture,
   getHeroPortraitDataUrl,
+  resolveAnimatedCardAsset,
   resolveCardTextures,
+  resolveHeroBackdropAsset,
+  type HeroBackdropAsset,
 } from './assetResolver';
 export {
   isAudioMuted,

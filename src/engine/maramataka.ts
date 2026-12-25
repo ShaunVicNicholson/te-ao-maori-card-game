@@ -24,10 +24,12 @@ export const MARAMATAKA_CYCLE: readonly MaramatakaPhaseInfo[] = [
 
 export const MARAMATAKA_ROUNDS_PER_PHASE = 2;
 
-export function getMaramatakaStateForRound(roundNumber: number): MaramatakaState {
+export function getMaramatakaStateForRound(roundNumber: number, phaseShift = 0): MaramatakaState {
   const safeRound = Math.max(1, Math.floor(roundNumber));
   const zeroBased = safeRound - 1;
-  const phaseIndex = Math.floor(zeroBased / MARAMATAKA_ROUNDS_PER_PHASE) % MARAMATAKA_CYCLE.length;
+  const count = MARAMATAKA_CYCLE.length;
+  const baseIndex = Math.floor(zeroBased / MARAMATAKA_ROUNDS_PER_PHASE);
+  const phaseIndex = (((baseIndex + Math.floor(phaseShift)) % count) + count) % count;
   const roundsRemainingInPhase =
     MARAMATAKA_ROUNDS_PER_PHASE - (zeroBased % MARAMATAKA_ROUNDS_PER_PHASE);
   const info = MARAMATAKA_CYCLE[phaseIndex];
@@ -41,7 +43,8 @@ export function getMaramatakaStateForRound(roundNumber: number): MaramatakaState
 }
 
 /**
- * Advances `state.maramatakaState` deterministically from `state.roundNumber` and emits
+ * Advances `state.maramatakaState` deterministically from `state.roundNumber` (plus any manual
+ * `state.maramatakaPhaseShift` from cards like Rona me te Marama) and emits
  * `MARAMATAKA_SHIFTED` whenever the cycle transitions into a new lunar phase.
  */
 export function advanceMaramatakaIfNeeded(
@@ -49,7 +52,7 @@ export function advanceMaramatakaIfNeeded(
   emitFn: (event: EngineEvent) => void
 ): void {
   if (!state.maramatakaState) return;
-  const next = getMaramatakaStateForRound(state.roundNumber);
+  const next = getMaramatakaStateForRound(state.roundNumber, state.maramatakaPhaseShift ?? 0);
   const phaseChanged = next.phaseIndex !== state.maramatakaState.phaseIndex;
   state.maramatakaState = next;
   if (phaseChanged) {
@@ -62,6 +65,30 @@ export function advanceMaramatakaIfNeeded(
       },
     });
   }
+}
+
+/**
+ * Manually shifts the active Maramataka lunar phase forward/backward by `delta` phases
+ * (e.g. Rona me te Marama's ON_DEPLOY ability) and emits `MARAMATAKA_SHIFTED`.
+ */
+export function shiftMaramatakaPhase(
+  state: MatchState,
+  delta: number,
+  emitFn: (event: EngineEvent) => void
+): MaramatakaState {
+  const safeDelta = Math.trunc(delta) || 1;
+  state.maramatakaPhaseShift = (state.maramatakaPhaseShift ?? 0) + safeDelta;
+  const next = getMaramatakaStateForRound(state.roundNumber, state.maramatakaPhaseShift);
+  state.maramatakaState = next;
+  emitFn({
+    type: 'MARAMATAKA_SHIFTED',
+    payload: {
+      phase: next.currentPhase,
+      alignedFaction: next.alignedFaction,
+      roundNumber: state.roundNumber,
+    },
+  });
+  return next;
 }
 
 export function getMaramatakaHealBarrierMultiplier(

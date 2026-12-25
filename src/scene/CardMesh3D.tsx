@@ -4,15 +4,13 @@ import * as THREE from 'three';
 import type { AtuaFaction, CardDefinition, KillBorderTier, LaneUnit, Side } from '../engine/types';
 import { buildUnitBadgeCanvas, resolveCardTextures } from './assetResolver';
 import { CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH } from './boardLayout';
-import { createPauaFresnelMaterial, createTaMokoMaterial, getAtuaShaderColor, shouldShowMoko } from './shaders';
-
-const FIVE_TRAIT_SECTOR_ORDER: readonly AtuaFaction[] = [
-  'TANE_MAHUTA',
-  'TANGAROA',
-  'TAWHIRIMATEA',
-  'TUMATAUENGA',
-  'WHIRO',
-];
+import {
+  computeActiveSectorBits,
+  createPauaFresnelMaterial,
+  createTaMokoMaterial,
+  getAtuaShaderColor,
+  shouldShowMoko,
+} from './shaders';
 
 interface CardMesh3DProps {
   unit: LaneUnit;
@@ -22,6 +20,7 @@ interface CardMesh3DProps {
   mokoPreview: boolean;
   whakapapaActive: boolean;
   secondaryTraitActive?: boolean;
+  activeTraits?: AtuaFaction[];
   activeTipuaForm?: AtuaFaction;
   killBorder?: KillBorderTier;
   scale?: number;
@@ -39,6 +38,7 @@ export function CardMesh3D({
   mokoPreview,
   whakapapaActive,
   secondaryTraitActive = false,
+  activeTraits,
   activeTipuaForm,
   killBorder,
   scale = 1,
@@ -53,10 +53,19 @@ export function CardMesh3D({
   const deployProgress = useRef(0);
   const [hovered, setHovered] = useState(false);
 
+  const isSectorMulti = card.traits.length >= 3;
   const isFiveTrait = card.traits.length >= 5;
   const isMultiTrait = card.traits.length > 1;
   const resolvedTipua = activeTipuaForm ?? card.traits[0];
-  const tipuaIndex = Math.max(0, FIVE_TRAIT_SECTOR_ORDER.indexOf(resolvedTipua));
+  const effectiveActiveTraits =
+    activeTraits && activeTraits.length > 0
+      ? activeTraits
+      : isFiveTrait
+      ? [resolvedTipua]
+      : secondaryTraitActive && card.traits[1]
+      ? [card.traits[0], card.traits[1]]
+      : [card.traits[0]];
+  const activeSectorBits = computeActiveSectorBits(effectiveActiveTraits);
   const { portrait, frame, mokoMask } = useMemo(() => resolveCardTextures(card), [card]);
 
   const badgeTexture = useMemo(() => {
@@ -80,16 +89,17 @@ export function CardMesh3D({
         mokoMask,
         faction: isFiveTrait ? resolvedTipua : card.traits[0],
         secondaryFaction: card.traits[1],
-        isMultiTrait: isMultiTrait && !isFiveTrait,
-        isFiveTrait,
-        activeTraitIndex: tipuaIndex,
+        isMultiTrait: isMultiTrait && !isSectorMulti,
+        isSectorMulti,
+        activeSectorBits,
         primaryActive: true,
         secondaryActive: secondaryTraitActive,
         hasMoko: shouldShowMoko(card, unit, mokoPreview) || isMultiTrait,
-        ignitionProgress: whakapapaActive || mokoPreview || isFiveTrait ? 1.0 : 0.15,
+        ignitionProgress: whakapapaActive || mokoPreview || isSectorMulti ? 1.0 : 0.15,
         secondaryIgnition: secondaryTraitActive || mokoPreview ? 1.0 : 0.0,
+        isMythic5: card.rarity === 5,
       }),
-    [portrait, mokoMask, card, isMultiTrait, isFiveTrait]
+    [portrait, mokoMask, card, isMultiTrait, isSectorMulti]
   );
 
   const pauaMaterial = useMemo(() => createPauaFresnelMaterial(card), [card]);
@@ -105,12 +115,12 @@ export function CardMesh3D({
     const show = shouldShowMoko(card, unit, mokoPreview) || isMultiTrait;
     mokoMaterial.uniforms.uHasMoko.value = show ? 1.0 : 0.0;
     mokoMaterial.uniforms.uSecondaryActive.value = secondaryTraitActive ? 1.0 : 0.0;
-    if (isFiveTrait) {
-      mokoMaterial.uniforms.uAtuaColor.value.copy(getAtuaShaderColor(resolvedTipua));
-      mokoMaterial.uniforms.uActiveTraitIndex.value = tipuaIndex;
-      mokoMaterial.uniforms.uIgnitionProgress.value = 1.65;
+    if (isSectorMulti) {
+      mokoMaterial.uniforms.uAtuaColor.value.copy(getAtuaShaderColor(effectiveActiveTraits[0]));
+      mokoMaterial.uniforms.uActiveSectorBits.value = activeSectorBits;
+      mokoMaterial.uniforms.uIgnitionProgress.value = isFiveTrait ? 1.65 : 1.2;
     }
-  }, [card, unit, mokoPreview, mokoMaterial, isMultiTrait, isFiveTrait, resolvedTipua, tipuaIndex, secondaryTraitActive]);
+  }, [card, unit, mokoPreview, mokoMaterial, isMultiTrait, isSectorMulti, isFiveTrait, activeSectorBits, effectiveActiveTraits, secondaryTraitActive]);
 
   const targetIgnition = mokoPreview
     ? 1.0

@@ -3180,6 +3180,51 @@ body,
   background: rgba(127, 29, 29, 0.45);
 }
 
+.db-filter-pill.is-multi {
+  border-color: rgba(248, 223, 140, 0.55);
+  color: #f8df8c;
+  background: linear-gradient(135deg, rgba(24, 58, 44, 0.45), rgba(58, 32, 82, 0.45));
+}
+
+.db-filter-pill.is-multi.active {
+  border-color: #f8df8c;
+  color: #fff6d1;
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.42), rgba(168, 85, 247, 0.42));
+  box-shadow: 0 0 10px rgba(248, 223, 140, 0.3);
+}
+
+.db2-synergy-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 20px;
+}
+
+.db2-synergy-chip {
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(18, 23, 34, 0.85);
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.db2-synergy-chip.is-multi {
+  border-color: rgba(248, 223, 140, 0.55);
+  color: #f8df8c;
+}
+
+.db2-synergy-chip.is-mythic {
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+
+.db2-col-qty-count.is-in-deck {
+  color: #86efac;
+  font-weight: 800;
+}
+
 .db-wait-legend {
   font-size: 10px;
   color: #dbeafe;
@@ -5196,4 +5241,2478 @@ body,
 .enemy-hand-card.faction-whiro {
   border: 1px solid rgba(192, 116, 255, 0.75);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), 0 0 8px rgba(192, 116, 255, 0.38);
+}
+
+/* ============================================================================
+   Deck Builder UX Upgrade — Scrollable 88-Card 5:7 Portrait Grid,
+   Scrollable 10-Hero Framed Portrait Strip, Right-Click & Hold-Drag Ghost
+   ============================================================================ */
+
+/* Active Hero Drop Zone in Deck Builder Header */
+.db2-active-hero-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(241, 201, 107, 0.55);
+  background: rgba(16, 22, 34, 0.92);
+  color: #fff6de;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.db2-active-hero-slot img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.db2-active-hero-slot.is-drop-target {
+  box-shadow: 0 0 0 2px rgba(241, 201, 107, 0.55), 0 0 16px rgba(241, 201, 107, 0.35);
+  animation: dbDropPulse 1.1s ease-in-out infinite;
+}
+
+.db2-active-hero-slot.is-drop-over {
+  transform: scale(1.06);
+  border-color: #4ef09a !important;
+  box-shadow: 0 0 0 2px #4ef09a, 0 0 22px rgba(78, 240, 154, 0.65);
+}
+
+/* Subtle control discovery hint in Hero header bar */
+.db2-control-hint {
+  font-size: 9.5px;
+  color: rgba(244, 239, 228, 0.62);
+  margin-left: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Scrollable Framed Portrait Hero Box Strip (All 10 Heroes) */
+.db2-hero-carousel-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+
+.db2-hero-arrow {
+  display: inline-flex;
+  flex: 0 0 26px;
+  height: auto;
+  min-height: 54px;
+  border-radius: 8px;
+  border: 1px solid rgba(241, 201, 107, 0.45);
+  background: rgba(20, 26, 38, 0.94);
+  color: #fde9b3;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.db2-hero-arrow:hover {
+  background: rgba(241, 201, 107, 0.18);
+  border-color: #f1c96b;
+}
+
+.db2-hero-scroll-window {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 3px 2px 6px;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(241, 201, 107, 0.45) rgba(10, 14, 22, 0.6);
+}
+
+.db2-hero-scroll-window::-webkit-scrollbar {
+  height: 7px;
+}
+
+.db2-hero-scroll-window::-webkit-scrollbar-track {
+  background: rgba(10, 14, 22, 0.6);
+  border-radius: 999px;
+}
+
+.db2-hero-scroll-window::-webkit-scrollbar-thumb {
+  background: rgba(241, 201, 107, 0.45);
+  border-radius: 999px;
+}
+
+.db2-hero-scroll-window::-webkit-scrollbar-thumb:hover {
+  background: rgba(241, 201, 107, 0.72);
+}
+
+.db2-hero-card-box {
+  flex: 0 0 132px;
+  height: 152px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(160deg, rgba(22, 28, 40, 0.96), rgba(11, 15, 24, 0.98));
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-drag: none;
+  touch-action: pan-x;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.db2-hero-card-box:hover {
+  transform: translateY(-2px);
+}
+
+.db2-hero-card-box:active {
+  cursor: grabbing;
+}
+
+.db2-hero-card-box.is-five-star {
+  background: linear-gradient(160deg, rgba(42, 34, 22, 0.96), rgba(15, 19, 30, 0.98));
+}
+
+.db2-hero-card-art {
+  position: relative;
+  flex: 0 0 88px;
+  width: 100%;
+  background: #0b0f17;
+  overflow: hidden;
+}
+
+.db2-hero-card-art img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.db2-hero-card-stars {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(8, 11, 18, 0.88);
+  color: #f8d568;
+  font-size: 8.5px;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.db2-hero-card-fac {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(8, 11, 18, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: inline-grid;
+  place-items: center;
+  font-size: 9.5px;
+}
+
+.db2-hero-card-lv {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(8, 11, 18, 0.92);
+  border: 1px solid #f1c96b;
+  color: #fff6de;
+  font-size: 8.5px;
+  font-weight: 800;
+}
+
+.db2-hero-card-info {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(241, 201, 107, 0.55);
+  background: rgba(8, 11, 18, 0.92);
+  color: #fde9b3;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.db2-hero-card-body {
+  flex: 1;
+  min-height: 0;
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.db2-hero-card-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #f8f4ea;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.db2-hero-card-reo {
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.92;
+}
+
+/* Scrollable 88-Card Readable 5:7 Portrait Collection Grid */
+.db-card-grid.db2-card-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  align-content: start;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(241, 201, 107, 0.48) rgba(10, 14, 22, 0.6);
+}
+
+.db-card-grid.db2-card-grid::-webkit-scrollbar {
+  width: 9px;
+}
+
+.db-card-grid.db2-card-grid::-webkit-scrollbar-track {
+  background: rgba(10, 14, 22, 0.6);
+  border-radius: 999px;
+}
+
+.db-card-grid.db2-card-grid::-webkit-scrollbar-thumb {
+  background: rgba(241, 201, 107, 0.48);
+  border-radius: 999px;
+  border: 2px solid rgba(10, 14, 22, 0.6);
+}
+
+.db-card-grid.db2-card-grid::-webkit-scrollbar-thumb:hover {
+  background: rgba(241, 201, 107, 0.78);
+}
+
+.db-card-grid.db2-card-grid .db-card-tile {
+  border-width: 1.5px;
+  border-radius: 11px;
+  user-select: none;
+  -webkit-user-drag: none;
+  touch-action: pan-y;
+  cursor: grab;
+  min-height: 222px;
+}
+
+.db-card-grid.db2-card-grid .db-card-tile:active {
+  cursor: grabbing;
+}
+
+.db-card-grid.db2-card-grid .db-card-art-wrap {
+  aspect-ratio: 5 / 4.8;
+  flex-shrink: 0;
+}
+
+.db-card-grid.db2-card-grid .db-card-art {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.db-card-grid.db2-card-grid .db-card-body {
+  flex: 1;
+  padding: 7px 8px 6px;
+  gap: 3px;
+  justify-content: space-between;
+}
+
+.db-card-grid.db2-card-grid .db-card-name {
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.4em;
+}
+
+.db-card-grid.db2-card-grid .db-card-stars {
+  font-size: 10px;
+}
+
+.db-card-grid.db2-card-grid .db-card-stats {
+  font-size: 11px;
+}
+
+.db-card-grid.db2-card-grid .db2-col-qty-btn {
+  height: 24px;
+  font-size: 14px;
+}
+
+/* Keep Curve Stack Dock compact so Hero strip + 88-card portrait grid have room */
+.db2-horiz-dock {
+  flex: 0 0 215px;
+  min-height: 175px;
+  max-height: 230px;
+}
+
+/* Deck Tray & Draggable Item States */
+.db2-stack-strip,
+.db2-compact-row,
+.db2-plinth.is-filled {
+  user-select: none;
+  -webkit-user-drag: none;
+  cursor: grab;
+}
+
+.db2-stack-strip:active,
+.db2-compact-row:active,
+.db2-plinth.is-filled:active {
+  cursor: grabbing;
+}
+
+@keyframes dbDropPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(241, 201, 107, 0.35), inset 0 0 18px rgba(241, 201, 107, 0.08); }
+  50% { box-shadow: 0 0 0 2px rgba(78, 240, 154, 0.72), inset 0 0 26px rgba(78, 240, 154, 0.16); }
+}
+
+.db2-horiz-dock.is-drop-target,
+.db2-classic-sidebar.is-drop-target,
+.db2-slots-tray.is-drop-target {
+  border-color: rgba(241, 201, 107, 0.85) !important;
+  animation: dbDropPulse 1.1s ease-in-out infinite;
+}
+
+.db2-horiz-dock.is-drop-over,
+.db2-classic-sidebar.is-drop-over,
+.db2-slots-tray.is-drop-over {
+  border-color: #4ef09a !important;
+  box-shadow: 0 0 0 2px #4ef09a, 0 0 28px rgba(78, 240, 154, 0.42), inset 0 0 32px rgba(78, 240, 154, 0.18) !important;
+}
+
+.db2-horiz-dock.is-remove-ready,
+.db2-classic-sidebar.is-remove-ready,
+.db2-slots-tray.is-remove-ready {
+  border-color: rgba(248, 113, 113, 0.75) !important;
+  box-shadow: 0 0 0 1.5px rgba(248, 113, 113, 0.55) !important;
+}
+
+/* Floating Left-Click Hold-and-Drag Ghost Preview */
+.db2-drag-ghost {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  transform: translate(-50%, -62%) scale(1.04) rotate(-2deg);
+  width: 132px;
+  border-radius: 10px;
+  border: 2px solid #f1c96b;
+  background: rgba(12, 16, 24, 0.94);
+  overflow: hidden;
+  opacity: 0.92;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.72), 0 0 18px rgba(241, 201, 107, 0.35);
+}
+
+.db2-drag-ghost.is-ready-drop {
+  border-color: #4ef09a;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.76), 0 0 24px rgba(78, 240, 154, 0.65);
+}
+
+.db2-drag-ghost.is-remove {
+  border-color: #f87171;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.76), 0 0 24px rgba(248, 113, 113, 0.65);
+}
+
+.db2-drag-ghost img {
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  display: block;
+}
+
+.db2-drag-ghost-meta {
+  padding: 5px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+
+.db2-drag-ghost-meta strong {
+  font-size: 10.5px;
+  color: #fff6de;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.db2-drag-ghost-meta span {
+  font-size: 9px;
+  font-weight: 800;
+  color: #4ef09a;
+}
+
+.db2-drag-ghost.is-remove .db2-drag-ghost-meta span {
+  color: #fca5a5;
+}
+
+/* Mobile Landscape (844×390) — compact Hero boxes + scrollable readable card grid */
+@media (max-height: 460px), (max-width: 920px) {
+  .db2-header {
+    padding: 3px 6px;
+    gap: 5px;
+    overflow: hidden;
+  }
+
+  .db2-header .db-header-left {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .db2-header .db-title {
+    font-size: 10.5px;
+    max-width: 148px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .db2-header .db-header-right {
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .db2-header .lang-btn {
+    padding: 2px 5px;
+    font-size: 8.5px;
+  }
+
+  .db2-active-hero-slot {
+    display: none;
+  }
+
+  .db2-control-hint {
+    display: none;
+  }
+
+  .db2-hero-card-box {
+    flex: 0 0 104px;
+    height: 70px;
+    border-radius: 8px;
+  }
+
+  .db2-hero-card-art {
+    flex: 0 0 42px;
+  }
+
+  .db2-hero-card-body {
+    padding: 2px 4px;
+  }
+
+  .db2-hero-card-name {
+    font-size: 9px;
+    -webkit-line-clamp: 1;
+  }
+
+  .db2-hero-card-reo {
+    display: none;
+  }
+
+  .db2-hero-card-stars {
+    font-size: 7px;
+  }
+
+  .db2-hero-card-info {
+    width: 16px;
+    height: 16px;
+    font-size: 9px;
+  }
+
+  .db2-hero-arrow {
+    flex: 0 0 22px;
+    min-height: 44px;
+    font-size: 10px;
+  }
+
+  .db2-horiz-top {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .db2-hero-strip {
+    padding: 3px 6px;
+    gap: 3px;
+  }
+
+  .db-card-grid.db2-card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 6px;
+    padding: 6px;
+    min-height: 168px;
+    flex: 1 0 168px;
+  }
+
+  .db-card-grid.db2-card-grid .db-card-tile {
+    min-height: 168px;
+  }
+
+  .db-card-grid.db2-card-grid .db-card-name {
+    font-size: 10px;
+  }
+
+  .db2-horiz-dock {
+    flex: 0 0 106px;
+    min-height: 98px;
+    max-height: 114px;
+  }
+}
+
+/* ============================================================================
+   25-Hero Starter Ladder — Rarity Filter Pills & Locked Whakapapa Tier Pips
+   ============================================================================ */
+
+.db2-hero-rarity-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.db2-hero-star-pill.active {
+  border-color: #f8d568;
+  color: #fff6d1;
+  background: rgba(248, 213, 104, 0.22);
+}
+
+.db2-hero-wp-pips {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.db2-hero-wp-pip {
+  flex: 1 1 0;
+  text-align: center;
+  font-size: 7.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(12, 16, 24, 0.9);
+  color: #dbeafe;
+}
+
+.db2-hero-wp-pip.is-locked {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.28);
+  background: rgba(8, 10, 16, 0.55);
+}
+
+.whakapapa-tier-pip.is-locked {
+  opacity: 0.36;
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  background: rgba(8, 10, 16, 0.65) !important;
+  color: rgba(255, 255, 255, 0.55) !important;
+  font-size: 7.5px;
+}
+
+.hero-wp-item.is-locked {
+  opacity: 0.5;
+  border-style: dashed;
+  background: rgba(10, 12, 18, 0.72);
+}
+
+.hero-wp-item.is-locked .hero-wp-tier-badge {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-muted);
+}
+
+@media (max-height: 460px), (max-width: 920px) {
+  .db2-hero-wp-pips {
+    display: none;
+  }
+  .db2-hero-rarity-group {
+    margin-left: 2px;
+    padding-left: 4px;
+  }
+  .db2-hero-star-pill {
+    padding: 1px 4px;
+    font-size: 8.5px;
+  }
+}
+
+/* ============================================================================
+   Dedicated Active Hero Slot (1 Hero Slot + 10 Card Slots Across All 3 Views)
+   ============================================================================ */
+
+/* Curve Stack Dock: [ Hero Slot | Wait 2/4/6 Columns | Validation & Launch ] */
+.db2-horiz-dock {
+  grid-template-columns: 162px minmax(0, 1fr) minmax(255px, 305px);
+}
+
+/* Slot Grid Composite: [ Hero Slot | 5x2 10-Card Plinth Grid ] */
+.db2-slots-composite {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  gap: 8px;
+  padding: 7px 8px;
+  overflow: hidden;
+}
+
+.db2-slots-composite .db2-plinth-grid {
+  padding: 0;
+}
+
+.db2-sidebar-hero-wrap {
+  padding: 6px 6px 2px;
+  flex-shrink: 0;
+}
+
+.db-hero-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  border: 1.5px solid rgba(241, 201, 107, 0.48);
+  background: linear-gradient(160deg, rgba(22, 27, 40, 0.96), rgba(10, 14, 22, 0.98));
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-drag: none;
+  min-height: 0;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.db-hero-slot.is-empty {
+  border-style: dashed;
+  border-color: rgba(241, 201, 107, 0.52);
+  background: radial-gradient(circle at center, rgba(241, 201, 107, 0.08), rgba(10, 14, 22, 0.92));
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  padding: 10px;
+}
+
+.db-hero-slot-icon {
+  font-size: 22px;
+  opacity: 0.72;
+}
+
+.db-hero-slot-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fde9b3;
+  letter-spacing: 0.04em;
+}
+
+.db-hero-slot-hint {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+
+.db-hero-slot.is-filled {
+  cursor: grab;
+}
+
+.db-hero-slot.is-filled:active {
+  cursor: grabbing;
+}
+
+.db-hero-slot-dock,
+.db-hero-slot-plinth {
+  height: 100%;
+}
+
+.db-hero-slot-sidebar {
+  flex-direction: row;
+  height: 92px;
+}
+
+.db-hero-slot-sidebar .db-hero-slot-art {
+  flex: 0 0 82px;
+  height: 100%;
+}
+
+.db-hero-slot-sidebar.is-empty {
+  flex-direction: row;
+  gap: 8px;
+  height: 68px;
+}
+
+.db-hero-slot-art {
+  position: relative;
+  flex: 1 1 56%;
+  min-height: 64px;
+  background: #0b0f17;
+  overflow: hidden;
+}
+
+.db-hero-slot-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.db-hero-slot-stars {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(8, 11, 18, 0.88);
+  color: #f8d568;
+  font-size: 8.5px;
+}
+
+.db-hero-slot-hp {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(8, 11, 18, 0.9);
+  color: #86efac;
+  font-size: 8.5px;
+  font-weight: 800;
+}
+
+.db-hero-slot-unequip,
+.db-hero-slot-inspect {
+  position: absolute;
+  top: 4px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(8, 11, 18, 0.92);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.db-hero-slot-unequip {
+  right: 4px;
+  border: 1px solid rgba(248, 113, 113, 0.72);
+  color: #fecaca;
+}
+
+.db-hero-slot-inspect {
+  right: 27px;
+  border: 1px solid rgba(241, 201, 107, 0.62);
+  color: #fde9b3;
+}
+
+.db-hero-slot-body {
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.db-hero-slot-sidebar .db-hero-slot-body {
+  flex: 1;
+}
+
+.db-hero-slot-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff6de;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.db-hero-slot-reo {
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.db-hero-slot-lv-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.db-slot-lv-btn {
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(14, 18, 28, 0.92);
+  color: var(--text-muted);
+  font-size: 8.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.db-slot-lv-btn.active {
+  border-color: #f1c96b;
+  background: rgba(241, 201, 107, 0.22);
+  color: #fff6de;
+}
+
+.db-slot-lv-tag {
+  margin-left: auto;
+  font-size: 9px;
+  font-weight: 800;
+  color: #fde9b3;
+}
+
+/* Drop-zone highlights strictly scoped to Hero Slot vs. Card Slots */
+.db-hero-slot.is-drop-target,
+.db2-wait-columns.is-drop-target,
+.db2-list-scroll.is-drop-target,
+.db2-plinth-grid.is-drop-target {
+  border-radius: 10px;
+  outline: 2px dashed rgba(241, 201, 107, 0.85);
+  outline-offset: -2px;
+  animation: dbDropPulse 1.1s ease-in-out infinite;
+}
+
+.db-hero-slot.is-drop-over,
+.db2-wait-columns.is-drop-over,
+.db2-list-scroll.is-drop-over,
+.db2-plinth-grid.is-drop-over {
+  border-radius: 10px;
+  outline: 2px solid #4ef09a;
+  outline-offset: -2px;
+  box-shadow: 0 0 24px rgba(78, 240, 154, 0.45), inset 0 0 26px rgba(78, 240, 154, 0.18) !important;
+}
+
+.db-hero-slot.is-remove-ready,
+.db2-wait-columns.is-remove-ready,
+.db2-list-scroll.is-remove-ready,
+.db2-plinth-grid.is-remove-ready {
+  border-radius: 10px;
+  outline: 2px solid rgba(248, 113, 113, 0.8);
+  outline-offset: -2px;
+}
+
+@media (max-height: 460px), (max-width: 920px) {
+  .db2-horiz-dock {
+    grid-template-columns: 112px minmax(0, 1fr) 210px;
+  }
+  .db2-slots-composite {
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 5px;
+    padding: 4px;
+  }
+  .db-hero-slot-body {
+    padding: 3px 4px;
+  }
+  .db-hero-slot-reo,
+  .db-hero-slot-lv-row {
+    display: none;
+  }
+}
+
+/* ============================================================================
+   Two-Tier Vertical Deck-Stage + Bottom Horizontal Card Conveyor +
+   Click-Hero Selection Menu Modal (Section 10 Item #5)
+   ============================================================================ */
+
+.deckbuilder-overlay.db3-overlay {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #070a10;
+}
+
+.deckbuilder-overlay.db3-overlay .db-header.db2-header,
+.deckbuilder-overlay.db3-overlay .db2-sub-bar {
+  position: relative;
+  z-index: 2;
+  background: rgba(8, 12, 18, 0.66);
+  backdrop-filter: blur(10px);
+}
+
+/* Tier 2: Upper Active Deck Stage (Full Width, 1 Hero Slot + 10 Card Slots) */
+.db3-stage {
+  --slot-h: clamp(156px, min(22.2vh, calc((100vw - 80px) / 5.4)), 275px);
+  --slot-w: calc(var(--slot-h) * 5 / 7);
+  --deck-gap: clamp(8px, 1vh, 12px);
+  position: relative;
+  z-index: 2;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 12px;
+  overflow: hidden;
+}
+
+.db3-deck-row {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.db3-stage-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: rgba(8, 12, 18, 0.54);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(218, 182, 108, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 42px rgba(0, 0, 0, 0.48);
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* Left Anchor — Pixel-Flush Active Hero Panel matching 2×5 Grid Height */
+.db3-hero-slot {
+  position: relative;
+  height: calc(var(--slot-h) * 2 + var(--deck-gap));
+  width: clamp(200px, calc(var(--slot-w) * 1.52), 305px);
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  padding: 10px;
+  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 2px solid rgba(241, 201, 107, 0.52);
+  background: linear-gradient(160deg, rgba(14, 18, 28, 0.84), rgba(7, 10, 16, 0.88));
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.db3-hero-slot:hover {
+  transform: translateY(-2px);
+}
+
+.db3-hero-slot.is-empty {
+  border-style: dashed;
+  border-color: rgba(241, 201, 107, 0.65);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(241, 201, 107, 0.14), rgba(10, 14, 22, 0.94) 72%);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 16px 14px;
+  box-shadow: inset 0 0 28px rgba(241, 201, 107, 0.08);
+}
+
+.db3-hero-empty-crown {
+  font-size: 32px;
+  filter: drop-shadow(0 2px 8px rgba(241, 201, 107, 0.4));
+}
+
+.db3-hero-empty-eyebrow {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(244, 239, 228, 0.68);
+}
+
+.db3-hero-empty-cta {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #fde9b3;
+  line-height: 1.25;
+}
+
+.db3-hero-slot-art {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.db3-hero-slot-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.db3-hero-slot-stars {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(8, 11, 18, 0.9);
+  color: #f8d568;
+  font-size: 9.5px;
+  line-height: 1.25;
+  border: 1px solid rgba(248, 213, 104, 0.35);
+}
+
+.db3-hero-slot-hp {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(8, 11, 18, 0.92);
+  color: #86efac;
+  font-size: 9.5px;
+  font-weight: 800;
+  border: 1px solid rgba(134, 239, 172, 0.35);
+}
+
+.db3-hero-slot-unequip,
+.db3-hero-slot-inspect {
+  position: absolute;
+  top: 6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(8, 11, 18, 0.92);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.db3-hero-slot-unequip {
+  right: 6px;
+  border: 1px solid rgba(248, 113, 113, 0.72);
+  color: #fecaca;
+}
+
+.db3-hero-slot-inspect {
+  right: 32px;
+  border: 1px solid rgba(241, 201, 107, 0.65);
+  color: #fde9b3;
+}
+
+.db3-hero-slot-body {
+  flex: 0 0 auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+}
+
+.db3-hero-slot-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.db3-hero-slot-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff6de;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.db3-hero-hp-pill {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(16, 48, 32, 0.85);
+  border: 1px solid rgba(134, 239, 172, 0.45);
+  color: #86efac;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.db3-hero-slot-reo {
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-top: -3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.db3-hero-slot-lv-row {
+  display: flex;
+  gap: 4px;
+}
+
+.db3-hero-slot-lv-row .db-slot-lv-btn {
+  flex: 1;
+  text-align: center;
+  padding: 4px 0;
+  font-size: 10.5px;
+  border-radius: 6px;
+}
+
+.db3-hero-slot .db2-hero-wp-pips {
+  gap: 4px;
+  margin-top: 0;
+}
+
+.db3-hero-slot .db2-hero-wp-pip {
+  padding: 3px 0;
+  font-size: 10px;
+  border-radius: 5px;
+}
+
+.db3-hero-change-pill {
+  padding: 4px 8px;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fde9b3;
+  background: rgba(241, 201, 107, 0.11);
+  border: 1px solid rgba(241, 201, 107, 0.34);
+  letter-spacing: 0.02em;
+}
+
+/* Center-Right Spacious 10-Card Deck Stage */
+.db3-cards-stage {
+  flex: 0 0 auto;
+  height: calc(var(--slot-h) * 2 + var(--deck-gap));
+  width: calc(var(--slot-w) * 5 + var(--deck-gap) * 4);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: rgba(13, 17, 25, 0.86);
+  border: 1.5px solid rgba(218, 182, 108, 0.28);
+  padding: 10px;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.db3-cards-stage.is-slot-grid {
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 10px;
+  overflow: visible;
+}
+
+.db3-cards-stage.db3-curve-stage,
+.db3-cards-stage.db3-list-stage {
+  min-width: min(640px, 60vw);
+}
+
+.db3-cards-stage.is-drop-target {
+  outline: 2px dashed rgba(241, 201, 107, 0.85);
+  outline-offset: 4px;
+  animation: dbDropPulse 1.1s ease-in-out infinite;
+}
+
+.db3-cards-stage.is-drop-over {
+  outline: 2px solid #4ef09a;
+  outline-offset: 4px;
+  box-shadow: 0 0 28px rgba(78, 240, 154, 0.42), inset 0 0 32px rgba(78, 240, 154, 0.16);
+}
+
+.db3-cards-stage.is-remove-ready {
+  outline: 2px solid rgba(248, 113, 113, 0.78);
+  outline-offset: 4px;
+}
+
+/* Default Slot Grid: Exact 5:7 Playing Cards (2 rows × 5 columns) */
+.db3-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(5, var(--slot-w));
+  grid-template-rows: repeat(2, var(--slot-h));
+  gap: var(--deck-gap);
+  overflow: visible;
+}
+
+.db3-slot-card {
+  position: relative;
+  width: var(--slot-w);
+  height: var(--slot-h);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(16, 21, 31, 0.92);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.db3-slot-card.is-locked {
+  border-style: dashed;
+  opacity: 0.52;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.db3-slot-card.is-open {
+  border-style: dashed;
+  border-color: rgba(241, 201, 107, 0.36);
+  background: rgba(8, 12, 18, 0.46);
+  align-items: center;
+  justify-content: center;
+  color: rgba(244, 239, 228, 0.48);
+}
+
+.db3-slot-num {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.db3-slot-plus {
+  font-size: 24px;
+  color: rgba(241, 201, 107, 0.45);
+}
+
+.db3-slot-card.is-filled {
+  cursor: grab;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.db3-slot-card.is-filled:active {
+  cursor: grabbing;
+}
+
+.db3-slot-art {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  background: #0a0e16;
+  overflow: hidden;
+}
+
+.db3-slot-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.db3-slot-cost-badge {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(8, 11, 18, 0.9);
+  border: 1px solid rgba(241, 201, 107, 0.45);
+  color: #fde68a;
+  font-size: 9.5px;
+  font-weight: 800;
+}
+
+.db3-slot-remove,
+.db3-slot-info {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(8, 11, 18, 0.92);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.db3-slot-remove {
+  top: 4px;
+  right: 4px;
+  border: 1px solid rgba(248, 113, 113, 0.72);
+  color: #fecaca;
+}
+
+.db3-slot-info {
+  bottom: 4px;
+  right: 4px;
+  border: 1px solid rgba(241, 201, 107, 0.58);
+  color: #fde9b3;
+}
+
+.db3-slot-meta {
+  flex: 0 0 auto;
+  padding: 4px 6px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(9, 12, 19, 0.96);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.db3-slot-name {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #f8f4ea;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.db3-slot-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+/* Curve Stack & Compact List inside Upper Stage */
+.db3-wait-columns {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.db3-list-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  align-content: start;
+  gap: 6px;
+}
+
+/* Compact Deck Telemetry & Match Setup Strip */
+.db3-telemetry-bar {
+  position: relative;
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: rgba(8, 12, 18, 0.62);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(218, 182, 108, 0.36);
+  flex-wrap: nowrap;
+}
+
+.db3-tel-chip {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(20, 26, 38, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.db3-tel-chip span {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.db3-tel-chip strong {
+  font-size: 13px;
+  color: #fff6de;
+}
+
+.db3-tel-chip .mauri-val {
+  color: #48d6ff;
+}
+
+.db3-tel-meter {
+  min-width: 120px;
+  max-width: 180px;
+  flex: 0 1 155px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.db3-tel-wait {
+  min-width: 135px;
+}
+
+.db3-tel-meter-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.db3-tel-meter-top .is-over {
+  color: #f87171;
+}
+
+.db3-bar-track {
+  height: 6px;
+}
+
+.db3-popover-anchor {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.db3-setup-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(241, 201, 107, 0.42);
+  background: rgba(22, 28, 42, 0.94);
+  color: #fde9b3;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.db3-setup-btn.active {
+  border-color: #f1c96b;
+  background: rgba(241, 201, 107, 0.2);
+}
+
+.db3-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 95;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: linear-gradient(160deg, rgba(20, 24, 34, 0.98), rgba(10, 13, 20, 0.99));
+  border: 1px solid rgba(241, 201, 107, 0.58);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.78);
+  min-width: 260px;
+}
+
+.db3-opponent-popover {
+  min-width: 300px;
+}
+
+.db3-popover-title {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #fde9b3;
+  margin-bottom: 6px;
+}
+
+.db3-val-pill {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.db3-val-pill.is-valid {
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  background: rgba(6, 78, 59, 0.36);
+  color: #a7f3d0;
+}
+
+.db3-val-pill.is-invalid {
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  background: rgba(127, 29, 29, 0.38);
+  color: #fecaca;
+}
+
+.db3-val-pill.is-draft {
+  border: 1px solid rgba(241, 201, 107, 0.45);
+  background: rgba(120, 88, 22, 0.28);
+  color: #fde68a;
+}
+
+.db3-launch-btn {
+  flex-shrink: 0;
+  padding: 8px 18px;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Tier 3: Bottom Full-Width Sideways Scrolling Card Conveyor */
+.db3-conveyor-dock {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 12px 8px;
+  border-top: 1.5px solid rgba(241, 201, 107, 0.42);
+  background: rgba(8, 12, 18, 0.66);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+.db3-conveyor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.db3-conveyor-toolbar .db-filter-pill {
+  padding: 3px 6px;
+  font-size: 10px;
+}
+
+.db3-search-wrap {
+  flex: 0 1 165px;
+  min-width: 120px;
+}
+
+.db3-filter-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.db3-sort-cluster {
+  padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.db3-sort-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-right: 1px;
+}
+
+.db3-sort-pill.active {
+  border-color: #60a5fa;
+  background: rgba(96, 165, 250, 0.2);
+  color: #dbeafe;
+}
+
+.db3-toolbar-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.db3-conveyor-rail {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.db3-rail-arrow {
+  flex: 0 0 38px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1.5px solid rgba(241, 201, 107, 0.5);
+  background: linear-gradient(180deg, rgba(26, 32, 46, 0.96), rgba(14, 18, 28, 0.98));
+  color: #fde9b3;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.db3-rail-arrow:hover {
+  background: linear-gradient(180deg, rgba(241, 201, 107, 0.26), rgba(241, 201, 107, 0.12));
+  border-color: #f1c96b;
+  transform: scale(1.03);
+}
+
+.db3-rail-arrow:active {
+  transform: scale(0.97);
+}
+
+.db3-scroll-btn {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(241, 201, 107, 0.45);
+  background: rgba(20, 26, 38, 0.95);
+  color: #fde9b3;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.db3-scroll-btn:hover {
+  background: rgba(241, 201, 107, 0.2);
+  border-color: #f1c96b;
+}
+
+.db3-conveyor-strip {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 6px;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(241, 201, 107, 0.5) rgba(10, 14, 22, 0.65);
+}
+
+.db3-conveyor-strip::-webkit-scrollbar {
+  height: 7px;
+}
+
+.db3-conveyor-strip::-webkit-scrollbar-track {
+  background: rgba(10, 14, 22, 0.65);
+  border-radius: 999px;
+}
+
+.db3-conveyor-strip::-webkit-scrollbar-thumb {
+  background: rgba(241, 201, 107, 0.5);
+  border-radius: 999px;
+}
+
+.db3-conveyor-card {
+  flex: 0 0 auto;
+  width: clamp(132px, 9.8vw, 144px);
+  aspect-ratio: 5 / 7;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  border-width: 1.5px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-drag: none;
+  touch-action: pan-x;
+  cursor: grab;
+}
+
+.db3-conveyor-card:active {
+  cursor: grabbing;
+}
+
+.db3-conveyor-art {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  background: #0b0f17;
+  overflow: hidden;
+}
+
+.db3-conveyor-art .db-card-art {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.db3-conveyor-body {
+  flex: 0 0 auto;
+  padding: 4px 6px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(11, 15, 23, 0.96);
+}
+
+.db3-conveyor-name {
+  font-size: 10px;
+  font-weight: 800;
+  color: #f8f4ea;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.25em;
+}
+
+.db3-empty-conveyor {
+  width: 100%;
+  padding: 36px 16px;
+  text-align: center;
+}
+
+/* Click-Hero Selection Menu Modal (z-index: 100 — above DB 90, below Inspector 110) */
+.db3-hero-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(5, 7, 12, 0.82);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.db3-hero-menu-modal {
+  width: min(1180px, 95vw);
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: linear-gradient(165deg, rgba(22, 19, 18, 0.98), rgba(11, 15, 24, 0.99));
+  border: 1.5px solid rgba(241, 201, 107, 0.68);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.84), 0 0 32px rgba(241, 201, 107, 0.14);
+  overflow: hidden;
+}
+
+.db3-hero-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid rgba(241, 201, 107, 0.25);
+  padding-bottom: 8px;
+}
+
+.db3-hero-menu-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.db3-hero-menu-title-wrap h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fde9b3;
+}
+
+.db3-hero-menu-close {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(241, 201, 107, 0.5);
+  background: rgba(20, 25, 36, 0.95);
+  color: #fde9b3;
+  font-size: 18px;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.db3-hero-menu-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.db3-hero-search {
+  flex: 0 0 200px;
+}
+
+.db3-hero-menu-strip {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 2px 10px;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(241, 201, 107, 0.55) rgba(10, 14, 22, 0.65);
+}
+
+.db3-hero-menu-strip::-webkit-scrollbar {
+  height: 8px;
+}
+
+.db3-hero-menu-strip::-webkit-scrollbar-track {
+  background: rgba(10, 14, 22, 0.65);
+  border-radius: 999px;
+}
+
+.db3-hero-menu-strip::-webkit-scrollbar-thumb {
+  background: rgba(241, 201, 107, 0.55);
+  border-radius: 999px;
+}
+
+.db3-hero-menu-card {
+  flex: 0 0 184px;
+  width: 184px;
+  aspect-ratio: 5 / 7;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(160deg, rgba(22, 28, 42, 0.96), rgba(9, 12, 20, 0.99));
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.db3-hero-menu-card:hover {
+  transform: translateY(-3px);
+}
+
+.db3-hero-menu-card.is-five-star {
+  background: linear-gradient(160deg, rgba(44, 34, 22, 0.96), rgba(14, 18, 28, 0.99));
+}
+
+.db3-hero-menu-art {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.db3-hero-menu-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.db3-hero-menu-info {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(241, 201, 107, 0.65);
+  background: rgba(8, 11, 18, 0.92);
+  color: #fde9b3;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.db3-equipped-badge {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(8, 11, 18, 0.94);
+  border: 1px solid #f1c96b;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.db3-hero-menu-body {
+  flex: 0 0 auto;
+  padding: 6px 8px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(9, 12, 19, 0.96);
+}
+
+.db3-hero-menu-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff6de;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.db3-hero-menu-reo {
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.db3-hero-menu-skill {
+  font-size: 9px;
+  color: rgba(244, 239, 228, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Mobile Landscape (844×390) — Locked 100dvh, Zero Outer Scrollbars */
+@media (max-height: 460px), (max-width: 920px) {
+  .db3-stage {
+    --slot-h: clamp(56px, 16vh, 72px);
+    --deck-gap: 4px;
+    padding: 4px 6px 3px;
+    gap: 4px;
+  }
+
+  .db3-stage-frame {
+    padding: 4px 6px;
+    gap: 6px;
+    border-radius: 10px;
+  }
+
+  .db3-hero-slot {
+    width: clamp(92px, calc(var(--slot-w) * 1.9), 116px);
+    padding: 4px;
+    gap: 3px;
+    border-radius: 9px;
+  }
+
+  .db3-hero-empty-crown {
+    font-size: 18px;
+  }
+
+  .db3-hero-empty-eyebrow {
+    font-size: 7px;
+  }
+
+  .db3-hero-empty-cta {
+    font-size: 9.5px;
+  }
+
+  .db3-hero-slot-body {
+    gap: 2px;
+  }
+
+  .db3-hero-slot-name {
+    font-size: 9.5px;
+  }
+
+  .db3-hero-hp-pill {
+    font-size: 7.5px;
+    padding: 1px 3px;
+  }
+
+  .db3-hero-slot-reo,
+  .db3-hero-slot-lv-row,
+  .db3-hero-change-pill {
+    display: none;
+  }
+
+  .db3-hero-slot-unequip,
+  .db3-hero-slot-inspect {
+    width: 16px;
+    height: 16px;
+    font-size: 9px;
+    top: 2px;
+  }
+
+  .db3-hero-slot-inspect {
+    right: 20px;
+  }
+
+  .db3-hero-slot-stars {
+    font-size: 7px;
+    padding: 0 3px;
+    top: 2px;
+    left: 2px;
+  }
+
+  .db3-cards-stage {
+    padding: 4px;
+    border-radius: 9px;
+  }
+
+  .db3-cards-stage.is-slot-grid {
+    padding: 0;
+  }
+
+  .db3-slot-card {
+    border-radius: 6px;
+  }
+
+  .db3-slot-meta {
+    padding: 2px 3px;
+  }
+
+  .db3-slot-name {
+    font-size: 7.5px;
+  }
+
+  .db3-slot-stats {
+    display: none;
+  }
+
+  .db3-slot-remove,
+  .db3-slot-info {
+    width: 15px;
+    height: 15px;
+    font-size: 8.5px;
+  }
+
+  .db3-slot-cost-badge,
+  .db3-slot-art .db-card-wait {
+    font-size: 7px;
+    padding: 0 3px;
+  }
+
+  .db3-telemetry-bar {
+    padding: 3px 6px;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .db3-tel-chip {
+    padding: 2px 6px;
+    gap: 4px;
+  }
+
+  .db3-tel-chip span {
+    font-size: 8px;
+  }
+
+  .db3-tel-chip strong {
+    font-size: 10px;
+  }
+
+  .db3-tel-meter {
+    min-width: 82px;
+    flex: 0 0 88px;
+  }
+
+  .db3-tel-wait {
+    display: none;
+  }
+
+  .db3-setup-btn {
+    padding: 3px 6px;
+    font-size: 9px;
+  }
+
+  .db3-val-pill {
+    font-size: 9px;
+    padding: 2px 6px;
+  }
+
+  .db3-launch-btn {
+    padding: 4px 10px;
+    font-size: 10px;
+  }
+
+  .db3-conveyor-dock {
+    padding: 4px 6px 4px;
+    gap: 4px;
+  }
+
+  .db3-conveyor-toolbar {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .db3-rail-arrow {
+    flex: 0 0 24px;
+    font-size: 16px;
+    border-radius: 7px;
+  }
+
+  .db3-search-wrap {
+    flex: 0 0 120px;
+    min-width: 105px;
+  }
+
+  .db3-conveyor-card {
+    flex: 0 0 auto;
+    width: 74px;
+    border-radius: 7px;
+  }
+
+  .db3-conveyor-body {
+    padding: 2px 3px;
+    gap: 1px;
+  }
+
+  .db3-conveyor-name {
+    font-size: 7.5px;
+    -webkit-line-clamp: 1;
+    min-height: 0;
+  }
+
+  .db3-conveyor-card .db2-trait-crest-row,
+  .db3-conveyor-card .db-card-stats {
+    display: none;
+  }
+
+  .db3-conveyor-card .db2-col-qty-btn {
+    height: 16px;
+    font-size: 10px;
+  }
+
+  .db3-conveyor-card .db-card-wait,
+  .db3-conveyor-card .db-card-cost {
+    font-size: 7px;
+    padding: 0 3px;
+  }
+
+  .db3-conveyor-card .db-card-info {
+    width: 15px;
+    height: 15px;
+    font-size: 8.5px;
+  }
+
+  .db3-conveyor-strip {
+    gap: 6px;
+    padding-bottom: 3px;
+  }
+
+  .db3-hint {
+    display: none;
+  }
+
+  .db3-hero-menu-backdrop {
+    padding: 8px;
+  }
+
+  .db3-hero-menu-modal {
+    padding: 8px 10px 10px;
+    gap: 6px;
+    max-height: 94dvh;
+  }
+
+  .db3-hero-menu-card {
+    flex: 0 0 132px;
+    width: 132px;
+  }
+
+  .db3-hero-menu-name {
+    font-size: 10px;
+  }
+
+  .db3-hero-menu-skill {
+    display: none;
+  }
+}
+
+/* ============================================================================
+   Full-Screen Equipped Hero Backdrop (1★–4★ Static / 5★ Living Animated)
+   & GPU-Accelerated 5★ Mythic Card Animations
+   ============================================================================ */
+
+.db3-hero-backdrop-root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: #060910;
+}
+
+.db3-backdrop-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 380ms ease;
+}
+
+.db3-backdrop-layer.is-active {
+  opacity: 1;
+  animation: db3BackdropFadeIn 380ms ease both;
+}
+
+.db3-backdrop-layer.is-fading-out {
+  opacity: 0;
+}
+
+@keyframes db3BackdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.db3-backdrop-canvas,
+.db3-backdrop-media {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.db3-backdrop-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(0, 0, 0, 0.08) 0%, rgba(5, 8, 14, 0.52) 72%, rgba(4, 6, 10, 0.78) 100%);
+  pointer-events: none;
+}
+
+/* 5★ Mythic Animated Creature Cards — GPU-Accelerated Aura, Motes, Moko & Pāua Foil */
+.mythic5-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  contain: layout paint style;
+  display: block;
+}
+
+.mythic5-media img,
+.mythic5-media video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.mythic5-base-img {
+  position: relative;
+  z-index: 0;
+}
+
+.mythic5-aura {
+  position: absolute;
+  inset: -12%;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 70%, var(--mythic-primary, #f1c96b), transparent 58%),
+    radial-gradient(circle at 75% 28%, var(--mythic-secondary, #3ef09b), transparent 54%);
+  opacity: 0.24;
+  mix-blend-mode: screen;
+  animation: mythicAuraPulse 4.6s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.mythic5-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(255, 245, 200, 0.92) 0 1.3px, transparent 2.4px),
+    radial-gradient(circle, var(--mythic-primary, #f1c96b) 0 1.4px, transparent 2.6px),
+    radial-gradient(circle, var(--mythic-secondary, #2ce2f5) 0 1.1px, transparent 2.2px);
+  background-size: 56px 96px, 74px 128px, 64px 112px;
+  background-position: 8px 18px, 32px 54px, 44px 80px;
+  opacity: 0.62;
+  mix-blend-mode: screen;
+  animation: mythicMotesRise 7.2s linear infinite;
+  will-change: transform, opacity;
+}
+
+.mythic5-moko-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--mythic-primary, #3ef09b) 48%,
+    var(--mythic-secondary, #f1c96b) 54%,
+    transparent 100%
+  );
+  opacity: 0.16;
+  mix-blend-mode: screen;
+  animation: mythicMokoSweep 3.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.mythic5-paua-foil {
+  position: absolute;
+  inset: -40%;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    120deg,
+    transparent 34%,
+    rgba(30, 224, 208, 0.34) 44%,
+    rgba(164, 96, 255, 0.34) 50%,
+    rgba(248, 212, 104, 0.36) 56%,
+    transparent 66%
+  );
+  mix-blend-mode: color-dodge;
+  opacity: 0.72;
+  animation: mythicPauaFoil 5.4s linear infinite;
+  will-change: transform;
+}
+
+.is-mythic5 {
+  animation: mythicBorderGlow 3.6s ease-in-out infinite;
+}
+
+.db2-stack-strip.is-mythic5,
+.db2-compact-row.is-mythic5 {
+  background: linear-gradient(
+    90deg,
+    rgba(38, 30, 18, 0.92),
+    rgba(20, 26, 38, 0.94),
+    rgba(32, 22, 46, 0.92)
+  );
+  box-shadow: inset 0 0 12px rgba(241, 201, 107, 0.18);
+}
+
+.mythic5-media.is-paused *,
+.mythic5-media.is-paused {
+  animation-play-state: paused !important;
+}
+
+@keyframes mythicAuraPulse {
+  0% {
+    opacity: 0.16;
+    transform: scale(0.98) translate3d(0, 4%, 0);
+  }
+  100% {
+    opacity: 0.34;
+    transform: scale(1.06) translate3d(0, -4%, 0);
+  }
+}
+
+@keyframes mythicMotesRise {
+  0% {
+    transform: translate3d(0, 16%, 0);
+    opacity: 0.25;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  80% {
+    opacity: 0.62;
+  }
+  100% {
+    transform: translate3d(0, -28%, 0);
+    opacity: 0.15;
+  }
+}
+
+@keyframes mythicMokoSweep {
+  0% {
+    transform: translate3d(0, 90%, 0);
+    opacity: 0.08;
+  }
+  50% {
+    opacity: 0.24;
+  }
+  100% {
+    transform: translate3d(0, -90%, 0);
+    opacity: 0.06;
+  }
+}
+
+@keyframes mythicPauaFoil {
+  0% {
+    transform: translate3d(-48%, -20%, 0);
+  }
+  100% {
+    transform: translate3d(48%, 20%, 0);
+  }
+}
+
+@keyframes mythicBorderGlow {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(241, 201, 107, 0.25), 0 6px 16px rgba(0, 0, 0, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(72, 232, 210, 0.42), 0 0 22px rgba(241, 201, 107, 0.35), 0 8px 18px rgba(0, 0, 0, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mythic5-media *,
+  .is-mythic5,
+  .db3-backdrop-layer {
+    animation: none !important;
+    transition: none !important;
+  }
 }

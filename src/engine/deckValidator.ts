@@ -10,7 +10,7 @@ export const MOKO_TIER_MAURI_BONUS: Record<MokoTier, number> = {
 };
 
 export interface ActiveDeckMauriPowerInput {
-  heroId: string;
+  heroId: string | null;
   heroStarLevel?: number;
   heroLevel?: number; // 1..10 shard progression level (defaults to 1)
   heroGearPower?: number;
@@ -30,13 +30,16 @@ export function calculateActiveDeckMauriPower(
   input: ActiveDeckMauriPowerInput,
   catalog: CardCatalog = DEFAULT_CATALOG
 ): number {
-  const heroDef = getHeroDefinition(input.heroId, catalog);
-  const heroStarLevel = input.heroStarLevel ?? heroDef.starLevel;
-  const heroLevel = Math.max(1, Math.min(10, input.heroLevel ?? 1));
-  const heroGearPower = input.heroGearPower ?? 0;
+  let heroPower = 0;
+  if (input.heroId) {
+    const heroDef = getHeroDefinition(input.heroId, catalog);
+    const heroStarLevel = input.heroStarLevel ?? heroDef.starLevel;
+    const heroLevel = Math.max(1, Math.min(10, input.heroLevel ?? 1));
+    const heroGearPower = input.heroGearPower ?? 0;
 
-  // Cosmetic-safe guarantee: equippedKillBorder adds strictly 0
-  const heroPower = heroStarLevel * 200 + heroLevel * 120 + heroGearPower;
+    // Cosmetic-safe guarantee: equippedKillBorder adds strictly 0
+    heroPower = heroStarLevel * 200 + heroLevel * 120 + heroGearPower;
+  }
   let cardsPower = 0;
 
   if (input.cardInstances && input.cardInstances.length > 0) {

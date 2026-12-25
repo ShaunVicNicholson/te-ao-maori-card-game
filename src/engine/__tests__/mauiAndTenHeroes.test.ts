@@ -69,22 +69,31 @@ function makeState(overrides: Partial<MatchState> = {}): MatchState {
 }
 
 describe('10 Heroes (2 per Atua) & Māui 5-Trait Creature Conversion', () => {
-  it('removes hero_maui_01 from heroes and provides exactly 10 Heroes (5×4★ + 5×5★, 2 per Atua)', () => {
-    expect(cardsJson.heroes).toHaveLength(10);
+  it('removes hero_maui_01 from heroes and provides 25 Heroes (5 per Atua across 1★–5★)', () => {
+    expect(cardsJson.heroes).toHaveLength(25);
     expect(cardsJson.heroes.some((h) => h.id === 'hero_maui_01')).toBe(false);
     expect(resolveValidHeroId('hero_maui_01')).toBe('hero_tumatauenga_02');
 
     const factions: AtuaFaction[] = ['TANE_MAHUTA', 'WHIRO', 'TANGAROA', 'TAWHIRIMATEA', 'TUMATAUENGA'];
     for (const fac of factions) {
       const group = cardsJson.heroes.filter((h) => h.faction === fac);
-      expect(group).toHaveLength(2);
-      expect(group.filter((h) => h.starLevel === 4)).toHaveLength(1);
-      expect(group.filter((h) => h.starLevel === 5)).toHaveLength(1);
+      expect(group).toHaveLength(5);
+      for (const star of [1, 2, 3, 4, 5]) {
+        expect(group.filter((h) => h.starLevel === star)).toHaveLength(1);
+      }
     }
 
     for (const hero of cardsJson.heroes) {
-      expect(hero.learnedWhakapapaTiers).toEqual([2, 4, 6, 8, 10]);
-      expect(hero.whakapapaSkills).toHaveLength(5);
+      const expectedTiers =
+        hero.starLevel === 1
+          ? [2, 4]
+          : hero.starLevel === 2
+          ? [2, 4, 6]
+          : hero.starLevel === 3
+          ? [2, 4, 6, 8]
+          : [2, 4, 6, 8, 10];
+      expect(hero.learnedWhakapapaTiers).toEqual(expectedTiers);
+      expect(hero.whakapapaSkills).toHaveLength(expectedTiers.length);
       expect(hero.activeSkill.levelMilestones.lv1).toBeTruthy();
       expect(hero.activeSkill.levelMilestones.lv5).toBeTruthy();
       expect(hero.activeSkill.levelMilestones.lv10).toBeTruthy();
@@ -105,7 +114,7 @@ describe('10 Heroes (2 per Atua) & Māui 5-Trait Creature Conversion', () => {
     expect(maui.skills.every((s) => s.inheritable === false)).toBe(true);
   });
 
-  it('enforces max 1 Multi-Trait card in validateDeck() (blocking Te Pouākai + Māui together)', () => {
+  it('allows multiple Multi-Trait cards (Māui + Te Pouākai + duplicate Māui) freely under Space-Limit-Only rules', () => {
     const soloMaui = validateDeck('hero_tane_01', ['tipua_maui', 'tane_kauri_scout'], {
       accountLevel: 25,
       catalog: DEFAULT_CATALOG,
@@ -116,15 +125,13 @@ describe('10 Heroes (2 per Atua) & Māui 5-Trait Creature Conversion', () => {
       accountLevel: 25,
       catalog: DEFAULT_CATALOG,
     });
-    expect(dupMaui.isValid).toBe(false);
-    expect(dupMaui.errors.some((e) => /Multi-Trait/i.test(e))).toBe(true);
+    expect(dupMaui.isValid, dupMaui.errors.join('; ')).toBe(true);
 
     const bothMulti = validateDeck('hero_tawhirimatea_01', ['tipua_maui', 'tawhiri_te_pouakai'], {
       accountLevel: 25,
       catalog: DEFAULT_CATALOG,
     });
-    expect(bothMulti.isValid).toBe(false);
-    expect(bothMulti.errors.some((e) => /Multi-Trait/i.test(e))).toBe(true);
+    expect(bothMulti.isValid, bothMulti.errors.join('; ')).toBe(true);
   });
 
   it('aligns Māui to dominant Whakapapa (+1 Wildcard) across all 5 forms and reshifts on 100-Mana Hero Skill & Revive', () => {

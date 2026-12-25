@@ -69,9 +69,9 @@ function makeStage2State(overrides: Partial<MatchState> = {}, enableMaramataka =
 }
 
 describe('Stage 2 Roster & Schema Completeness', () => {
-  it('contains all 10 Heroes, 36 Creatures (35 Faction + 5-Trait Māui), bilingual bios, and all Stage 2 skill IDs', () => {
-    expect(cardsJson.heroes).toHaveLength(10);
-    expect(cardsJson.cards).toHaveLength(36);
+  it('contains all 25 Heroes (5 per Atua), 88 Creatures (76 Faction + 12 Multi-Trait), bilingual bios, and all Stage 2 skill IDs', () => {
+    expect(cardsJson.heroes).toHaveLength(25);
+    expect(cardsJson.cards).toHaveLength(88);
 
     const skillIds = new Set(cardsJson.cards.flatMap((c) => c.skills.map((s) => s.id)));
     for (const id of STAGE2_CREATURE_SKILL_IDS) {
@@ -79,10 +79,18 @@ describe('Stage 2 Roster & Schema Completeness', () => {
     }
 
     for (const hero of cardsJson.heroes) {
+      const expectedTiers =
+        hero.starLevel === 1
+          ? [2, 4]
+          : hero.starLevel === 2
+          ? [2, 4, 6]
+          : hero.starLevel === 3
+          ? [2, 4, 6, 8]
+          : [2, 4, 6, 8, 10];
       expect(hero.bio.length).toBeGreaterThan(20);
       expect(hero.reoBio.length).toBeGreaterThan(20);
-      expect(hero.learnedWhakapapaTiers).toEqual([2, 4, 6, 8, 10]);
-      expect(hero.whakapapaSkills).toHaveLength(5);
+      expect(hero.learnedWhakapapaTiers).toEqual(expectedTiers);
+      expect(hero.whakapapaSkills).toHaveLength(expectedTiers.length);
       expect(hero.activeSkill.levelMilestones.lv1).toBeTruthy();
       expect(hero.activeSkill.levelMilestones.lv5).toBeTruthy();
       expect(hero.activeSkill.levelMilestones.lv10).toBeTruthy();
@@ -620,7 +628,7 @@ describe('Pure Deck Validator (validateDeck) & 6 Stage 2 Preset Decks', () => {
     expect(hybrid.factionBreakdown.TANE_MAHUTA).toBeGreaterThanOrEqual(5);
   });
 
-  it('rejects decks violating slot count, cost cap, Mythic cap, Epic cap, Multi-Trait cap, and copy limits', () => {
+  it('enforces ONLY slot count and cost cap (Space-Limit-Only freedom for Mythics, Epics, Multi-Trait, and copies)', () => {
     // 0 cards allowed while drafting (isBattleReady: false)
     const emptyDraft = validateDeck('hero_tane_01', []);
     expect(emptyDraft.isValid).toBe(true);
@@ -636,7 +644,7 @@ describe('Pure Deck Validator (validateDeck) & 6 Stage 2 Preset Decks', () => {
     expect(lowCost.isValid).toBe(false);
     expect(lowCost.errors.some((e) => e.includes('exceeds limit'))).toBe(true);
 
-    // >2 Mythics (5★)
+    // >2 Mythics (5★) allowed when cost & slots fit
     const threeMythics = [
       'tane_forest_taniwha',
       'whiro_rarohenga_lord',
@@ -649,9 +657,9 @@ describe('Pure Deck Validator (validateDeck) & 6 Stage 2 Preset Decks', () => {
       'tane_tohunga_healer',
       'tane_patupaiarehe_weaver',
     ];
-    expect(validateDeck('hero_tane_01', threeMythics).errors.some((e) => e.includes('Mythic'))).toBe(true);
+    expect(validateDeck('hero_tane_01', threeMythics, { maxDeckCost: 120 }).isValid).toBe(true);
 
-    // >3 Epics (4★)
+    // >3 Epics (4★) allowed when cost & slots fit
     const fourEpics = [
       'tane_totara_warden',
       'tane_totara_warden',
@@ -664,9 +672,9 @@ describe('Pure Deck Validator (validateDeck) & 6 Stage 2 Preset Decks', () => {
       'tane_tohunga_healer',
       'tane_tohunga_healer',
     ];
-    expect(validateDeck('hero_tane_01', fourEpics).errors.some((e) => e.includes('Epic'))).toBe(true);
+    expect(validateDeck('hero_tane_01', fourEpics, { maxDeckCost: 120 }).isValid).toBe(true);
 
-    // Duplicate 5★ Mythic
+    // Duplicate 5★ Multi-Trait Mythics allowed when cost & slots fit
     const dupMythic = [
       'tawhiri_te_pouakai',
       'tawhiri_te_pouakai',
@@ -679,12 +687,10 @@ describe('Pure Deck Validator (validateDeck) & 6 Stage 2 Preset Decks', () => {
       'tawhiri_uira_striker',
       'tawhiri_uira_striker',
     ];
-    const dupRes = validateDeck('hero_tawhirimatea_01', dupMythic);
-    expect(dupRes.isValid).toBe(false);
-    expect(dupRes.errors.some((e) => e.includes('max 1 copy'))).toBe(true);
-    expect(dupRes.errors.some((e) => e.includes('Multi-Trait'))).toBe(true);
+    const dupRes = validateDeck('hero_tawhirimatea_01', dupMythic, { maxDeckCost: 120 });
+    expect(dupRes.isValid, dupRes.errors.join('; ')).toBe(true);
 
-    // 3 copies of 2★ card
+    // 3 copies of 2★ card allowed when cost & slots fit
     const threeCopies = [
       'tane_kauri_scout',
       'tane_kauri_scout',
@@ -697,7 +703,7 @@ describe('Pure Deck Validator (validateDeck) & 6 Stage 2 Preset Decks', () => {
       'tane_patupaiarehe_weaver',
       'tane_totara_warden',
     ];
-    expect(validateDeck('hero_tane_01', threeCopies).errors.some((e) => e.includes('max 2 copy'))).toBe(true);
+    expect(validateDeck('hero_tane_01', threeCopies, { maxDeckCost: 120 }).isValid).toBe(true);
 
     // Also validates OwnedCardInstance[] input and scales mauriPowerRating
     const instances: OwnedCardInstance[] = STAGE2_PRESET_DECKS[0].cardIds.map((cardId, i) => ({

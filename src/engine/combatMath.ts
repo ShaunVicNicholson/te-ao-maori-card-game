@@ -77,7 +77,18 @@ export function getLaneStatuses(state: MatchState, side: Side, laneIndex: number
   return side === 'PLAYER' ? lane.playerLaneStatuses : lane.enemyLaneStatuses;
 }
 
-export function getActiveWhakapapaTier(factionCount: number): 0 | 2 | 4 | 6 | 8 | 10 {
+export function getActiveWhakapapaTier(
+  factionCount: number,
+  learnedTiers?: readonly number[]
+): 0 | 2 | 4 | 6 | 8 | 10 {
+  if (learnedTiers && learnedTiers.length > 0) {
+    const met = learnedTiers.filter((t) => t <= factionCount).sort((a, b) => b - a);
+    const highest = met[0];
+    if (highest === 10 || highest === 8 || highest === 6 || highest === 4 || highest === 2) {
+      return highest;
+    }
+    return 0;
+  }
   if (factionCount >= 10) return 10;
   if (factionCount >= 8) return 8;
   if (factionCount >= 6) return 6;
@@ -394,9 +405,12 @@ export function applyDamageToUnit(
 }
 
 /**
- * Reconciles passive adjacency auras (Patupaiarehe Aura: +140 ATK & +140 Max HP to adjacent
- * TANE_MAHUTA allies). Respects MAKUTU_SEAL (blocks positive buffs) and prevents double-stacking
- * or stat leaks across restacks, deaths, and cleanses.
+ * Reconciles passive auras:
+ * - Patupaiarehe Aura: +value ATK & Max HP to adjacent TANE_MAHUTA allies.
+ * - Toroa Aura (`toroa_aura_*`): +value ATK & Max HP to adjacent TANGAROA allies.
+ * - Tā Moko Empowerment (`ta_moko_empowerment`): +160 ATK & +200 Max HP to ALL living friendly
+ *   units whose `mokoTier !== 'NONE'`.
+ * Respects MAKUTU_SEAL (blocks positive buffs) and prevents double-stacking or leaks.
  */
 export function reconcilePassiveAuras(state: MatchState, catalog: CardCatalog): void {
   const sides: Side[] = ['PLAYER', 'ENEMY'];
@@ -409,20 +423,41 @@ export function reconcilePassiveAuras(state: MatchState, catalog: CardCatalog): 
       const source = getLaneUnit(state, side, laneIdx);
       if (!source || source.currentHp <= 0) continue;
       const sourceDef = getCardDefinition(source.cardId, catalog);
-      const auraSkills = getActiveSkills(source, sourceDef).filter(
+      const activeSkills = getActiveSkills(source, sourceDef);
+
+      // 1. Adjacency faction auras (Patupaiarehe -> TANE_MAHUTA; Toroa -> TANGAROA)
+      const adjAuraSkills = activeSkills.filter(
         (s) => s.trigger === 'PASSIVE' && s.effectType === 'BUFF' && s.target === 'ADJACENT_ALLIES'
       );
-      if (auraSkills.length === 0) continue;
+      for (const skill of adjAuraSkills) {
+        const reqFaction: AtuaFaction = skill.id.startsWith('toroa_aura')
+          ? 'TANGAROA'
+          : PATUPAIAREHE_TRAIT;
+        for (const targetIdx of [laneIdx - 1, laneIdx + 1]) {
+          if (targetIdx < 0 || targetIdx >= laneCount) continue;
+          const target = getLaneUnit(state, side, targetIdx);
+          if (!target || target.currentHp <= 0) continue;
+          if (hasStatus(target, 'MAKUTU_SEAL')) continue;
+          if (!getUnitActiveTraits(state, side, target, catalog).includes(reqFaction)) continue;
+          expectedAtk[targetIdx] += skill.value;
+          expectedHp[targetIdx] += skill.value;
+        }
+      }
 
-      const buffValue = auraSkills.reduce((sum, s) => sum + s.value, 0);
-      for (const targetIdx of [laneIdx - 1, laneIdx + 1]) {
-        if (targetIdx < 0 || targetIdx >= laneCount) continue;
-        const target = getLaneUnit(state, side, targetIdx);
-        if (!target || target.currentHp <= 0) continue;
-        if (hasStatus(target, 'MAKUTU_SEAL')) continue;
-        if (!getUnitActiveTraits(state, side, target, catalog).includes(PATUPAIAREHE_TRAIT)) continue;
-        expectedAtk[targetIdx] += buffValue;
-        expectedHp[targetIdx] += buffValue;
+      // 2. Mataora's Tā Moko Empowerment (team-wide passive for mokoTier !== 'NONE')
+      const mokoSkill = activeSkills.find((s) => s.id === 'ta_moko_empowerment');
+      if (mokoSkill) {
+        const atkBonus = mokoSkill.value || 160;
+        const hpBonus = 200;
+        for (let targetIdx = 0; targetIdx < laneCount; targetIdx++) {
+          const target = getLaneUnit(state, side, targetIdx);
+          if (!target || target.currentHp <= 0) continue;
+          if (hasStatus(target, 'MAKUTU_SEAL')) continue;
+          const tDef = getCardDefinition(target.cardId, catalog);
+          if (tDef.mokoTier === 'NONE') continue;
+          expectedAtk[targetIdx] += atkBonus;
+          expectedHp[targetIdx] += hpBonus;
+        }
       }
     }
 
@@ -562,11 +597,21 @@ export function getUnitActiveTraits(
     return [unit.activeTipuaForm ?? resolveDominantWhakapapaFaction(state, side, catalog, unit.instanceId)];
   }
   const active: AtuaFaction[] = [def.traits[0]];
-  for (let i = 1; i < def.traits.length; i++) {
-    const sec = def.traits[i];
+  if (def.traits.length === 2) {
+    const sec = def.traits[1];
     if (isSecondaryTraitActive(state, side, unit, sec, catalog)) {
       active.push(sec);
     }
+    return active;
+  }
+  // For 3–4 trait Legends, activate up to the top 2 board-supported secondary traits
+  const supported = def.traits
+    .slice(1)
+    .map((sec) => ({ trait: sec, count: countPrimaryFactionUnits(state, side, sec, catalog) }))
+    .filter((entry) => entry.count >= 2)
+    .sort((a, b) => b.count - a.count || DETERMINISTIC_ATUA_ORDER.indexOf(a.trait) - DETERMINISTIC_ATUA_ORDER.indexOf(b.trait));
+  for (let i = 0; i < Math.min(2, supported.length); i++) {
+    active.push(supported[i].trait);
   }
   return active;
 }
@@ -716,14 +761,26 @@ export function getUnitDodgeChance(
   const def = getCardDefinition(unit.cardId, catalog);
   let dodge = 0;
   for (const skill of getActiveSkills(unit, def)) {
-    if (skill.trigger === 'PASSIVE' && skill.effectType === 'DODGE') {
+    if (skill.trigger === 'PASSIVE' && skill.effectType === 'DODGE' && skill.id !== 'ikatere_tide_aura') {
       dodge += skill.value;
     }
   }
   const activeTraits = getUnitActiveTraits(state, side, unit, catalog);
   const isTangaroa = activeTraits.includes('TANGAROA');
-  if (isTangaroa && getLaneTerrain(state, side, laneIndex) === 'TANGAROA') {
+  const onSurgingTide = getLaneTerrain(state, side, laneIndex) === 'TANGAROA';
+  if (isTangaroa && onSurgingTide) {
     dodge += 10;
+    // Ikatere Tide Aura grants bonus Dodge to all Tangaroa allies on Surging Tide
+    for (let li = 0; li < state.lanes.length; li++) {
+      const ally = getLaneUnit(state, side, li);
+      if (!ally || ally.currentHp <= 0) continue;
+      const allyDef = getCardDefinition(ally.cardId, catalog);
+      const ikatere = getActiveSkills(ally, allyDef).find((s) => s.id === 'ikatere_tide_aura');
+      if (ikatere) {
+        dodge += ikatere.value;
+        break;
+      }
+    }
   }
   dodge += getMaramatakaTangaroaDodgeBonus(state, isTangaroa);
   if (def.traits.length >= 5 && unit.activeTipuaForm === 'TANE_MAHUTA') {
@@ -735,6 +792,48 @@ export function getUnitDodgeChance(
     }
   }
   return Math.max(0, Math.min(70, dodge));
+}
+
+export function hasEternalAnchor(state: MatchState, side: Side, catalog: CardCatalog): boolean {
+  for (let i = 0; i < state.lanes.length; i++) {
+    const unit = getLaneUnit(state, side, i);
+    if (!unit || unit.currentHp <= 0) continue;
+    const def = getCardDefinition(unit.cardId, catalog);
+    if (getActiveSkills(unit, def).some((s) => s.id === 'eternal_anchor')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function unitHasSpellImmunity(unit: LaneUnit, catalog: CardCatalog): boolean {
+  const def = getCardDefinition(unit.cardId, catalog);
+  return getActiveSkills(unit, def).some((s) => s.id === 'immunity_tapu');
+}
+
+export function getSweepRatio(unit: LaneUnit, catalog: CardCatalog): number {
+  const def = getCardDefinition(unit.cardId, catalog);
+  let bestRatio = 0;
+  for (const s of getActiveSkills(unit, def)) {
+    if (s.trigger === 'PASSIVE' && s.effectType === 'SWEEP' && s.id.startsWith('sweep_')) {
+      const ratio = s.value > 1 ? s.value / 100 : 0.25 + 0.05 * (s.rank ?? 1);
+      bestRatio = Math.max(bestRatio, ratio);
+    }
+  }
+  return bestRatio;
+}
+
+export function getAtuaBaneBonusMultiplier(
+  attacker: LaneUnit,
+  defenderDef: CardDefinition,
+  catalog: CardCatalog
+): number {
+  const def = getCardDefinition(attacker.cardId, catalog);
+  const baneSkill = getActiveSkills(attacker, def).find((s) => s.id === 'atua_bane_tangaroa');
+  if (baneSkill && defenderDef.traits.includes('TANGAROA')) {
+    return 1 + (baneSkill.value || 30) / 100;
+  }
+  return 1.0;
 }
 
 export function unitHasAnchor(unit: LaneUnit, catalog: CardCatalog): boolean {
@@ -922,8 +1021,14 @@ export function getBoardFramingMetrics(
     enemyUnitCount,
     playerWhakapapaCount,
     enemyWhakapapaCount,
-    playerActiveWhakapapaTier: getActiveWhakapapaTier(playerWhakapapaCount),
-    enemyActiveWhakapapaTier: getActiveWhakapapaTier(enemyWhakapapaCount),
+    playerActiveWhakapapaTier: getActiveWhakapapaTier(
+      playerWhakapapaCount,
+      playerHeroDef.learnedWhakapapaTiers
+    ),
+    enemyActiveWhakapapaTier: getActiveWhakapapaTier(
+      enemyWhakapapaCount,
+      enemyHeroDef.learnedWhakapapaTiers
+    ),
     canDeployAnyCard,
   };
 }
