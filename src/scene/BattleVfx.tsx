@@ -6,11 +6,16 @@ import { getBoardFramingMetrics, getUnitActiveTraits } from '../engine/combatMat
 import type { AtuaFaction, MatchState, Side } from '../engine/types';
 import { getCardBackTexture, resolveCardTextures } from './assetResolver';
 import {
+  getAdaptiveLayout,
   getDeckAnchor,
-  getHalfZ,
+  getGraveyardAnchor,
+  getHandSlotAnchor,
   getHeroAnchor,
-  getLaneX,
+  getSideHalfZ,
+  getSideLaneX,
+  type ActiveCardDiscarded,
   type ActiveCardDraw,
+  type ActiveCardSentToDeck,
   type ActiveDodgeBlur,
   type ActiveExileBurst,
   type ActiveHeroStrike,
@@ -21,19 +26,24 @@ import {
   type ActiveResurrectionRise,
   type ActiveSkyDive,
   type ActiveWhakapapaPulse,
+  type AdaptiveLayout,
 } from './boardLayout';
 import { getAtuaShaderColor } from './shaders';
 
 interface BattleVfxProps {
   matchState: MatchState;
   displaySlotCount: number;
+  laneWindowStart?: number;
   viewportWidth?: number;
   viewportHeight?: number;
   cameraZoom?: number;
+  layout?: AdaptiveLayout;
   mauriOrbs: ActiveMauriOrb[];
   resurrectionRises: ActiveResurrectionRise[];
   exileBursts: ActiveExileBurst[];
   cardDraws?: ActiveCardDraw[];
+  sentToDecks?: ActiveCardSentToDeck[];
+  discardedCards?: ActiveCardDiscarded[];
   whakapapaPulses?: ActiveWhakapapaPulse[];
   hookDrags?: ActiveHookDrag[];
   heroStrikes?: ActiveHeroStrike[];
@@ -86,9 +96,9 @@ function WhakapapaGroundPulse({
 }
 
 /**
- * Physical 2.5D card draw flight from that side's Deck Pile into their Hand:
- * - Player draw arcs toward bottom-center Hand and flips smoothly face-up mid-flight.
- * - Enemy draw arcs toward top-center Enemy Hand and remains STRICTLY face-down (card back only).
+ * Physical 2.5D card draw flight from that side's Deck Pile into their 5-Slot Hand Dock:
+ * - Lifts off synchronously locked to the owning Hero's Atua card-back color (zero stale flash).
+ * - Smoothly flips face-up mid-flight for BOTH Player and Enemy (open-hand tactical visibility).
  */
 function CardDrawFlight({
   draw,
@@ -98,16 +108,18 @@ function CardDrawFlight({
   displaySlotCount: number;
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  const cardBackTex = useMemo(() => getCardBackTexture(), []);
+  // Synchronously resolve faction-matched card-back texture & rim color BEFORE frame 0
+  const cardBackTex = getCardBackTexture(draw.ownerHeroFaction);
+  const rimColor = useMemo(() => getAtuaShaderColor(draw.ownerHeroFaction), [draw.ownerHeroFaction]);
   const frontTex = useMemo(() => {
-    if (draw.side !== 'PLAYER' || !draw.cardId) return null;
+    if (!draw.cardId) return null;
     try {
       const def = getCardDefinition(draw.cardId, DEFAULT_CATALOG);
       return resolveCardTextures(def).portrait;
     } catch {
       return null;
     }
-  }, [draw.side, draw.cardId]);
+  }, [draw.cardId]);
 
   const start = useMemo(() => {
     const deckPos = getDeckAnchor(draw.side, displaySlotCount);
@@ -115,10 +127,9 @@ function CardDrawFlight({
   }, [draw.side, displaySlotCount]);
 
   const end = useMemo(() => {
-    return draw.side === 'PLAYER'
-      ? new THREE.Vector3(0, 1.05, 4.4)
-      : new THREE.Vector3(0, 1.05, -4.15);
-  }, [draw.side]);
+    const slotPos = getHandSlotAnchor(draw.side, draw.handIndex ?? 0);
+    return new THREE.Vector3(slotPos[0], slotPos[1] + 0.35, slotPos[2]);
+  }, [draw.side, draw.handIndex]);
 
   useFrame(() => {
     if (!groupRef.current) return;
@@ -127,35 +138,188 @@ function CardDrawFlight({
     groupRef.current.position.lerpVectors(start, end, ease);
     groupRef.current.position.y += Math.sin(t * Math.PI) * 1.45;
 
-    // Player flips smoothly face-up; Enemy stays strictly face-down
-    if (draw.side === 'PLAYER') {
-      groupRef.current.rotation.set(-0.55 + t * 0.25, t * Math.PI, 0);
-    } else {
-      groupRef.current.rotation.set(-0.55, 0, 0);
-    }
+    // Both Player and Enemy draws lift face-down in ownerHeroFaction color and flip smoothly face-up
+    groupRef.current.rotation.set(-0.55 + t * 0.25, t * Math.PI, 0);
     const scale = 0.72 + Math.sin(t * Math.PI) * 0.28;
     groupRef.current.scale.setScalar(scale);
   });
 
   return (
-    <group ref={groupRef} position={[start.x, start.y, start.z]}>
-      {/* Card thickness core */}
+    <group
+      ref={groupRef}
+      position={[start.x, start.y, start.z]}
+      rotation={[-0.55, 0, 0]}
+      scale={[0.72, 0.72, 0.72]}
+    >
+      {/* Card thickness core tinted synchronously to owning Hero's Atua rim */}
       <mesh>
         <boxGeometry args={[0.88, 1.24, 0.04]} />
-        <meshStandardMaterial color="#2b211a" roughness={0.6} metalness={0.25} />
+        <meshStandardMaterial
+          color="#1d2230"
+          roughness={0.5}
+          metalness={0.32}
+          emissive={rimColor}
+          emissiveIntensity={0.32}
+        />
       </mesh>
-      {/* Back face (facing camera at rotation.y = 0) */}
+      {/* Back face (locked to ownerHeroFaction from frame 0) */}
       <mesh position={[0, 0, 0.022]}>
         <planeGeometry args={[0.84, 1.19]} />
         <meshStandardMaterial map={cardBackTex} roughness={0.4} metalness={0.22} />
       </mesh>
-      {/* Front face (revealed ONLY when flipping for local Player) */}
-      {draw.side === 'PLAYER' && frontTex && (
+      {/* Front face (revealed smoothly as the card flips face-up into either Hand Dock) */}
+      {frontTex && (
         <mesh position={[0, 0, -0.022]} rotation={[0, Math.PI, 0]}>
           <planeGeometry args={[0.84, 1.19]} />
           <meshStandardMaterial map={frontTex} roughness={0.35} metalness={0.18} />
         </mesh>
       )}
+    </group>
+  );
+}
+
+/**
+ * Send-to-Deck flight animation (`CARD_SENT_TO_DECK`):
+ * - TOP: high arc landing on top of the flanking Deck Pile with a golden crest flash ring.
+ * - BOTTOM: arcs down and slips beneath the Deck Pile base with a teal/obsidian slip trail.
+ */
+function CardSentToDeckFlight({
+  sent,
+  displaySlotCount,
+  laneWindowStart = 0,
+  layout,
+}: {
+  sent: ActiveCardSentToDeck;
+  displaySlotCount: number;
+  laneWindowStart?: number;
+  layout: AdaptiveLayout;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const flashRef = useRef<THREE.Mesh>(null);
+  const backTex = getCardBackTexture(sent.ownerHeroFaction);
+  const isTop = sent.position === 'TOP';
+
+  const start = useMemo(() => {
+    if (sent.fromZone === 'BATTLEFIELD') {
+      return new THREE.Vector3(
+        getSideLaneX(sent.fromIndex, sent.side, displaySlotCount, laneWindowStart, layout),
+        0.55,
+        getSideHalfZ(sent.side, layout)
+      );
+    }
+    if (sent.fromZone === 'HAND') {
+      const p = getHandSlotAnchor(sent.side, sent.fromIndex);
+      return new THREE.Vector3(p[0], p[1] + 0.35, p[2]);
+    }
+    const g = getGraveyardAnchor(sent.side, displaySlotCount);
+    return new THREE.Vector3(g[0], g[1] + 0.35, g[2]);
+  }, [sent, displaySlotCount, laneWindowStart]);
+
+  const end = useMemo(() => {
+    const d = getDeckAnchor(sent.side, displaySlotCount);
+    return new THREE.Vector3(d[0], isTop ? d[1] + 0.65 : d[1] - 0.12, d[2]);
+  }, [sent.side, displaySlotCount, isTop]);
+
+  useFrame(() => {
+    if (!groupRef.current) return;
+    const t = THREE.MathUtils.clamp((performance.now() - sent.startedAt) / 620, 0, 1);
+    const ease = 1 - Math.pow(1 - t, 3);
+    groupRef.current.position.lerpVectors(start, end, ease);
+    groupRef.current.position.y += isTop ? Math.sin(t * Math.PI) * 1.95 : -Math.sin(t * Math.PI) * 0.45;
+    groupRef.current.rotation.set(-0.45, t * Math.PI * (isTop ? 1 : -1), 0);
+    groupRef.current.scale.setScalar(0.86 - t * 0.22);
+
+    if (flashRef.current) {
+      const fp = THREE.MathUtils.clamp((t - 0.68) / 0.32, 0, 1);
+      flashRef.current.visible = fp > 0;
+      flashRef.current.scale.setScalar(0.5 + fp * 1.8);
+      (flashRef.current.material as THREE.MeshBasicMaterial).opacity = (1 - fp) * 0.92;
+    }
+  });
+
+  return (
+    <group>
+      <group ref={groupRef} position={[start.x, start.y, start.z]}>
+        <mesh>
+          <boxGeometry args={[0.84, 1.18, 0.04]} />
+          <meshStandardMaterial
+            color="#1c2230"
+            emissive={new THREE.Color(isTop ? '#f1c96b' : '#2dd4bf')}
+            emissiveIntensity={0.55}
+          />
+        </mesh>
+        <mesh position={[0, 0, 0.022]}>
+          <planeGeometry args={[0.8, 1.14]} />
+          <meshStandardMaterial map={backTex} roughness={0.4} metalness={0.25} />
+        </mesh>
+      </group>
+      <mesh ref={flashRef} position={[end.x, end.y + 0.12, end.z]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+        <ringGeometry args={[0.32, 0.68, 24]} />
+        <meshBasicMaterial
+          color={isTop ? '#ffe078' : '#32d9c8'}
+          transparent
+          opacity={0.9}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * Forced Discard flight animation (`CARD_DISCARDED`):
+ * Lifts the card out of its 5-slot Hand position with a crimson/violet severance spark,
+ * reveals Enemy card face-up mid-flight, and flings it into that side's flanking Graveyard pile.
+ */
+function CardDiscardedFlight({
+  discard,
+  displaySlotCount,
+}: {
+  discard: ActiveCardDiscarded;
+  displaySlotCount: number;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const faceTex = useMemo(() => {
+    try {
+      const def = getCardDefinition(discard.cardId, DEFAULT_CATALOG);
+      return resolveCardTextures(def).portrait;
+    } catch {
+      return getCardBackTexture(discard.ownerHeroFaction);
+    }
+  }, [discard.cardId, discard.ownerHeroFaction]);
+
+  const start = useMemo(() => {
+    const p = getHandSlotAnchor(discard.side, discard.handIndex);
+    return new THREE.Vector3(p[0], p[1] + 0.35, p[2]);
+  }, [discard.side, discard.handIndex]);
+
+  const end = useMemo(() => {
+    const g = getGraveyardAnchor(discard.side, displaySlotCount);
+    return new THREE.Vector3(g[0], g[1] + 0.45, g[2]);
+  }, [discard.side, displaySlotCount]);
+
+  useFrame(() => {
+    if (!groupRef.current) return;
+    const t = THREE.MathUtils.clamp((performance.now() - discard.startedAt) / 620, 0, 1);
+    const ease = 1 - Math.pow(1 - t, 3);
+    groupRef.current.position.lerpVectors(start, end, ease);
+    groupRef.current.position.y += Math.sin(t * Math.PI) * 1.45;
+    groupRef.current.rotation.set(-0.4, 0, t * 0.65);
+    groupRef.current.scale.setScalar(0.92 - t * 0.28);
+  });
+
+  return (
+    <group ref={groupRef} position={[start.x, start.y, start.z]}>
+      <mesh>
+        <boxGeometry args={[0.84, 1.18, 0.04]} />
+        <meshStandardMaterial color="#2b1224" emissive="#e11d48" emissiveIntensity={0.62} />
+      </mesh>
+      <mesh position={[0, 0, 0.022]}>
+        <planeGeometry args={[0.8, 1.14]} />
+        <meshStandardMaterial map={faceTex} roughness={0.42} metalness={0.2} />
+      </mesh>
     </group>
   );
 }
@@ -309,10 +473,20 @@ function HeroStrikeBurst({ strike }: { strike: ActiveHeroStrike }) {
   );
 }
 
-function DodgeMistRing({ blur, displaySlotCount }: { blur: ActiveDodgeBlur; displaySlotCount: number }) {
+function DodgeMistRing({
+  blur,
+  displaySlotCount,
+  laneWindowStart = 0,
+  layout,
+}: {
+  blur: ActiveDodgeBlur;
+  displaySlotCount: number;
+  laneWindowStart?: number;
+  layout: AdaptiveLayout;
+}) {
   const ref = useRef<THREE.Mesh>(null);
-  const x = getLaneX(blur.laneIndex, displaySlotCount);
-  const z = getHalfZ(blur.side);
+  const x = getSideLaneX(blur.laneIndex, blur.side, displaySlotCount, laneWindowStart, layout);
+  const z = getSideHalfZ(blur.side, layout);
   useFrame(() => {
     if (!ref.current) return;
     const t = THREE.MathUtils.clamp((performance.now() - blur.startedAt) / 480, 0, 1);
@@ -469,13 +643,17 @@ function HauBreathSurge({
 export function BattleVfx({
   matchState,
   displaySlotCount,
+  laneWindowStart = 0,
   viewportWidth = 1280,
   viewportHeight = 720,
   cameraZoom = 1.0,
+  layout: layoutProp,
   mauriOrbs,
   resurrectionRises,
   exileBursts,
   cardDraws = [],
+  sentToDecks = [],
+  discardedCards = [],
   whakapapaPulses = [],
   hookDrags = [],
   heroStrikes = [],
@@ -484,6 +662,10 @@ export function BattleVfx({
   skyDives = [],
   pierceSlashes = [],
 }: BattleVfxProps) {
+  const layout = useMemo(
+    () => layoutProp ?? getAdaptiveLayout(displaySlotCount, viewportWidth, viewportHeight, cameraZoom),
+    [layoutProp, displaySlotCount, viewportWidth, viewportHeight, cameraZoom]
+  );
   const metrics = getBoardFramingMetrics(matchState, DEFAULT_CATALOG);
   const groundPulses: Array<{
     key: string;
@@ -508,7 +690,11 @@ export function BattleVfx({
       if (!activeTraits.includes(pulse.faction)) continue;
       groundPulses.push({
         key: `${pulse.id}-${u.instanceId}`,
-        position: [getLaneX(lane.laneIndex, displaySlotCount), 0.1, getHalfZ(pulse.side)],
+        position: [
+          getSideLaneX(lane.laneIndex, pulse.side, displaySlotCount, laneWindowStart, layout),
+          0.1,
+          getSideHalfZ(pulse.side, layout),
+        ],
         color: heroColor,
         startedAt: pulse.startedAt,
         tier: pulse.tier,
@@ -535,7 +721,11 @@ export function BattleVfx({
           if (!activeTraits.includes(heroDef.faction)) continue;
           skyBeams.push({
             key: `beam-${side}-${u.instanceId}`,
-            position: [getLaneX(lane.laneIndex, displaySlotCount), 0.42, getHalfZ(side)],
+            position: [
+              getSideLaneX(lane.laneIndex, side, displaySlotCount, laneWindowStart, layout),
+              0.42,
+              getSideHalfZ(side, layout),
+            ],
             color: heroColor,
           });
         }
@@ -545,6 +735,12 @@ export function BattleVfx({
 
   const playerHeroDef = getHeroDefinition(matchState.playerHero.definitionId, DEFAULT_CATALOG);
   const enemyHeroDef = getHeroDefinition(matchState.enemyHero.definitionId, DEFAULT_CATALOG);
+
+  // Pre-warm both Hero faction card-back textures synchronously so frame 0 of CARD_DRAWN never flashes
+  useMemo(() => {
+    getCardBackTexture(playerHeroDef.faction);
+    getCardBackTexture(enemyHeroDef.faction);
+  }, [playerHeroDef.faction, enemyHeroDef.faction]);
 
   return (
     <group>
@@ -559,7 +755,29 @@ export function BattleVfx({
       ))}
 
       {cardDraws.map((draw) => (
-        <CardDrawFlight key={draw.id} draw={draw} displaySlotCount={displaySlotCount} />
+        <CardDrawFlight
+          key={`${draw.side}-${draw.ownerHeroFaction}-${draw.id}`}
+          draw={draw}
+          displaySlotCount={displaySlotCount}
+        />
+      ))}
+
+      {sentToDecks.map((sent) => (
+        <CardSentToDeckFlight
+          key={sent.id}
+          sent={sent}
+          displaySlotCount={displaySlotCount}
+          laneWindowStart={laneWindowStart}
+          layout={layout}
+        />
+      ))}
+
+      {discardedCards.map((disc) => (
+        <CardDiscardedFlight
+          key={disc.id}
+          discard={disc}
+          displaySlotCount={displaySlotCount}
+        />
       ))}
 
       {maxTier >= 8 && maxTierColor && <Tier8ShockwaveRing color={maxTierColor} />}
@@ -589,7 +807,13 @@ export function BattleVfx({
       ))}
 
       {dodgeBlurs.map((blur) => (
-        <DodgeMistRing key={blur.id} blur={blur} displaySlotCount={displaySlotCount} />
+        <DodgeMistRing
+          key={blur.id}
+          blur={blur}
+          displaySlotCount={displaySlotCount}
+          laneWindowStart={laneWindowStart}
+          layout={layout}
+        />
       ))}
 
       {lightningArcs.map((arc) => (

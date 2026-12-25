@@ -6,9 +6,12 @@ import type { AtuaFaction, CardDefinition, LaneUnit } from '../engine/types';
  */
 const TA_MOKO_VERTEX = /* glsl */ `
   varying vec2 vUv;
+  varying vec3 vWorldPos;
   void main() {
     vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
 
@@ -27,10 +30,13 @@ const TA_MOKO_FRAGMENT = /* glsl */ `
   uniform float uPrimaryActive;     // 0.0 = Dormant stone-grey, 1.0 = Active color
   uniform float uSecondaryActive;   // 0.0 = Dormant stone-grey, 1.0 = Active color
   uniform float uIsMythic5;         // 1.0 = 5★ Mythic live aura, motes & pāua foil sweep
+  uniform float uClipHalfW;         // World-X clipping half-width (999.0 = unclipped)
   uniform float uTime;
   varying vec2 vUv;
+  varying vec3 vWorldPos;
 
   void main() {
+    if (abs(vWorldPos.x) > uClipHalfW) discard;
     vec4 baseColor = texture2D(uBaseTexture, vUv);
     vec4 mokoData = texture2D(uMokoMask, vUv);
 
@@ -183,6 +189,7 @@ export function createTaMokoMaterial(params: {
       uPrimaryActive: { value: params.primaryActive === false ? 0.0 : 1.0 },
       uSecondaryActive: { value: params.secondaryActive ? 1.0 : 0.0 },
       uIsMythic5: { value: params.isMythic5 ? 1.0 : 0.0 },
+      uClipHalfW: { value: 999.0 },
       uTime: { value: 0 },
     },
     toneMapped: true,
@@ -196,10 +203,12 @@ const PAUA_VERTEX = /* glsl */ `
   varying vec3 vNormalWorld;
   varying vec3 vViewDir;
   varying vec2 vUv;
+  varying vec3 vWorldPos;
 
   void main() {
     vUv = uv;
     vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vWorldPos = worldPos.xyz;
     vNormalWorld = normalize(mat3(modelMatrix) * normal);
     vViewDir = normalize(cameraPosition - worldPos.xyz);
     gl_Position = projectionMatrix * viewMatrix * worldPos;
@@ -211,11 +220,14 @@ const PAUA_FRAGMENT = /* glsl */ `
   uniform vec3 uBaseWood;
   uniform vec3 uAccent;
   uniform float uRarityBoost;
+  uniform float uClipHalfW;
   varying vec3 vNormalWorld;
   varying vec3 vViewDir;
   varying vec2 vUv;
+  varying vec3 vWorldPos;
 
   void main() {
+    if (abs(vWorldPos.x) > uClipHalfW) discard;
     float ndotv = clamp(abs(dot(normalize(vNormalWorld), normalize(vViewDir))), 0.0, 1.0);
     float fresnel = pow(1.0 - ndotv, 2.2);
 
@@ -258,6 +270,7 @@ export function createPauaFresnelMaterial(card: CardDefinition): THREE.ShaderMat
       },
       uAccent: { value: getAtuaShaderColor(card.traits[0]) },
       uRarityBoost: { value: Math.max(0, (card.rarity - 2) / 3) },
+      uClipHalfW: { value: 999.0 },
     },
     toneMapped: true,
   });
@@ -382,9 +395,12 @@ export function createOverrideShockwaveMaterial(color: THREE.Color): THREE.Shade
 const HALF_DIVIDER_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform vec3 uColor;
+  uniform float uClipHalfW;
   varying vec2 vUv;
+  varying vec3 vWorldPos;
 
   void main() {
+    if (abs(vWorldPos.x) > uClipHalfW) discard;
     float edgeFadeX = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
     float edgeFadeY = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.75, vUv.y);
     float wave = sin(vUv.x * 12.0 - uTime * 2.8) * 0.5 + 0.5;
@@ -399,11 +415,12 @@ const HALF_DIVIDER_FRAGMENT = /* glsl */ `
 
 export function createHalfDividerStripMaterial(faction: AtuaFaction): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    vertexShader: KOWHAI_VERTEX,
+    vertexShader: WORLD_SPACE_VERTEX,
     fragmentShader: HALF_DIVIDER_FRAGMENT,
     uniforms: {
       uTime: { value: 0 },
       uColor: { value: getAtuaShaderColor(faction) },
+      uClipHalfW: { value: 999.0 },
     },
     transparent: true,
     depthWrite: false,
@@ -416,4 +433,297 @@ export function shouldShowMoko(card: CardDefinition, unit?: LaneUnit, previewEna
   if (card.mokoTier !== 'NONE') return true;
   if (unit && (unit.level ?? 1) >= 10 && card.rarity >= 4) return false; // Respect uHasMoko = 0.0 when NONE
   return false;
+}
+
+/**
+ * Shared world-space vertex shader passing both local UVs and world-space coordinates
+ * so Whakapapa-matched land tiles flow seamlessly into the Hero's Full-Half Living Realm.
+ */
+const WORLD_SPACE_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  void main() {
+    vUv = uv;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const ATUA_WORLD_FLOW_GLSL = /* glsl */ `
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  vec3 sampleAtuaWorldFlow(vec2 worldXZ, float factionId, float t, vec3 accent, vec3 secondary, float centerFade) {
+    vec2 w = worldXZ * 0.12;
+    vec3 realmAdd = vec3(0.0);
+
+    if (factionId < 0.5) {
+      // Tāne-mahuta: Emerald Ngahere canopy twilight with gentle sway & drifting spores
+      float sway = sin(w.x * 4.5 + t * 0.55 + sin(w.y * 3.0 + t * 0.35)) * 0.5 + 0.5;
+      float canopy = noise(w * vec2(5.2, 4.4) + vec2(t * 0.06, -t * 0.04));
+      float spores = smoothstep(0.83, 0.96, noise(w * vec2(15.0, 13.0) + vec2(sin(t * 0.4), -t * 0.22)));
+      realmAdd += accent * (0.09 * sway * canopy + 0.24 * spores * centerFade);
+      realmAdd += secondary * (0.08 * spores * centerFade);
+    } else if (factionId < 1.5) {
+      // Tangaroa: Abyssal turquoise Moana tide with slow dual-sine underwater caustics
+      float w1 = sin(w.x * 9.5 + t * 0.9 + sin(w.y * 6.5 - t * 0.6));
+      float w2 = cos(w.y * 8.5 - t * 0.75 + sin(w.x * 7.0 + t * 0.5));
+      float caustic = pow(clamp((w1 * w2) * 0.5 + 0.5, 0.0, 1.0), 3.0);
+      float swell = sin(w.y * 4.2 - t * 0.65) * 0.5 + 0.5;
+      realmAdd += accent * (0.09 * swell + 0.21 * caustic) * centerFade;
+      realmAdd += secondary * (0.09 * caustic) * centerFade;
+    } else if (factionId < 2.5) {
+      // Tāwhirimātea: Storm-lit Hau-Rangi clouds, wind streaks & faint static currents
+      float cloud = noise(w * vec2(3.6, 3.2) + vec2(t * 0.16, t * 0.05));
+      float wind = smoothstep(0.75, 0.94, sin((w.x * 11.5 + w.y * 5.2) - t * 3.4));
+      float staticFlicker = smoothstep(0.88, 0.99, noise(vec2(w.x * 8.0, w.y * 5.5 + t * 5.0)));
+      realmAdd += accent * (0.12 * cloud + 0.14 * wind * cloud) * centerFade;
+      realmAdd += secondary * (0.20 * staticFlicker * cloud) * centerFade;
+    } else if (factionId < 3.5) {
+      // Tūmatauenga: Dark obsidian & kōkōwai war-earth heat shimmer & earth fissures (NO lava)
+      float shimmer = sin(w.y * 10.5 - t * 1.1 + noise(w * 5.5) * 3.0) * 0.5 + 0.5;
+      float crackNoise = abs(noise(w * vec2(6.5, 5.5)) - 0.5);
+      float fissures = smoothstep(0.058, 0.0, crackNoise);
+      float dust = smoothstep(0.82, 0.96, noise(w * vec2(13.5, 10.5) + vec2(t * 0.08, -t * 0.18)));
+      realmAdd += accent * (0.07 * shimmer + 0.18 * fissures) * centerFade;
+      realmAdd += secondary * (0.13 * dust) * centerFade;
+    } else {
+      // Whiro: Deep Rarohenga subterranean abyss with creeping shadow wisps & violet rune motes
+      float wisp = noise(w * vec2(4.2, 3.8) + vec2(-t * 0.09, t * 0.07));
+      float wisp2 = noise(w * vec2(7.0, 6.2) + vec2(t * 0.06, -t * 0.05));
+      float motes = smoothstep(0.85, 0.98, noise(w * vec2(14.0, 12.0) + vec2(-t * 0.05, -t * 0.16)));
+      realmAdd += accent * (0.13 * wisp * wisp2 + 0.25 * motes) * centerFade;
+      realmAdd += secondary * (0.07 * smoothstep(0.58, 0.95, wisp2)) * centerFade;
+    }
+
+    return realmAdd;
+  }
+`;
+
+/**
+ * Living Animated Full-Half Hero Realm GLSL Shader (Three.js r152+ color management).
+ * Moody, high-contrast breathing atmosphere during normal turns + reactive elemental light
+ * wave sweeping across the Hero's entire half on WHAKAPAPA_TRIGGERED / HERO_SKILL_FIRED.
+ * Shares exact world-space flow coordinates with Whakapapa-matched land tiles.
+ */
+const HERO_REALM_FRAGMENT = /* glsl */ `
+  uniform sampler2D uBaseMap;
+  uniform vec3 uAccentColor;
+  uniform vec3 uSecondaryColor;
+  uniform float uFactionId;       // 0=TANE, 1=TANGAROA, 2=TAWHIRIMATEA, 3=TUMATAUENGA, 4=WHIRO
+  uniform float uSideSign;        // 1.0 = PLAYER (bottom), -1.0 = ENEMY (top)
+  uniform float uTime;
+  uniform float uWhakapapaTier;   // 0..10
+  uniform float uSurgeProgress;   // 0..1 (1.0 when idle)
+  uniform float uSurgeIntensity;  // 0..1 scaled by tier (Tier 2..10 / 100-Mana)
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+
+  ${ATUA_WORLD_FLOW_GLSL}
+
+  void main() {
+    vec2 uv = vUv;
+    float tierNorm = clamp(uWhakapapaTier / 10.0, 0.0, 1.0);
+    // Keep base moody & dark during idle so 2.5D cards & badges stay razor-sharp
+    vec3 base = texture2D(uBaseMap, uv).rgb * (0.46 + tierNorm * 0.14);
+
+    // Distance from center kōwhaiwhai horizon line (uv.y == 1.0 sits at z = 0 for both rotated halves)
+    float horizonDist = clamp(1.0 - uv.y, 0.0, 1.0);
+    float centerFade = smoothstep(0.0, 0.16, horizonDist);
+
+    vec3 realmAdd = sampleAtuaWorldFlow(vWorldPos.xz, uFactionId, uTime, uAccentColor, uSecondaryColor, centerFade);
+
+    // Left-flank Hero-side X coordinate (uv.x flipped on Enemy half because of Z=PI rotation)
+    float heroX = uSideSign > 0.0 ? uv.x : (1.0 - uv.x);
+
+    // Subtle constant flank breathing from Hero side (left edge heroX -> 0)
+    float flankGlow = pow(1.0 - clamp(heroX * 1.45, 0.0, 1.0), 2.4) * (0.08 + tierNorm * 0.22);
+    vec3 outCol = base + realmAdd * (0.9 + tierNorm * 0.65) + uAccentColor * flankGlow * centerFade;
+
+    // Reactive Whakapapa / 100-Mana Surge Light Wave sweeping from Left Hero flank across full half
+    float surgeActive = 1.0 - step(0.995, uSurgeProgress);
+    if (surgeActive > 0.5 && uSurgeIntensity > 0.01) {
+      float fade = (1.0 - uSurgeProgress) * uSurgeIntensity;
+      float frontPos = mix(-0.1, 1.25, uSurgeProgress);
+      float waveBand = exp(-pow((heroX - frontPos) * 5.2, 2.0));
+      float wideGlow = smoothstep(frontPos + 0.15, frontPos - 0.35, heroX) * (1.0 - uSurgeProgress);
+      outCol += mix(uAccentColor, uSecondaryColor, waveBand * 0.55) * (waveBand * 0.65 + wideGlow * 0.24) * fade * centerFade;
+    }
+
+    // Clean blending taper into center dark kōwhaiwhai horizon
+    outCol *= mix(0.55, 1.0, smoothstep(0.0, 0.12, horizonDist));
+
+    gl_FragColor = vec4(outCol, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+/**
+ * Seamless Whakapapa-Connected Living Land Tile Shader.
+ * Feathers outer borders organically into the Hero's Full-Half Living Background Realm,
+ * sharing exact world-space flow coordinates & surge wave phase with zero floating lines.
+ */
+const WHAKAPAPA_LAND_FRAGMENT = /* glsl */ `
+  uniform sampler2D uTerrainMap;
+  uniform vec3 uAccentColor;
+  uniform vec3 uSecondaryColor;
+  uniform float uFactionId;
+  uniform float uSideSign;        // 1.0 = PLAYER (+Z), -1.0 = ENEMY (-Z)
+  uniform float uTime;
+  uniform float uWhakapapaTier;   // 0..10
+  uniform float uMergeLeft;       // 1.0 if adjacent lane-half left is also Whakapapa
+  uniform float uMergeRight;      // 1.0 if adjacent lane-half right is also Whakapapa
+  uniform float uSurgeProgress;   // 0..1 (1.0 when idle)
+  uniform float uSurgeIntensity;  // 0..1
+  uniform float uClipHalfW;       // Soft X-edge fade matching 5-lane sliding window (999.0 = unclipped)
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+
+  ${ATUA_WORLD_FLOW_GLSL}
+
+  void main() {
+    float tierNorm = clamp(uWhakapapaTier / 10.0, 0.0, 1.0);
+
+    // Hard world-space clamp ensuring zero bleed across the center kōwhaiwhai horizon (z = 0)
+    float zFromHorizon = vWorldPos.z * uSideSign;
+    float horizonMask = smoothstep(0.18, 0.42, zFromHorizon);
+
+    // Organic feathered edge noise so land spills smoothly into the Hero's full-half realm
+    float edgeJitter = (noise(vWorldPos.xz * 1.45 + vec2(uTime * 0.08, -uTime * 0.06)) - 0.5) * 0.18;
+
+    // Back edge (away from center) always feathers out softly into the Hero's half-screen backdrop
+    float distBack = uSideSign > 0.0 ? (1.0 - vUv.y) : vUv.y;
+    float backMask = smoothstep(0.0, 0.34, vUv.y + edgeJitter * (1.0 - distBack));
+    if (uSideSign < 0.0) {
+      backMask = smoothstep(0.0, 0.34, (1.0 - vUv.y) + edgeJitter * (1.0 - distBack));
+    }
+
+    // Left/Right side edges feather softly when unmerged, or stay fully open when merging with neighbor
+    float leftFade = uMergeLeft > 0.5 ? 1.0 : smoothstep(0.0, 0.28, vUv.x + edgeJitter * 0.8);
+    float rightFade = uMergeRight > 0.5 ? 1.0 : smoothstep(0.0, 0.28, (1.0 - vUv.x) + edgeJitter * 0.8);
+    float clipFade = smoothstep(uClipHalfW + 0.14, uClipHalfW - 0.52, abs(vWorldPos.x));
+
+    float alphaMask = horizonMask * backMask * leftFade * rightFade * clipFade;
+    if (alphaMask < 0.01) discard;
+
+    // Inner lane-tile core preserves the engraved colorblind Atua glyph from uTerrainMap
+    vec2 coreUv = (vUv - 0.5) * 1.38 + 0.5;
+    float inCoreX = smoothstep(0.0, 0.16, coreUv.x) * smoothstep(0.0, 0.16, 1.0 - coreUv.x);
+    float inCoreY = smoothstep(0.0, 0.16, coreUv.y) * smoothstep(0.0, 0.16, 1.0 - coreUv.y);
+    float coreMask = inCoreX * inCoreY;
+
+    vec3 terrainTex = texture2D(uTerrainMap, clamp(coreUv, 0.0, 1.0)).rgb;
+
+    // Continuous world-space Atua elemental flow matching HeroDomainHalf verbatim
+    vec3 flowAdd = sampleAtuaWorldFlow(vWorldPos.xz, uFactionId, uTime, uAccentColor, uSecondaryColor, horizonMask);
+
+    // Living tile pulse slightly brighter than backdrop so occupied land reads unmistakably alive
+    float breath = 0.88 + 0.14 * sin(uTime * 1.8 + vWorldPos.x * 0.45);
+    vec3 col = mix(uAccentColor * 0.18, terrainTex * (0.76 + tierNorm * 0.24), coreMask * 0.86);
+    col += flowAdd * (1.28 + tierNorm * 0.72) * breath;
+
+    // Faint glowing border-free outward radiance radiating from center of Whakapapa square
+    float rad = length((vUv - 0.5) * vec2(1.0, 1.1));
+    float spillGlow = smoothstep(0.68, 0.12, rad) * (0.14 + tierNorm * 0.22);
+    col += uAccentColor * spillGlow;
+
+    // Synchronized world-space surge wave matching HeroDomainHalf sweep across the battlefield
+    float surgeActive = 1.0 - step(0.995, uSurgeProgress);
+    if (surgeActive > 0.5 && uSurgeIntensity > 0.01) {
+      float fade = (1.0 - uSurgeProgress) * uSurgeIntensity;
+      float normX = clamp((vWorldPos.x + 14.0) / 28.0, 0.0, 1.0);
+      float frontPos = mix(-0.1, 1.25, uSurgeProgress);
+      float waveBand = exp(-pow((normX - frontPos) * 5.2, 2.0));
+      col += mix(uAccentColor, uSecondaryColor, waveBand * 0.6) * waveBand * 0.9 * fade;
+    }
+
+    float finalAlpha = clamp(alphaMask * mix(0.62, 0.96, coreMask), 0.0, 0.97);
+    gl_FragColor = vec4(col, finalAlpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+const REALM_FACTION_INDEX: Record<AtuaFaction, number> = {
+  TANE_MAHUTA: 0,
+  TANGAROA: 1,
+  TAWHIRIMATEA: 2,
+  TUMATAUENGA: 3,
+  WHIRO: 4,
+};
+
+const REALM_SECONDARY_HEX: Record<AtuaFaction, string> = {
+  TANE_MAHUTA: '#f2d479',
+  TANGAROA: '#b8f9ff',
+  TAWHIRIMATEA: '#dff1ff',
+  TUMATAUENGA: '#f5be67',
+  WHIRO: '#e5bcff',
+};
+
+export function createHeroRealmMaterial(params: {
+  baseTexture: THREE.Texture;
+  faction: AtuaFaction;
+  sideSign: 1 | -1;
+}): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    vertexShader: WORLD_SPACE_VERTEX,
+    fragmentShader: HERO_REALM_FRAGMENT,
+    uniforms: {
+      uBaseMap: { value: params.baseTexture },
+      uAccentColor: { value: getAtuaShaderColor(params.faction) },
+      uSecondaryColor: { value: new THREE.Color(REALM_SECONDARY_HEX[params.faction]) },
+      uFactionId: { value: REALM_FACTION_INDEX[params.faction] },
+      uSideSign: { value: params.sideSign },
+      uTime: { value: 0 },
+      uWhakapapaTier: { value: 0 },
+      uSurgeProgress: { value: 1 },
+      uSurgeIntensity: { value: 0 },
+      uClipHalfW: { value: 999.0 },
+    },
+    toneMapped: true,
+  });
+}
+
+export function createWhakapapaLandMaterial(params: {
+  terrainTexture: THREE.Texture;
+  faction: AtuaFaction;
+  sideSign: 1 | -1;
+}): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    vertexShader: WORLD_SPACE_VERTEX,
+    fragmentShader: WHAKAPAPA_LAND_FRAGMENT,
+    uniforms: {
+      uTerrainMap: { value: params.terrainTexture },
+      uAccentColor: { value: getAtuaShaderColor(params.faction) },
+      uSecondaryColor: { value: new THREE.Color(REALM_SECONDARY_HEX[params.faction]) },
+      uFactionId: { value: REALM_FACTION_INDEX[params.faction] },
+      uSideSign: { value: params.sideSign },
+      uTime: { value: 0 },
+      uWhakapapaTier: { value: 0 },
+      uMergeLeft: { value: 0 },
+      uMergeRight: { value: 0 },
+      uSurgeProgress: { value: 1 },
+      uSurgeIntensity: { value: 0 },
+      uClipHalfW: { value: 999.0 },
+    },
+    transparent: true,
+    depthWrite: false,
+    toneMapped: true,
+  });
 }

@@ -1,6 +1,64 @@
-import type { AtuaFaction, MaramatakaPhase } from '../engine';
+import type { AtuaFaction, MaramatakaPhase, MatchEndReason } from '../engine';
 
 export type LanguageMode = 'EN' | 'REO_RUA' | 'MI';
+
+export function formatMatchEndReason(
+  reason: MatchEndReason | undefined,
+  winner: 'PLAYER' | 'ENEMY' | 'DRAW' | null,
+  lang: LanguageMode
+): string {
+  if (!reason) {
+    return winner === 'DRAW'
+      ? lang === 'MI'
+        ? 'Kua mutu te pakanga'
+        : 'Match Complete'
+      : lang === 'MI'
+      ? 'Kua hinga te hoariri'
+      : 'Victory Achieved';
+  }
+  if (reason === 'HERO_DEATH') {
+    if (winner === 'DRAW') {
+      return lang === 'MI'
+        ? 'I hinga ngā Rangatira e rua'
+        : lang === 'REO_RUA'
+        ? 'Both Rangatira (Heroes) Fell'
+        : 'Both Heroes Defeated';
+    }
+    if (winner === 'PLAYER') {
+      return lang === 'MI'
+        ? 'Kua hinga te Rangatira hoariri'
+        : lang === 'REO_RUA'
+        ? 'Enemy Rangatira (Hero) Defeated'
+        : 'Enemy Hero Defeated';
+    }
+    return lang === 'MI'
+      ? 'Kua hinga tō Rangatira'
+      : lang === 'REO_RUA'
+      ? 'Your Rangatira (Hero) Fell'
+      : 'Your Hero Fell';
+  }
+  if (reason === 'BOARD_WIPE') {
+    if (winner === 'DRAW') {
+      return lang === 'MI'
+        ? 'Kua kore ngā kāri katoa'
+        : 'All Units on Both Sides Defeated';
+    }
+    if (winner === 'PLAYER') {
+      return lang === 'MI'
+        ? 'Kua hinga ngā hoariri katoa'
+        : 'All Opposing Units Defeated';
+    }
+    return lang === 'MI'
+      ? 'Kua hinga ō kāri katoa'
+      : 'All Allied Units Defeated';
+  }
+  // SUDDEN_DEATH_TIMEOUT
+  return lang === 'MI'
+    ? 'Whakatau Mate Ohorere (Rauna 30)'
+    : lang === 'REO_RUA'
+    ? 'Sudden Death Resolution (Round 30)'
+    : 'Sudden Death Resolution';
+}
 
 export interface ReoGlossaryEntry {
   term: string;

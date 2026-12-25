@@ -114,10 +114,10 @@ describe('Stage 2 Alpha Fixes — Single-Side Lanes, CARD_DRAWN & Symmetric Fog 
     expect(fullHandDraws).toHaveLength(0);
   });
 
-  it('enforces symmetric fog of war in getSanitizedMatchStateForPlayer for both PLAYER and ENEMY viewers', () => {
+  it('exposes both hands face-up while keeping un-drawn decks hidden in getSanitizedMatchStateForPlayer', () => {
     const authState = createMatch({
-      matchId: 'fog_test',
-      rngSeed: 'fog-seed-1',
+      matchId: 'open_hand_test',
+      rngSeed: 'open-hand-seed-1',
       firstPlayer: 'PLAYER',
       playerHeroId: 'hero_tane_01',
       enemyHeroId: 'hero_whiro_01',
@@ -134,40 +134,34 @@ describe('Stage 2 Alpha Fixes — Single-Side Lanes, CARD_DRAWN & Symmetric Fog 
     const forPlayer = getSanitizedMatchStateForPlayer(authState, 'PLAYER');
     expect(forPlayer.viewerSide).toBe('PLAYER');
     expect(forPlayer.playerHand).toEqual(origPlayerHand);
-    expect(forPlayer.playerDeck).toEqual(origPlayerDeck);
-    expect(forPlayer.enemyHand).toEqual([]);
+    expect(forPlayer.enemyHand).toEqual(origEnemyHand);
     expect(forPlayer.enemyHandCount).toBe(3);
     expect(forPlayer.opponentHandCount).toBe(3);
-    expect(forPlayer.redactedOpponentHand).toEqual([
-      { hidden: true, slotIndex: 0 },
-      { hidden: true, slotIndex: 1 },
-      { hidden: true, slotIndex: 2 },
-    ]);
+    expect(forPlayer.playerDeck).toHaveLength(origPlayerDeck.length);
+    expect(forPlayer.playerDeck.every((id) => id === 'HIDDEN')).toBe(true);
     expect(forPlayer.enemyDeck).toHaveLength(origEnemyDeck.length);
     expect(forPlayer.enemyDeck.every((id) => id === 'HIDDEN')).toBe(true);
 
     const pViewDraws = (forPlayer.eventLog ?? []).filter((e) => e.type === 'CARD_DRAWN');
+    expect(pViewDraws).toHaveLength(6);
     expect(pViewDraws.filter((e) => e.payload.side === 'PLAYER').every((e) => typeof e.payload.cardId === 'string')).toBe(true);
-    expect(pViewDraws.filter((e) => e.payload.side === 'ENEMY').every((e) => e.payload.cardId === undefined)).toBe(true);
+    expect(pViewDraws.filter((e) => e.payload.side === 'ENEMY').every((e) => typeof e.payload.cardId === 'string')).toBe(true);
 
     // --- Viewer: ENEMY (exact mirror) ---
     const forEnemy = getSanitizedMatchStateForPlayer(authState, 'ENEMY');
     expect(forEnemy.viewerSide).toBe('ENEMY');
+    expect(forEnemy.playerHand).toEqual(origPlayerHand);
     expect(forEnemy.enemyHand).toEqual(origEnemyHand);
-    expect(forEnemy.enemyDeck).toEqual(origEnemyDeck);
-    expect(forEnemy.playerHand).toEqual([]);
     expect(forEnemy.opponentHandCount).toBe(3);
-    expect(forEnemy.redactedOpponentHand).toEqual([
-      { hidden: true, slotIndex: 0 },
-      { hidden: true, slotIndex: 1 },
-      { hidden: true, slotIndex: 2 },
-    ]);
     expect(forEnemy.playerDeck).toHaveLength(origPlayerDeck.length);
     expect(forEnemy.playerDeck.every((id) => id === 'HIDDEN')).toBe(true);
+    expect(forEnemy.enemyDeck).toHaveLength(origEnemyDeck.length);
+    expect(forEnemy.enemyDeck.every((id) => id === 'HIDDEN')).toBe(true);
 
     const eViewDraws = (forEnemy.eventLog ?? []).filter((e) => e.type === 'CARD_DRAWN');
+    expect(eViewDraws).toHaveLength(6);
     expect(eViewDraws.filter((e) => e.payload.side === 'ENEMY').every((e) => typeof e.payload.cardId === 'string')).toBe(true);
-    expect(eViewDraws.filter((e) => e.payload.side === 'PLAYER').every((e) => e.payload.cardId === undefined)).toBe(true);
+    expect(eViewDraws.filter((e) => e.payload.side === 'PLAYER').every((e) => typeof e.payload.cardId === 'string')).toBe(true);
 
     // Authoritative state MUST never be mutated
     expect(authState.playerHand).toEqual(origPlayerHand);

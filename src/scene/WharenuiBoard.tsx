@@ -2,31 +2,45 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { DEFAULT_CATALOG, getCardDefinition } from '../engine/catalog';
+import { getUnitActiveTraits } from '../engine/combatMath';
 import type { AtuaFaction, LaneState, MatchState, Side } from '../engine/types';
 import {
   getDeployDropZoneTexture,
   getHeroDomainBackdropTexture,
-  getHeroDomainBorderTexture,
   getTerrainTexture,
+  resolveHeroRealmAsset,
 } from './assetResolver';
 import {
   DIVIDER_GAP,
-  LANE_HALF_DEPTH,
+  LANE_TILE_H,
+  LANE_TILE_W,
+  NEON_BAR_H,
+  NEON_BAR_W,
+  NEON_BAR_Z_OFFSET,
   getAdaptiveLayout,
-  getHalfZ,
   getLaneX,
   getNextPlayerDeployLaneIndex,
+  getSideHalfZ,
+  getSideLaneX,
   type ActiveShockwave,
+  type AdaptiveLayout,
+  type RealmSurgeEvent,
 } from './boardLayout';
 import {
   createHalfDividerStripMaterial,
+  createHeroRealmMaterial,
   createOverrideShockwaveMaterial,
+  createWhakapapaLandMaterial,
   getAtuaShaderColor,
 } from './shaders';
 
 interface WharenuiBoardProps {
   matchState: MatchState;
   displaySlotCount: number;
+  laneWindowStart?: number;
+  layout?: AdaptiveLayout;
+  clipHalfWidth?: number;
+  clipPlanes?: THREE.Plane[];
   showDeploySlot: boolean;
   draggingReadyCard: boolean;
   shockwaves: ActiveShockwave[];
@@ -37,6 +51,8 @@ interface WharenuiBoardProps {
   enemyHeroId: string;
   playerWhakapapaTier: 0 | 2 | 4 | 6 | 8 | 10;
   enemyWhakapapaTier: 0 | 2 | 4 | 6 | 8 | 10;
+  playerRealmSurge?: RealmSurgeEvent | null;
+  enemyRealmSurge?: RealmSurgeEvent | null;
 }
 
 const TERRAIN_EMISSIVE: Record<AtuaFaction | 'NEUTRAL', string> = {
@@ -77,13 +93,17 @@ function TerrainProps({
   oppTerrain,
   z,
   width,
+  laneHalfDepth = LANE_TILE_H,
   laneIndex,
+  clipPlanes,
 }: {
   terrain: AtuaFaction | 'NEUTRAL';
   oppTerrain: AtuaFaction | 'NEUTRAL';
   z: number;
   width: number;
+  laneHalfDepth?: number;
   laneIndex: number;
+  clipPlanes: THREE.Plane[];
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const ptsRef = useRef<THREE.Points>(null);
@@ -91,8 +111,8 @@ function TerrainProps({
   const arcRef = useRef<THREE.Mesh>(null);
 
   const particles = useMemo(
-    () => makeBoundedParticles(26, laneIndex + (z > 0 ? 1 : 17), width * 0.9, LANE_HALF_DEPTH * 0.85, 0.72),
-    [laneIndex, z, width]
+    () => makeBoundedParticles(26, laneIndex + (z > 0 ? 1 : 17), width * 0.9, laneHalfDepth * 0.85, 0.72),
+    [laneIndex, z, width, laneHalfDepth]
   );
 
   useFrame((state) => {
@@ -129,11 +149,11 @@ function TerrainProps({
           <group key={i} position={[ox, 0, i === 0 ? -0.82 : 0.82]} rotation={[0.25 * (i === 0 ? 1 : -1), i * 1.1, 0]}>
             <mesh castShadow position={[0, 0.14, 0]}>
               <coneGeometry args={[0.14, 0.32, 5]} />
-              <meshStandardMaterial color="#279e61" roughness={0.65} emissive="#0f3d24" emissiveIntensity={0.4} />
+              <meshStandardMaterial color="#279e61" roughness={0.65} emissive="#0f3d24" emissiveIntensity={0.4} clippingPlanes={clipPlanes} />
             </mesh>
             <mesh castShadow position={[0.08, 0.09, 0.04]} rotation={[0.4, 0, -0.5]}>
               <coneGeometry args={[0.08, 0.22, 5]} />
-              <meshStandardMaterial color="#55e095" roughness={0.55} emissive="#1c6e41" emissiveIntensity={0.35} />
+              <meshStandardMaterial color="#55e095" roughness={0.55} emissive="#1c6e41" emissiveIntensity={0.35} clippingPlanes={clipPlanes} />
             </mesh>
           </group>
         ))}
@@ -146,14 +166,14 @@ function TerrainProps({
       <group position={[0, 0.045, z]}>
         {/* Translucent caustic shimmer layer */}
         <mesh ref={shimmerRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
-          <planeGeometry args={[width * 0.92, LANE_HALF_DEPTH * 0.92]} />
-          <meshBasicMaterial color="#4bf0ff" transparent opacity={0.18} depthWrite={false} blending={THREE.AdditiveBlending} />
+          <planeGeometry args={[width * 0.92, laneHalfDepth * 0.92]} />
+          <meshBasicMaterial color="#4bf0ff" transparent opacity={0.18} depthWrite={false} blending={THREE.AdditiveBlending} clippingPlanes={clipPlanes} />
         </mesh>
         {/* Polished coastal pāua shell accents */}
         {[-0.52, 0.52].map((ox, i) => (
           <mesh key={i} position={[ox, 0.06, i === 0 ? -0.86 : 0.86]} rotation={[0.2, i * 1.4, 0]}>
             <sphereGeometry args={[0.11, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
-            <meshStandardMaterial color="#1ea8ba" emissive="#135c6b" emissiveIntensity={0.5} roughness={0.22} metalness={0.55} />
+            <meshStandardMaterial color="#1ea8ba" emissive="#135c6b" emissiveIntensity={0.5} roughness={0.22} metalness={0.55} clippingPlanes={clipPlanes} />
           </mesh>
         ))}
         {/* Foaming shoreline mist particles */}
@@ -161,7 +181,7 @@ function TerrainProps({
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[particles, 3]} />
           </bufferGeometry>
-          <pointsMaterial color="#b8f9ff" size={0.075} transparent opacity={0.68} depthWrite={false} />
+          <pointsMaterial color="#b8f9ff" size={0.075} transparent opacity={0.68} depthWrite={false} clippingPlanes={clipPlanes} />
         </points>
       </group>
     );
@@ -174,20 +194,20 @@ function TerrainProps({
         {[-0.54, 0.54].map((ox, i) => (
           <mesh key={i} castShadow position={[ox, 0.14, i === 0 ? -0.84 : 0.84]} rotation={[0.25, i * 0.9, 0.35 * (i === 0 ? -1 : 1)]}>
             <tetrahedronGeometry args={[0.14, 0]} />
-            <meshStandardMaterial color="#2b3d5c" roughness={0.45} metalness={0.4} emissive="#2a68bd" emissiveIntensity={0.55} />
+            <meshStandardMaterial color="#2b3d5c" roughness={0.45} metalness={0.4} emissive="#2a68bd" emissiveIntensity={0.55} clippingPlanes={clipPlanes} />
           </mesh>
         ))}
         {/* Crackling electric-blue static arc */}
         <mesh ref={arcRef} rotation={[-Math.PI / 2, 0, 0.45]} position={[0, 0.05, 0]}>
           <planeGeometry args={[width * 0.86, 0.055]} />
-          <meshBasicMaterial color="#7fd0ff" transparent opacity={0.45} depthWrite={false} blending={THREE.AdditiveBlending} />
+          <meshBasicMaterial color="#7fd0ff" transparent opacity={0.45} depthWrite={false} blending={THREE.AdditiveBlending} clippingPlanes={clipPlanes} />
         </mesh>
         {/* High-velocity wind streaks */}
         <points ref={ptsRef}>
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[particles, 3]} />
           </bufferGeometry>
-          <pointsMaterial color="#a8dcff" size={0.08} transparent opacity={0.72} depthWrite={false} />
+          <pointsMaterial color="#a8dcff" size={0.08} transparent opacity={0.72} depthWrite={false} clippingPlanes={clipPlanes} />
         </points>
       </group>
     );
@@ -201,11 +221,11 @@ function TerrainProps({
           <group key={i} position={[ox, 0, i === 0 ? -0.84 : 0.84]}>
             <mesh castShadow position={[0, 0.18, 0]} rotation={[0, 0, i === 0 ? 0.08 : -0.08]}>
               <cylinderGeometry args={[0.04, 0.06, 0.38, 6]} />
-              <meshStandardMaterial color="#291712" roughness={0.82} emissive="#5c1f10" emissiveIntensity={0.22} />
+              <meshStandardMaterial color="#291712" roughness={0.82} emissive="#5c1f10" emissiveIntensity={0.22} clippingPlanes={clipPlanes} />
             </mesh>
             <mesh castShadow position={[0.1, 0.12, 0.06]} rotation={[0.08, 0, -0.14]}>
               <cylinderGeometry args={[0.03, 0.045, 0.26, 6]} />
-              <meshStandardMaterial color="#3b1e16" roughness={0.85} />
+              <meshStandardMaterial color="#3b1e16" roughness={0.85} clippingPlanes={clipPlanes} />
             </mesh>
           </group>
         ))}
@@ -214,7 +234,7 @@ function TerrainProps({
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[particles, 3]} />
           </bufferGeometry>
-          <pointsMaterial color="#ff9d57" size={0.072} transparent opacity={0.72} depthWrite={false} />
+          <pointsMaterial color="#ff9d57" size={0.072} transparent opacity={0.72} depthWrite={false} clippingPlanes={clipPlanes} />
         </points>
       </group>
     );
@@ -232,12 +252,13 @@ function TerrainProps({
               metalness={0.5}
               emissive="#7e2bd4"
               emissiveIntensity={0.65}
+              clippingPlanes={clipPlanes}
             />
           </mesh>
         ))}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
           <ringGeometry args={[0.5, 0.65, 6]} />
-          <meshBasicMaterial color="#9c42f5" transparent opacity={0.22} side={THREE.DoubleSide} />
+          <meshBasicMaterial color="#9c42f5" transparent opacity={0.22} side={THREE.DoubleSide} clippingPlanes={clipPlanes} />
         </mesh>
       </group>
     );
@@ -254,11 +275,13 @@ function CenterLineClashVfx({
   playerTerrain,
   enemyTerrain,
   width,
+  clipPlanes,
 }: {
   laneIndex: number;
   playerTerrain: AtuaFaction | 'NEUTRAL';
   enemyTerrain: AtuaFaction | 'NEUTRAL';
   width: number;
+  clipPlanes: THREE.Plane[];
 }) {
   const ptsRef = useRef<THREE.Points>(null);
   const particles = useMemo(
@@ -311,12 +334,13 @@ function CenterLineClashVfx({
         transparent
         opacity={isSteamClash ? 0.48 : 0.72}
         depthWrite={false}
+        clippingPlanes={clipPlanes}
       />
     </points>
   );
 }
 
-function LockedLaneHexOverlay({ z, width }: { z: number; width: number }) {
+function LockedLaneHexOverlay({ z, width, clipPlanes }: { z: number; width: number; clipPlanes: THREE.Plane[] }) {
   const ringRef = useRef<THREE.Mesh>(null);
   useFrame((state) => {
     if (!ringRef.current) return;
@@ -327,15 +351,15 @@ function LockedLaneHexOverlay({ z, width }: { z: number; width: number }) {
     <group position={[0, 0.08, z]}>
       <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.42, 0.6, 6]} />
-        <meshBasicMaterial color="#d25eff" transparent opacity={0.78} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#d25eff" transparent opacity={0.78} side={THREE.DoubleSide} clippingPlanes={clipPlanes} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, Math.PI / 4]} position={[0, 0.01, 0]}>
         <planeGeometry args={[width * 0.82, 0.1]} />
-        <meshBasicMaterial color="#ff6ce0" transparent opacity={0.72} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#ff6ce0" transparent opacity={0.72} side={THREE.DoubleSide} clippingPlanes={clipPlanes} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, -Math.PI / 4]} position={[0, 0.01, 0]}>
         <planeGeometry args={[width * 0.82, 0.1]} />
-        <meshBasicMaterial color="#ff6ce0" transparent opacity={0.72} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#ff6ce0" transparent opacity={0.72} side={THREE.DoubleSide} clippingPlanes={clipPlanes} />
       </mesh>
     </group>
   );
@@ -344,18 +368,24 @@ function LockedLaneHexOverlay({ z, width }: { z: number; width: number }) {
 function DeployDropZoneTile({
   laneIndex,
   displaySlotCount,
+  laneWindowStart,
   laneHalfWidth,
+  playerHalfZ,
   dragging,
+  clipPlanes,
 }: {
   laneIndex: number;
   displaySlotCount: number;
+  laneWindowStart: number;
   laneHalfWidth: number;
+  playerHalfZ: number;
   dragging: boolean;
+  clipPlanes: THREE.Plane[];
 }) {
   const tex = useMemo(() => getDeployDropZoneTexture(), []);
   const groupRef = useRef<THREE.Group>(null);
-  const targetX = getLaneX(laneIndex, displaySlotCount);
-  const z = getHalfZ('PLAYER');
+  const targetX = getLaneX(laneIndex, displaySlotCount, laneWindowStart);
+  const z = playerHalfZ;
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
@@ -367,13 +397,151 @@ function DeployDropZoneTile({
   return (
     <group ref={groupRef} position={[targetX, 0.07, z]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[laneHalfWidth * 0.96, LANE_HALF_DEPTH * 0.94]} />
+        <planeGeometry args={[laneHalfWidth * 0.96, LANE_TILE_H * 0.94]} />
         <meshBasicMaterial
           map={tex}
           transparent
           opacity={dragging ? 0.95 : 0.72}
           depthWrite={false}
+          clippingPlanes={clipPlanes}
         />
+      </mesh>
+    </group>
+  );
+}
+
+function isHalfWhakapapaConnected(
+  matchState: MatchState,
+  lane: LaneState,
+  side: Side,
+  heroFaction: AtuaFaction
+): boolean {
+  const unit = side === 'PLAYER' ? lane.playerSide : lane.enemySide;
+  const laneTerrain = side === 'PLAYER' ? lane.playerTerrain : lane.enemyTerrain;
+  if (unit) {
+    const cardDef = getCardDefinition(unit.cardId, DEFAULT_CATALOG);
+    const activeTraits = getUnitActiveTraits(matchState, side, unit, DEFAULT_CATALOG);
+    const matchesHero =
+      activeTraits.includes(heroFaction) || cardDef.traits.includes(heroFaction);
+    const overriddenToForeign =
+      laneTerrain !== 'NEUTRAL' &&
+      !cardDef.traits.includes(laneTerrain) &&
+      laneTerrain !== heroFaction;
+    return matchesHero && !overriddenToForeign;
+  }
+  return laneTerrain === heroFaction;
+}
+
+/**
+ * Seamless feathered Whakapapa-connected living Atua land plane.
+ * Shares exact world-space shader coordinates, uTime, and surge wave phase with HeroDomainHalf.
+ */
+function WhakapapaLandPlane({
+  side,
+  faction,
+  terrainTexture,
+  laneHalfWidth,
+  laneHalfDepth = LANE_TILE_H,
+  mergeLeft,
+  mergeRight,
+  whakapapaTier,
+  realmSurge,
+  clipHalfWidth,
+}: {
+  side: Side;
+  faction: AtuaFaction;
+  terrainTexture: THREE.Texture;
+  laneHalfWidth: number;
+  laneHalfDepth?: number;
+  mergeLeft: boolean;
+  mergeRight: boolean;
+  whakapapaTier: 0 | 2 | 4 | 6 | 8 | 10;
+  realmSurge?: RealmSurgeEvent | null;
+  clipHalfWidth: number;
+}) {
+  const sign: 1 | -1 = side === 'PLAYER' ? 1 : -1;
+  const mat = useMemo(
+    () =>
+      createWhakapapaLandMaterial({
+        terrainTexture,
+        faction,
+        sideSign: sign,
+      }),
+    [terrainTexture, faction, sign]
+  );
+
+  useEffect(() => () => mat.dispose(), [mat]);
+
+  useFrame((state, delta) => {
+    mat.uniforms.uTime.value = state.clock.elapsedTime;
+    mat.uniforms.uClipHalfW.value = clipHalfWidth;
+    mat.uniforms.uWhakapapaTier.value = THREE.MathUtils.lerp(
+      mat.uniforms.uWhakapapaTier.value as number,
+      whakapapaTier,
+      Math.min(1, delta * 4)
+    );
+    mat.uniforms.uMergeLeft.value = mergeLeft ? 1 : 0;
+    mat.uniforms.uMergeRight.value = mergeRight ? 1 : 0;
+
+    if (realmSurge) {
+      const progress = THREE.MathUtils.clamp((performance.now() - realmSurge.startedAt) / 1150, 0, 1);
+      const intensity = realmSurge.kind === 'HERO_SKILL' ? 1.0 : getSurgeIntensityForTier(realmSurge.tier);
+      mat.uniforms.uSurgeProgress.value = progress;
+      mat.uniforms.uSurgeIntensity.value = intensity;
+    } else {
+      mat.uniforms.uSurgeProgress.value = 1;
+      mat.uniforms.uSurgeIntensity.value = 0;
+    }
+  });
+
+  const z = sign * (laneHalfDepth / 2 + DIVIDER_GAP / 2 + 0.14);
+
+  return (
+    <mesh position={[0, 0.018, z]} rotation={[-Math.PI / 2, 0, 0]} material={mat} receiveShadow>
+      <planeGeometry args={[laneHalfWidth + 0.72, laneHalfDepth + 0.72]} />
+    </mesh>
+  );
+}
+
+/**
+ * Crisp 4-edge contained perimeter frame for off-faction (non-Whakapapa) terrain tiles
+ * so foreign Atua ground reads distinctly without merging into the Hero's living realm.
+ */
+function OffFactionContainedBorder({
+  z,
+  width,
+  laneHalfDepth = LANE_TILE_H,
+  faction,
+  clipPlanes,
+}: {
+  z: number;
+  width: number;
+  laneHalfDepth?: number;
+  faction: AtuaFaction | 'NEUTRAL';
+  clipPlanes: THREE.Plane[];
+}) {
+  if (faction === 'NEUTRAL') return null;
+  const color = getAtuaShaderColor(faction);
+  const t = 0.065;
+  const halfW = width / 2;
+  const halfD = laneHalfDepth / 2;
+  return (
+    <group position={[0, 0.048, z]}>
+      <mesh position={[0, 0, -halfD + t / 2]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[width + 0.02, t]} />
+        <meshBasicMaterial color={color} transparent opacity={0.86} depthWrite={false} clippingPlanes={clipPlanes} />
+      </mesh>
+      <mesh position={[0, 0, halfD - t / 2]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[width + 0.02, t]} />
+        <meshBasicMaterial color={color} transparent opacity={0.86} depthWrite={false} clippingPlanes={clipPlanes} />
+      </mesh>
+      <mesh position={[-halfW + t / 2, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[t, laneHalfDepth]} />
+        <meshBasicMaterial color={color} transparent opacity={0.86} depthWrite={false} clippingPlanes={clipPlanes} />
+      </mesh>
+      <mesh position={[halfW - t / 2, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[t, laneHalfDepth]} />
+        <meshBasicMaterial color={color} transparent opacity={0.86} depthWrite={false} clippingPlanes={clipPlanes} />
       </mesh>
     </group>
   );
@@ -382,24 +550,65 @@ function DeployDropZoneTile({
 function DynamicLaneColumn({
   lane,
   displaySlotCount,
+  laneWindowStart,
   laneHalfWidth,
+  layout,
+  clipHalfWidth,
+  clipPlanes,
   isCombatActive,
   activeSide,
   halfDividerMats,
+  playerHeroFaction,
+  enemyHeroFaction,
+  playerIsWhakapapa,
+  playerMergeLeft,
+  playerMergeRight,
+  enemyIsWhakapapa,
+  enemyMergeLeft,
+  enemyMergeRight,
+  playerWhakapapaTier,
+  enemyWhakapapaTier,
+  playerRealmSurge,
+  enemyRealmSurge,
 }: {
   lane: LaneState;
   displaySlotCount: number;
+  laneWindowStart: number;
   laneHalfWidth: number;
+  layout: AdaptiveLayout;
+  clipHalfWidth: number;
+  clipPlanes: THREE.Plane[];
   isCombatActive: boolean;
   activeSide: Side;
   halfDividerMats: Record<AtuaFaction, THREE.ShaderMaterial>;
+  playerHeroFaction: AtuaFaction;
+  enemyHeroFaction: AtuaFaction;
+  playerIsWhakapapa: boolean;
+  playerMergeLeft: boolean;
+  playerMergeRight: boolean;
+  enemyIsWhakapapa: boolean;
+  enemyMergeLeft: boolean;
+  enemyMergeRight: boolean;
+  playerWhakapapaTier: 0 | 2 | 4 | 6 | 8 | 10;
+  enemyWhakapapaTier: 0 | 2 | 4 | 6 | 8 | 10;
+  playerRealmSurge?: RealmSurgeEvent | null;
+  enemyRealmSurge?: RealmSurgeEvent | null;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const playerHalfRef = useRef<THREE.Group>(null);
   const enemyHalfRef = useRef<THREE.Group>(null);
+  const playerSurgeEdgeRef = useRef<THREE.MeshBasicMaterial>(null);
+  const enemySurgeEdgeRef = useRef<THREE.MeshBasicMaterial>(null);
   const playerSpawn = useRef(0);
   const enemySpawn = useRef(0);
-  const targetX = getLaneX(lane.laneIndex, displaySlotCount);
+  const targetX = getLaneX(lane.laneIndex, displaySlotCount, laneWindowStart);
+
+  const playerMatchesHero =
+    lane.playerSide !== null &&
+    getCardDefinition(lane.playerSide.cardId, DEFAULT_CATALOG).traits.includes(playerHeroFaction);
+  const enemyMatchesHero =
+    lane.enemySide !== null &&
+    getCardDefinition(lane.enemySide.cardId, DEFAULT_CATALOG).traits.includes(enemyHeroFaction);
 
   const hasPlayerHalf =
     lane.playerSide !== null ||
@@ -457,10 +666,28 @@ function DynamicLaneColumn({
       const ease = 1 - Math.pow(1 - enemySpawn.current, 3);
       enemyHalfRef.current.scale.set(ease, ease, ease);
     }
+    if (playerSurgeEdgeRef.current) {
+      if (playerRealmSurge && playerMatchesHero) {
+        const p = THREE.MathUtils.clamp((performance.now() - playerRealmSurge.startedAt) / 1150, 0, 1);
+        const inten = playerRealmSurge.kind === 'HERO_SKILL' ? 1.0 : getSurgeIntensityForTier(playerRealmSurge.tier);
+        playerSurgeEdgeRef.current.opacity = Math.sin(p * Math.PI) * 0.72 * inten;
+      } else {
+        playerSurgeEdgeRef.current.opacity = 0;
+      }
+    }
+    if (enemySurgeEdgeRef.current) {
+      if (enemyRealmSurge && enemyMatchesHero) {
+        const p = THREE.MathUtils.clamp((performance.now() - enemyRealmSurge.startedAt) / 1150, 0, 1);
+        const inten = enemyRealmSurge.kind === 'HERO_SKILL' ? 1.0 : getSurgeIntensityForTier(enemyRealmSurge.tier);
+        enemySurgeEdgeRef.current.opacity = Math.sin(p * Math.PI) * 0.72 * inten;
+      } else {
+        enemySurgeEdgeRef.current.opacity = 0;
+      }
+    }
   });
 
-  const pz = getHalfZ('PLAYER');
-  const ez = getHalfZ('ENEMY');
+  const pz = layout.playerHalfZ;
+  const ez = layout.enemyHalfZ;
 
   const getRough = (t: AtuaFaction | 'NEUTRAL') =>
     t === 'TANGAROA' ? 0.22 : t === 'WHIRO' ? 0.35 : t === 'TUMATAUENGA' ? 0.88 : 0.74;
@@ -472,70 +699,144 @@ function DynamicLaneColumn({
       {/* Player Half — rendered ONLY when occupied or active terrain/status */}
       {hasPlayerHalf && (
         <group ref={playerHalfRef} scale={[0.01, 0.01, 0.01]}>
-          <mesh position={[0, 0, pz]} receiveShadow>
-            <boxGeometry args={[laneHalfWidth, 0.08, LANE_HALF_DEPTH]} />
-            <meshStandardMaterial
-              map={playerTex}
-              roughness={getRough(lane.playerTerrain)}
-              metalness={getMetal(lane.playerTerrain)}
-              emissive={new THREE.Color(TERRAIN_EMISSIVE[lane.playerTerrain])}
-              emissiveIntensity={lane.playerTerrain === 'NEUTRAL' ? 0 : 0.38}
+          {playerIsWhakapapa ? (
+            <WhakapapaLandPlane
+              side="PLAYER"
+              faction={playerHeroFaction}
+              terrainTexture={playerTex}
+              laneHalfWidth={LANE_TILE_W}
+              laneHalfDepth={LANE_TILE_H}
+              mergeLeft={playerMergeLeft}
+              mergeRight={playerMergeRight}
+              whakapapaTier={playerWhakapapaTier}
+              realmSurge={playerRealmSurge}
+              clipHalfWidth={clipHalfWidth}
             />
-          </mesh>
+          ) : (
+            <>
+              <mesh position={[0, 0, pz]} receiveShadow>
+                <boxGeometry args={[LANE_TILE_W, 0.08, LANE_TILE_H]} />
+                <meshStandardMaterial
+                  map={playerTex}
+                  roughness={getRough(lane.playerTerrain)}
+                  metalness={getMetal(lane.playerTerrain)}
+                  emissive={new THREE.Color(TERRAIN_EMISSIVE[lane.playerTerrain])}
+                  emissiveIntensity={lane.playerTerrain === 'NEUTRAL' ? 0 : 0.38}
+                  clippingPlanes={clipPlanes}
+                />
+              </mesh>
+              <OffFactionContainedBorder z={pz} width={LANE_TILE_W} laneHalfDepth={LANE_TILE_H} faction={lane.playerTerrain} clipPlanes={clipPlanes} />
+            </>
+          )}
           <TerrainProps
             terrain={lane.playerTerrain}
             oppTerrain={lane.enemyTerrain}
             z={pz}
-            width={laneHalfWidth}
+            width={LANE_TILE_W}
+            laneHalfDepth={LANE_TILE_H}
             laneIndex={lane.laneIndex}
+            clipPlanes={clipPlanes}
           />
-          {lane.playerLaneStatuses.length > 0 && <LockedLaneHexOverlay z={pz} width={laneHalfWidth} />}
+          <mesh position={[0, 0.055, pz]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[LANE_TILE_W + 0.14, LANE_TILE_H + 0.14]} />
+            <meshBasicMaterial
+              ref={playerSurgeEdgeRef}
+              color={getAtuaShaderColor(playerHeroFaction)}
+              transparent
+              opacity={0}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+              clippingPlanes={clipPlanes}
+            />
+          </mesh>
+          {lane.playerLaneStatuses.length > 0 && <LockedLaneHexOverlay z={pz} width={LANE_TILE_W} clipPlanes={clipPlanes} />}
         </group>
       )}
 
-      {/* Player-side independent center divider light strip */}
+      {/* Player-side independent center neon light bar (shared NEON_BAR_* constants) */}
       {playerStripFaction && (
         <mesh
-          position={[0, 0.062, 0.085]}
+          position={[0, 0.062, NEON_BAR_Z_OFFSET]}
           rotation={[-Math.PI / 2, 0, 0]}
           material={halfDividerMats[playerStripFaction]}
         >
-          <planeGeometry args={[laneHalfWidth * 0.94, 0.105]} />
+          <planeGeometry args={[NEON_BAR_W, NEON_BAR_H]} />
         </mesh>
       )}
 
-      {/* Enemy Half — rendered ONLY when occupied or active terrain/status (Zero Ghosting) */}
+      {/* Enemy Half — exact 1:1 identical shared geometry & column alignment */}
       {hasEnemyHalf && (
         <group ref={enemyHalfRef} scale={[0.01, 0.01, 0.01]}>
-          <mesh position={[0, 0, ez]} receiveShadow>
-            <boxGeometry args={[laneHalfWidth, 0.08, LANE_HALF_DEPTH]} />
-            <meshStandardMaterial
-              map={enemyTex}
-              roughness={getRough(lane.enemyTerrain)}
-              metalness={getMetal(lane.enemyTerrain)}
-              emissive={new THREE.Color(TERRAIN_EMISSIVE[lane.enemyTerrain])}
-              emissiveIntensity={lane.enemyTerrain === 'NEUTRAL' ? 0 : 0.38}
+          {enemyIsWhakapapa ? (
+            <WhakapapaLandPlane
+              side="ENEMY"
+              faction={enemyHeroFaction}
+              terrainTexture={enemyTex}
+              laneHalfWidth={LANE_TILE_W}
+              laneHalfDepth={LANE_TILE_H}
+              mergeLeft={enemyMergeLeft}
+              mergeRight={enemyMergeRight}
+              whakapapaTier={enemyWhakapapaTier}
+              realmSurge={enemyRealmSurge}
+              clipHalfWidth={clipHalfWidth}
             />
-          </mesh>
+          ) : (
+            <>
+              <mesh position={[0, 0, ez]} receiveShadow>
+                <boxGeometry args={[LANE_TILE_W, 0.08, LANE_TILE_H]} />
+                <meshStandardMaterial
+                  map={enemyTex}
+                  roughness={getRough(lane.enemyTerrain)}
+                  metalness={getMetal(lane.enemyTerrain)}
+                  emissive={new THREE.Color(TERRAIN_EMISSIVE[lane.enemyTerrain])}
+                  emissiveIntensity={lane.enemyTerrain === 'NEUTRAL' ? 0 : 0.38}
+                  clippingPlanes={clipPlanes}
+                />
+              </mesh>
+              <OffFactionContainedBorder
+                z={ez}
+                width={LANE_TILE_W}
+                laneHalfDepth={LANE_TILE_H}
+                faction={lane.enemyTerrain}
+                clipPlanes={clipPlanes}
+              />
+            </>
+          )}
           <TerrainProps
             terrain={lane.enemyTerrain}
             oppTerrain={lane.playerTerrain}
             z={ez}
-            width={laneHalfWidth}
+            width={LANE_TILE_W}
+            laneHalfDepth={LANE_TILE_H}
             laneIndex={lane.laneIndex}
+            clipPlanes={clipPlanes}
           />
-          {lane.enemyLaneStatuses.length > 0 && <LockedLaneHexOverlay z={ez} width={laneHalfWidth} />}
+          <mesh position={[0, 0.055, ez]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[LANE_TILE_W + 0.14, LANE_TILE_H + 0.14]} />
+            <meshBasicMaterial
+              ref={enemySurgeEdgeRef}
+              color={getAtuaShaderColor(enemyHeroFaction)}
+              transparent
+              opacity={0}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+              clippingPlanes={clipPlanes}
+            />
+          </mesh>
+          {lane.enemyLaneStatuses.length > 0 && (
+            <LockedLaneHexOverlay z={ez} width={LANE_TILE_W} clipPlanes={clipPlanes} />
+          )}
         </group>
       )}
 
-      {/* Enemy-side independent center divider light strip */}
+      {/* Enemy-side independent center neon light bar (shared NEON_BAR_* constants, symmetric -Z) */}
       {enemyStripFaction && (
         <mesh
-          position={[0, 0.062, -0.085]}
+          position={[0, 0.062, -NEON_BAR_Z_OFFSET]}
           rotation={[-Math.PI / 2, 0, 0]}
           material={halfDividerMats[enemyStripFaction]}
         >
-          <planeGeometry args={[laneHalfWidth * 0.94, 0.105]} />
+          <planeGeometry args={[NEON_BAR_W, NEON_BAR_H]} />
         </mesh>
       )}
 
@@ -545,6 +846,7 @@ function DynamicLaneColumn({
         playerTerrain={lane.playerTerrain}
         enemyTerrain={lane.enemyTerrain}
         width={laneHalfWidth}
+        clipPlanes={clipPlanes}
       />
 
       {/* Sequential Combat Focus Highlight — scoped to active/occupied half only */}
@@ -553,12 +855,13 @@ function DynamicLaneColumn({
           position={[0, 0.11, activeSide === 'PLAYER' ? pz : ez]}
           rotation={[-Math.PI / 2, 0, 0]}
         >
-          <planeGeometry args={[laneHalfWidth + 0.06, LANE_HALF_DEPTH + 0.06]} />
+          <planeGeometry args={[LANE_TILE_W + 0.06, LANE_TILE_H + 0.06]} />
           <meshBasicMaterial
             color={activeSide === 'PLAYER' ? '#4df5a2' : '#cf78ff'}
             transparent
             opacity={0.22}
             depthWrite={false}
+            clippingPlanes={clipPlanes}
           />
         </mesh>
       )}
@@ -569,16 +872,21 @@ function DynamicLaneColumn({
 function ShockwaveMesh({
   shockwave,
   displaySlotCount,
-  laneHalfWidth,
+  laneWindowStart,
+  layout,
+  clipPlanes,
 }: {
   shockwave: ActiveShockwave;
   displaySlotCount: number;
-  laneHalfWidth: number;
+  laneWindowStart: number;
+  layout: AdaptiveLayout;
+  clipPlanes: THREE.Plane[];
 }) {
-  const mat = useMemo(
-    () => createOverrideShockwaveMaterial(getAtuaShaderColor(shockwave.faction)),
-    [shockwave.faction]
-  );
+  const mat = useMemo(() => {
+    const m = createOverrideShockwaveMaterial(getAtuaShaderColor(shockwave.faction));
+    m.clippingPlanes = clipPlanes;
+    return m;
+  }, [shockwave.faction, clipPlanes]);
 
   useEffect(() => {
     return () => mat.dispose();
@@ -589,12 +897,12 @@ function ShockwaveMesh({
     mat.uniforms.uProgress.value = THREE.MathUtils.clamp(elapsed, 0, 1);
   });
 
-  const x = getLaneX(shockwave.laneIndex, displaySlotCount);
-  const z = getHalfZ(shockwave.side);
+  const x = getSideLaneX(shockwave.laneIndex, shockwave.side, displaySlotCount, laneWindowStart, layout);
+  const z = getSideHalfZ(shockwave.side, layout);
 
   return (
     <mesh position={[x, 0.14, z]} rotation={[-Math.PI / 2, 0, 0]} material={mat}>
-      <planeGeometry args={[laneHalfWidth * 1.9, LANE_HALF_DEPTH * 1.35]} />
+      <planeGeometry args={[LANE_TILE_W * 1.9, LANE_TILE_H * 1.35]} />
     </mesh>
   );
 }
@@ -607,32 +915,27 @@ const DOMAIN_PARTICLE_COLOR: Record<AtuaFaction, string> = {
   WHIRO: '#c46eff',
 };
 
-function getWhakapapaBorderGlow(tier: 0 | 2 | 4 | 6 | 8 | 10): number {
-  switch (tier) {
-    case 10:
-      return 1.85;
-    case 8:
-      return 1.45;
-    case 6:
-      return 1.15;
-    case 4:
-      return 0.88;
-    case 2:
-      return 0.65;
-    default:
-      return 0.42;
-  }
+function getSurgeIntensityForTier(tier: number): number {
+  if (tier >= 10) return 1.0;
+  if (tier >= 8) return 0.86;
+  if (tier >= 6) return 0.7;
+  if (tier >= 4) return 0.52;
+  if (tier >= 2) return 0.34;
+  return 0.25;
 }
 
 /**
- * Open atmospheric Hero-aligned domain half (backdrop plane, sleek glowing elemental U-border,
- * corner sigil caps, and bounded ambient particles) replacing the removed brown wooden board slab.
+ * Open Living Animated Full-Half Hero Realm (zero static perimeter box border).
+ * Renders moody high-contrast faction shader animation spanning the entire half-viewport,
+ * supports zero-404 drop-in /assets/arenas/hero_realm_* assets, and sweeps a luminous
+ * elemental wave across the half on WHAKAPAPA_TRIGGERED / HERO_SKILL_FIRED.
  */
 function HeroDomainHalf({
   side,
   faction,
   heroId,
   whakapapaTier,
+  realmSurge,
   boardWidth,
   boardDepth,
 }: {
@@ -640,155 +943,154 @@ function HeroDomainHalf({
   faction: AtuaFaction;
   heroId: string;
   whakapapaTier: 0 | 2 | 4 | 6 | 8 | 10;
+  realmSurge?: RealmSurgeEvent | null;
   boardWidth: number;
   boardDepth: number;
 }) {
-  const sign = side === 'PLAYER' ? 1 : -1;
-  const backdropTex = useMemo(() => getHeroDomainBackdropTexture(faction, heroId), [faction, heroId]);
-  const borderTex = useMemo(() => getHeroDomainBorderTexture(faction, heroId), [faction, heroId]);
-  const accentColor = useMemo(() => getAtuaShaderColor(faction), [faction]);
-  const backdropEmissive = useMemo(() => new THREE.Color(TERRAIN_EMISSIVE[faction]), [faction]);
+  const sign: 1 | -1 = side === 'PLAYER' ? 1 : -1;
+  const proceduralTex = useMemo(() => getHeroDomainBackdropTexture(faction, heroId), [faction, heroId]);
+  const realmAsset = useMemo(() => resolveHeroRealmAsset(heroId, faction), [heroId, faction]);
+  const realmMat = useMemo(
+    () =>
+      createHeroRealmMaterial({
+        baseTexture: proceduralTex,
+        faction,
+        sideSign: sign,
+      }),
+    [proceduralTex, faction, sign]
+  );
 
-  const outerBorderMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const railMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const backdropMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  // Clean zero-404 drop-in asset swap for .webm/.mov VideoTexture or .webp Texture
+  useEffect(() => {
+    if (realmAsset.kind === 'procedural' || !realmAsset.url) {
+      realmMat.uniforms.uBaseMap.value = proceduralTex;
+      return;
+    }
+    let disposed = false;
+    let dynamicTex: THREE.Texture | null = null;
+    let videoEl: HTMLVideoElement | null = null;
+
+    if (realmAsset.kind === 'video') {
+      videoEl = document.createElement('video');
+      videoEl.src = realmAsset.url;
+      videoEl.loop = true;
+      videoEl.muted = true;
+      videoEl.playsInline = true;
+      videoEl.crossOrigin = 'anonymous';
+      videoEl.play().catch(() => {});
+      dynamicTex = new THREE.VideoTexture(videoEl);
+      dynamicTex.colorSpace = THREE.SRGBColorSpace;
+      realmMat.uniforms.uBaseMap.value = dynamicTex;
+    } else if (realmAsset.kind === 'image') {
+      const loader = new THREE.TextureLoader();
+      loader.load(realmAsset.url, (loaded) => {
+        if (disposed) {
+          loaded.dispose();
+          return;
+        }
+        loaded.colorSpace = THREE.SRGBColorSpace;
+        dynamicTex = loaded;
+        realmMat.uniforms.uBaseMap.value = loaded;
+      });
+    }
+
+    return () => {
+      disposed = true;
+      realmMat.uniforms.uBaseMap.value = proceduralTex;
+      if (dynamicTex) dynamicTex.dispose();
+      if (videoEl) {
+        videoEl.pause();
+        videoEl.src = '';
+      }
+    };
+  }, [realmAsset, proceduralTex, realmMat]);
+
+  useEffect(() => {
+    return () => realmMat.dispose();
+  }, [realmMat]);
+
   const ptsRef = useRef<THREE.Points>(null);
+  const ptsMatRef = useRef<THREE.PointsMaterial>(null);
 
-  const backdropWidth = boardWidth + 16;
-  const backdropDepth = boardDepth * 0.5 + 10;
-  const halfRailLen = boardDepth * 0.5 - 0.06;
-  const railCenterZ = sign * (DIVIDER_GAP * 0.5 + halfRailLen * 0.5 + 0.03);
-  const outerBorderZ = sign * (boardDepth / 2 + 0.14);
+  // Oversized seamless half-viewport planes ensuring full edge-to-edge coverage across ultrawide/zoom
+  const backdropWidth = Math.max(boardWidth + 36, 56);
+  const backdropDepth = Math.max(boardDepth * 0.5 + 24, 32);
 
   const particles = useMemo(
     () =>
       makeBoundedParticles(
-        44,
+        52,
         side === 'PLAYER' ? 13 : 37,
-        boardWidth + 5.6,
-        boardDepth * 0.5 + 3.2,
-        1.45
+        boardWidth + 14,
+        boardDepth * 0.5 + 10,
+        1.7
       ),
     [boardWidth, boardDepth, side]
   );
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
-    const baseGlow = getWhakapapaBorderGlow(whakapapaTier);
-    const pulse = whakapapaTier >= 4 ? Math.sin(t * (2.2 + whakapapaTier * 0.12)) * 0.14 : Math.sin(t * 1.1) * 0.04;
-    const targetBorder = Math.max(0.28, baseGlow + pulse);
-    const targetBg = 0.12 + (whakapapaTier / 10) * 0.26;
-    const alpha = Math.min(1, delta * 5);
+    realmMat.uniforms.uTime.value = t;
+    realmMat.uniforms.uWhakapapaTier.value = THREE.MathUtils.lerp(
+      realmMat.uniforms.uWhakapapaTier.value as number,
+      whakapapaTier,
+      Math.min(1, delta * 4)
+    );
 
-    if (outerBorderMatRef.current) {
-      outerBorderMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(
-        outerBorderMatRef.current.emissiveIntensity,
-        targetBorder,
-        alpha
-      );
-    }
-    if (railMatRef.current) {
-      railMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(
-        railMatRef.current.emissiveIntensity,
-        targetBorder * 0.9,
-        alpha
-      );
-    }
-    if (backdropMatRef.current) {
-      backdropMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(
-        backdropMatRef.current.emissiveIntensity,
-        targetBg,
-        alpha
-      );
+    let surgeBoost = 0;
+    if (realmSurge) {
+      const progress = THREE.MathUtils.clamp((performance.now() - realmSurge.startedAt) / 1150, 0, 1);
+      const intensity = realmSurge.kind === 'HERO_SKILL' ? 1.0 : getSurgeIntensityForTier(realmSurge.tier);
+      realmMat.uniforms.uSurgeProgress.value = progress;
+      realmMat.uniforms.uSurgeIntensity.value = intensity;
+      surgeBoost = Math.sin(progress * Math.PI) * intensity;
+    } else {
+      realmMat.uniforms.uSurgeProgress.value = 1;
+      realmMat.uniforms.uSurgeIntensity.value = 0;
     }
 
     if (ptsRef.current) {
+      const speedMult = 1 + surgeBoost * 2.2;
       if (faction === 'TAWHIRIMATEA') {
-        ptsRef.current.position.x = ((t * 1.25) % 2.4) - 1.2;
+        ptsRef.current.position.x = ((t * 1.15 * speedMult) % 3.2) - 1.6;
       } else if (faction === 'TANGAROA') {
-        ptsRef.current.position.x = Math.sin(t * 0.85) * 0.45;
-        ptsRef.current.position.z = sign * (boardDepth * 0.28) + Math.cos(t * 1.1) * 0.2;
+        ptsRef.current.position.x = Math.sin(t * 0.72 * speedMult) * 0.58;
+        ptsRef.current.position.z = sign * (boardDepth * 0.34) + Math.cos(t * 0.95) * 0.25;
       } else if (faction === 'TUMATAUENGA') {
-        ptsRef.current.position.y = 0.1 + ((t * 0.26) % 0.72);
+        ptsRef.current.position.y = 0.08 + ((t * 0.24 * speedMult) % 0.9);
       } else {
-        ptsRef.current.position.y = 0.16 + Math.sin(t * 0.7 + sign) * 0.16;
+        ptsRef.current.position.y = 0.14 + Math.sin(t * 0.65 * speedMult + sign) * 0.2;
       }
+    }
+    if (ptsMatRef.current) {
+      ptsMatRef.current.opacity = Math.min(0.95, 0.38 + (whakapapaTier / 10) * 0.28 + surgeBoost * 0.35);
+      ptsMatRef.current.size = (faction === 'TAWHIRIMATEA' ? 0.08 : 0.105) * (1 + surgeBoost * 0.35);
     }
   });
 
-  const particleOpacity = 0.48 + (whakapapaTier / 10) * 0.34;
-
   return (
     <group>
-      {/* Seamless open half-arena atmospheric backdrop plane */}
+      {/* Seamless open Living Animated Full-Half Hero Realm plane (no box border) */}
       <mesh
         position={[0, -0.045, sign * (backdropDepth / 2)]}
         rotation={[-Math.PI / 2, 0, side === 'ENEMY' ? Math.PI : 0]}
+        material={realmMat}
         receiveShadow
       >
         <planeGeometry args={[backdropWidth, backdropDepth]} />
-        <meshStandardMaterial
-          ref={backdropMatRef}
-          map={backdropTex}
-          roughness={0.86}
-          metalness={0.1}
-          emissive={backdropEmissive}
-          emissiveIntensity={0.12}
-        />
       </mesh>
 
-      {/* Sleek carved elemental outer perimeter border */}
-      <mesh position={[0, 0.025, outerBorderZ]} receiveShadow>
-        <boxGeometry args={[boardWidth + 0.36, 0.12, 0.24]} />
-        <meshStandardMaterial
-          ref={outerBorderMatRef}
-          map={borderTex}
-          roughness={0.34}
-          metalness={0.38}
-          emissive={accentColor}
-          emissiveIntensity={0.42}
-        />
-      </mesh>
-
-      {/* Left & right half-scoped glowing perimeter rails */}
-      {[-boardWidth / 2 - 0.12, boardWidth / 2 + 0.12].map((rx, idx) => (
-        <mesh key={idx} position={[rx, 0.02, railCenterZ]} receiveShadow>
-          <boxGeometry args={[0.16, 0.1, halfRailLen]} />
-          <meshStandardMaterial
-            ref={idx === 0 ? railMatRef : undefined}
-            color="#0e131c"
-            roughness={0.32}
-            metalness={0.45}
-            emissive={accentColor}
-            emissiveIntensity={getWhakapapaBorderGlow(whakapapaTier) * 0.9}
-          />
-        </mesh>
-      ))}
-
-      {/* Sleek low elemental corner sigil caps (replaces tall brown wooden posts) */}
-      {[-boardWidth / 2 - 0.14, boardWidth / 2 + 0.14].map((cx, idx) => (
-        <mesh key={idx} position={[cx, 0.09, outerBorderZ]} rotation={[0, Math.PI / 4, 0]}>
-          <octahedronGeometry args={[0.15, 0]} />
-          <meshStandardMaterial
-            color="#101824"
-            roughness={0.22}
-            metalness={0.65}
-            emissive={accentColor}
-            emissiveIntensity={Math.max(0.75, getWhakapapaBorderGlow(whakapapaTier))}
-          />
-        </mesh>
-      ))}
-
-      {/* Bounded faction-specific ambient domain particles */}
-      <points ref={ptsRef} position={[0, 0.15, sign * (boardDepth * 0.28)]}>
+      {/* Bounded faction-specific ambient realm particles (surge faster on Whakapapa/Hero Skill) */}
+      <points ref={ptsRef} position={[0, 0.14, sign * (boardDepth * 0.34)]}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[particles, 3]} />
         </bufferGeometry>
         <pointsMaterial
+          ref={ptsMatRef}
           color={DOMAIN_PARTICLE_COLOR[faction]}
-          size={faction === 'TAWHIRIMATEA' ? 0.085 : 0.105}
+          size={faction === 'TAWHIRIMATEA' ? 0.08 : 0.105}
           transparent
-          opacity={particleOpacity}
+          opacity={0.4}
           depthWrite={false}
         />
       </points>
@@ -797,14 +1099,16 @@ function HeroDomainHalf({
 }
 
 /**
- * Open Split Hero-Domain 2.5D Battlefield (zero brown wooden board slab or timber rails).
- * Each Hero half displays its Atua domain backdrop, elemental outer perimeter border,
- * and Whakapapa-responsive ambient glow while preserving single-side lanes and independent
- * per-lane, per-half center divider lighting.
+ * Open Living Animated Full-Half Hero Realm 2.5D Battlefield
+ * (zero static rectangular box frame, zero brown wooden board slab).
  */
 export function WharenuiBoard({
   matchState,
   displaySlotCount,
+  laneWindowStart = 0,
+  layout: layoutProp,
+  clipHalfWidth = 999,
+  clipPlanes = [],
   showDeploySlot,
   draggingReadyCard,
   shockwaves,
@@ -815,8 +1119,10 @@ export function WharenuiBoard({
   enemyHeroId,
   playerWhakapapaTier,
   enemyWhakapapaTier,
+  playerRealmSurge,
+  enemyRealmSurge,
 }: WharenuiBoardProps) {
-  const layout = getAdaptiveLayout(displaySlotCount);
+  const layout = layoutProp ?? getAdaptiveLayout(displaySlotCount);
   const { boardWidth, boardDepth, laneHalfWidth } = layout;
   const halfDividerMats = useMemo(() => {
     const map = {} as Record<AtuaFaction, THREE.ShaderMaterial>;
@@ -838,6 +1144,7 @@ export function WharenuiBoard({
     const t = state.clock.elapsedTime;
     for (const f of ATUA_FACTIONS) {
       halfDividerMats[f].uniforms.uTime.value = t;
+      halfDividerMats[f].uniforms.uClipHalfW.value = clipHalfWidth;
     }
   });
 
@@ -845,12 +1152,13 @@ export function WharenuiBoard({
 
   return (
     <group>
-      {/* Split Hero-Aligned Domain Backgrounds & Glowing Elemental Perimeter Borders */}
+      {/* Split Hero-Aligned Living Animated Full-Half Realms (no perimeter box border) */}
       <HeroDomainHalf
         side="ENEMY"
         faction={enemyHeroFaction}
         heroId={enemyHeroId}
         whakapapaTier={enemyWhakapapaTier}
+        realmSurge={enemyRealmSurge}
         boardWidth={boardWidth}
         boardDepth={boardDepth}
       />
@@ -859,38 +1167,66 @@ export function WharenuiBoard({
         faction={playerHeroFaction}
         heroId={playerHeroId}
         whakapapaTier={playerWhakapapaTier}
+        realmSurge={playerRealmSurge}
         boardWidth={boardWidth}
         boardDepth={boardDepth}
       />
 
-      {/* Sleek unlit dark obsidian center kōwhaiwhai horizon line (per-lane strips ignite independently above) */}
+      {/* Sleek unlit dark obsidian center kōwhaiwhai horizon bar separating Player/Enemy glow strips cleanly */}
       <mesh position={[0, 0.04, 0]} receiveShadow>
-        <boxGeometry args={[boardWidth + 0.16, 0.025, DIVIDER_GAP + 0.02]} />
+        <boxGeometry args={[Math.max(boardWidth + 36, 56), 0.02, DIVIDER_GAP + 0.02]} />
         <meshStandardMaterial color="#0e131c" roughness={0.62} metalness={0.32} />
       </mesh>
-      <mesh position={[0, 0.055, 0]} receiveShadow>
-        <boxGeometry args={[boardWidth + 0.12, 0.008, 0.03]} />
-        <meshStandardMaterial color="#242c3b" roughness={0.48} metalness={0.45} />
+      <mesh position={[0, 0.058, 0]} receiveShadow>
+        <boxGeometry args={[Math.max(boardWidth + 36, 56), 0.012, 0.12]} />
+        <meshStandardMaterial color="#212938" roughness={0.48} metalness={0.45} />
       </mesh>
 
-      {matchState.lanes.map((lane) => (
-        <DynamicLaneColumn
-          key={lane.laneIndex}
-          lane={lane}
-          displaySlotCount={displaySlotCount}
-          laneHalfWidth={laneHalfWidth}
-          isCombatActive={activeCombatLane === lane.laneIndex}
-          activeSide={matchState.activeSide}
-          halfDividerMats={halfDividerMats}
-        />
-      ))}
+      {(() => {
+        const playerWpMask = matchState.lanes.map((l) =>
+          isHalfWhakapapaConnected(matchState, l, 'PLAYER', playerHeroFaction)
+        );
+        const enemyWpMask = matchState.lanes.map((l) =>
+          isHalfWhakapapaConnected(matchState, l, 'ENEMY', enemyHeroFaction)
+        );
+        return matchState.lanes.map((lane, idx) => (
+          <DynamicLaneColumn
+            key={lane.laneIndex}
+            lane={lane}
+            displaySlotCount={displaySlotCount}
+            laneWindowStart={laneWindowStart}
+            laneHalfWidth={laneHalfWidth}
+            layout={layout}
+            clipHalfWidth={clipHalfWidth}
+            clipPlanes={clipPlanes}
+            isCombatActive={activeCombatLane === lane.laneIndex}
+            activeSide={matchState.activeSide}
+            halfDividerMats={halfDividerMats}
+            playerHeroFaction={playerHeroFaction}
+            enemyHeroFaction={enemyHeroFaction}
+            playerIsWhakapapa={playerWpMask[idx]}
+            playerMergeLeft={idx > 0 && playerWpMask[idx - 1]}
+            playerMergeRight={idx < playerWpMask.length - 1 && playerWpMask[idx + 1]}
+            enemyIsWhakapapa={enemyWpMask[idx]}
+            enemyMergeLeft={idx > 0 && enemyWpMask[idx - 1]}
+            enemyMergeRight={idx < enemyWpMask.length - 1 && enemyWpMask[idx + 1]}
+            playerWhakapapaTier={playerWhakapapaTier}
+            enemyWhakapapaTier={enemyWhakapapaTier}
+            playerRealmSurge={playerRealmSurge}
+            enemyRealmSurge={enemyRealmSurge}
+          />
+        ));
+      })()}
 
       {nextPlayerLane !== -1 && (
         <DeployDropZoneTile
           laneIndex={nextPlayerLane}
           displaySlotCount={displaySlotCount}
+          laneWindowStart={laneWindowStart}
           laneHalfWidth={laneHalfWidth}
+          playerHalfZ={layout.playerHalfZ}
           dragging={draggingReadyCard}
+          clipPlanes={clipPlanes}
         />
       )}
 
@@ -899,7 +1235,9 @@ export function WharenuiBoard({
           key={sw.id}
           shockwave={sw}
           displaySlotCount={displaySlotCount}
-          laneHalfWidth={laneHalfWidth}
+          laneWindowStart={laneWindowStart}
+          layout={layout}
+          clipPlanes={clipPlanes}
         />
       ))}
     </group>

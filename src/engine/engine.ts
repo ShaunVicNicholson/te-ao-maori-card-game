@@ -535,9 +535,10 @@ function getDrainMultiplier(state: MatchState, side: Side, catalog: CardCatalog)
 }
 
 interface KillerAttribution {
-  entityType: 'CARD' | 'HERO';
+  entityType: 'CARD' | 'HERO' | 'EFFECT';
   id: string;
   name: string;
+  causeLabel?: string;
 }
 
 function handleUnitDeath(
@@ -994,6 +995,168 @@ export function resurrectFromGraveyard(
   return { cardId, instanceId, destination: 'BATTLEFIELD', laneIndex: vacantLane };
 }
 
+export interface SendToDeckOptions {
+  fromZone: 'BATTLEFIELD' | 'HAND' | 'GRAVEYARD';
+  fromIndex: number;
+  position: 'TOP' | 'BOTTOM';
+  sourceInstanceId?: string;
+}
+
+/**
+ * Pure deterministic handler for SEND_TO_DECK_TOP / SEND_TO_DECK_BOTTOM.
+ * Removes a targeted unit/card (bypassing ON_DEATH & Graveyard), resets temporary
+ * buffs/statuses, respects active IMMUNITY on battlefield units, inserts at deck index 0
+ * ('TOP') or appends to end ('BOTTOM'), and emits CARD_SENT_TO_DECK.
+ */
+export function sendCardToDeck(
+  state: MatchState,
+  targetSide: Side,
+  options: SendToDeckOptions,
+  catalog: CardCatalog = DEFAULT_CATALOG,
+  onEvent?: EngineEventRecorder
+): { cardId: string; position: 'TOP' | 'BOTTOM'; remainingDeckCount: number } | null {
+  const deck = getDeck(state, targetSide);
+  let cardId: string | null = null;
+
+  if (options.fromZone === 'BATTLEFIELD') {
+    const unit = getLaneUnit(state, targetSide, options.fromIndex);
+    if (!unit) return null;
+    if (unitHasSpellImmunity(unit, catalog) || (unit.tempUnyieldingDuration ?? 0) > 0) {
+      return null;
+    }
+    cardId = unit.cardId;
+    setLaneUnit(state, targetSide, options.fromIndex, null);
+    if (state.terrainPersistence === 'card-linked') {
+      const prevTerrain = getLaneTerrain(state, targetSide, options.fromIndex);
+      if (prevTerrain !== 'NEUTRAL') {
+        setLaneTerrain(state, targetSide, options.fromIndex, 'NEUTRAL');
+        emit(
+          state,
+          {
+            type: 'TERRAIN_CHANGED',
+            payload: { laneIndex: options.fromIndex, side: targetSide, terrain: 'NEUTRAL' },
+          },
+          onEvent
+        );
+      }
+    }
+    reconcilePassiveAuras(state, catalog);
+  } else if (options.fromZone === 'HAND') {
+    const hand = getHand(state, targetSide);
+    if (options.fromIndex < 0 || options.fromIndex >= hand.length) return null;
+    const [removed] = hand.splice(options.fromIndex, 1);
+    cardId = removed.cardId;
+    syncHandCount(state);
+  } else {
+    const gy = getGraveyard(state, targetSide);
+    if (options.fromIndex < 0 || options.fromIndex >= gy.length) return null;
+    const [removed] = gy.splice(options.fromIndex, 1);
+    cardId = removed;
+  }
+
+  if (!cardId) return null;
+  if (options.position === 'TOP') {
+    deck.unshift(cardId);
+  } else {
+    deck.push(cardId);
+  }
+
+  emit(
+    state,
+    {
+      type: 'CARD_SENT_TO_DECK',
+      payload: {
+        side: targetSide,
+        cardId,
+        fromZone: options.fromZone,
+        fromIndex: options.fromIndex,
+        position: options.position,
+        remainingDeckCount: deck.length,
+        sourceInstanceId: options.sourceInstanceId,
+      },
+    },
+    onEvent
+  );
+
+  return { cardId, position: options.position, remainingDeckCount: deck.length };
+}
+
+export interface DiscardOptions {
+  selection?: 'RANDOM' | 'HIGHEST_WAIT' | 'LOWEST_WAIT';
+  sourceInstanceId?: string;
+}
+
+/**
+ * Pure deterministic handler for DISCARD_CARD.
+ * Removes `count` card(s) from target side's Hand directly into their Graveyard,
+ * reveals the discarded cardId, bypasses battlefield ON_DEATH triggers, and emits CARD_DISCARDED.
+ */
+export function discardCardsFromHand(
+  state: MatchState,
+  targetSide: Side,
+  count: number,
+  options: DiscardOptions = {},
+  _catalog: CardCatalog = DEFAULT_CATALOG,
+  onEvent?: EngineEventRecorder
+): string[] {
+  const hand = getHand(state, targetSide);
+  const gy = getGraveyard(state, targetSide);
+  const selection = options.selection ?? 'RANDOM';
+  const discarded: string[] = [];
+
+  const totalToDiscard = Math.max(0, Math.min(count, hand.length));
+  for (let i = 0; i < totalToDiscard; i++) {
+    if (hand.length === 0) break;
+    let chosenIdx = 0;
+    if (hand.length > 1) {
+      if (selection === 'HIGHEST_WAIT') {
+        let bestWait = -1;
+        for (let h = 0; h < hand.length; h++) {
+          if (hand[h].currentWait > bestWait) {
+            bestWait = hand[h].currentWait;
+            chosenIdx = h;
+          }
+        }
+      } else if (selection === 'LOWEST_WAIT') {
+        let bestWait = Number.POSITIVE_INFINITY;
+        for (let h = 0; h < hand.length; h++) {
+          if (hand[h].currentWait < bestWait) {
+            bestWait = hand[h].currentWait;
+            chosenIdx = h;
+          }
+        }
+      } else {
+        const roll = nextInt(state.rngSeed, state.rngCursor ?? 0, hand.length);
+        state.rngCursor = roll.nextCursor;
+        chosenIdx = roll.value;
+      }
+    }
+
+    const [removed] = hand.splice(chosenIdx, 1);
+    gy.push(removed.cardId);
+    syncHandCount(state);
+    discarded.push(removed.cardId);
+
+    emit(
+      state,
+      {
+        type: 'CARD_DISCARDED',
+        payload: {
+          side: targetSide,
+          cardId: removed.cardId,
+          handIndex: chosenIdx,
+          remainingHandCount: hand.length,
+          graveyardCount: gy.length,
+          sourceInstanceId: options.sourceInstanceId,
+        },
+      },
+      onEvent
+    );
+  }
+
+  return discarded;
+}
+
 function findStrongestEnemyLane(
   state: MatchState,
   oppSide: Side
@@ -1315,7 +1478,8 @@ function applyDrainToEnemy(
   healTarget: { mode: 'UNIT'; laneIndex: number; unit: LaneUnit } | { mode: 'HERO' },
   catalog: CardCatalog,
   onEvent?: EngineEventRecorder,
-  killerUnit?: LaneUnit
+  killerUnit?: LaneUnit,
+  sourceSkillName?: string
 ): { drained: number; targetInstanceId: string | null } {
   const oppSide = getOppositeSide(attackerSide);
   const defender = getLaneUnit(state, oppSide, targetLaneIndex);
@@ -1370,6 +1534,9 @@ function applyDrainToEnemy(
               entityType: 'HERO',
               id: getHeroState(state, attackerSide).definitionId,
               name: getHeroDefinition(getHeroState(state, attackerSide).definitionId, catalog).name,
+              causeLabel: sourceSkillName
+                ? `${getHeroDefinition(getHeroState(state, attackerSide).definitionId, catalog).name} (${sourceSkillName})`
+                : undefined,
             };
       handleUnitDeath(state, oppSide, targetLaneIndex, catalog, onEvent, killerUnit, killerAttr, result.hpDamage);
     }
@@ -2318,6 +2485,83 @@ function resolveDeployForSide(
             onEvent
           );
         }
+      } else if (skill.effectType === 'SEND_TO_DECK_TOP' || skill.effectType === 'SEND_TO_DECK_BOTTOM') {
+        const pos = skill.effectType === 'SEND_TO_DECK_TOP' ? 'TOP' : 'BOTTOM';
+        const targetSide = skill.target === 'FRIENDLY_HERO' || skill.target === 'SELF' ? side : oppSide;
+        const fromZone = skill.target === 'RANDOM_HAND_ALLY' ? 'HAND' : 'BATTLEFIELD';
+        let sentId: string | null = null;
+        if (fromZone === 'HAND') {
+          const handList = getHand(state, targetSide);
+          if (handList.length > 0) {
+            const roll = nextInt(state.rngSeed, state.rngCursor ?? 0, handList.length);
+            state.rngCursor = roll.nextCursor;
+            const res = sendCardToDeck(
+              state,
+              targetSide,
+              { fromZone: 'HAND', fromIndex: roll.value, position: pos, sourceInstanceId: unit.instanceId },
+              catalog,
+              onEvent
+            );
+            sentId = res?.cardId ?? null;
+          }
+        } else {
+          const targetIdx =
+            skill.target === 'SELF'
+              ? vacantLane
+              : getLaneUnit(state, targetSide, vacantLane)
+              ? vacantLane
+              : state.lanes.findIndex((l) => (targetSide === 'PLAYER' ? l.playerSide : l.enemySide) !== null);
+          if (targetIdx >= 0) {
+            const res = sendCardToDeck(
+              state,
+              targetSide,
+              { fromZone: 'BATTLEFIELD', fromIndex: targetIdx, position: pos, sourceInstanceId: unit.instanceId },
+              catalog,
+              onEvent
+            );
+            sentId = res?.cardId ?? null;
+          }
+        }
+        if (sentId) {
+          emit(
+            state,
+            {
+              type: 'SKILL_TRIGGERED',
+              payload: {
+                sourceInstanceId: unit.instanceId,
+                skillId: skill.id,
+                effectType: skill.effectType,
+                targetInstanceIds: [sentId],
+              },
+            },
+            onEvent
+          );
+        }
+      } else if (skill.effectType === 'DISCARD_CARD') {
+        const targetSide = skill.target === 'FRIENDLY_HERO' || skill.target === 'RANDOM_HAND_ALLY' ? side : oppSide;
+        const discarded = discardCardsFromHand(
+          state,
+          targetSide,
+          Math.max(1, skill.value || 1),
+          { selection: 'RANDOM', sourceInstanceId: unit.instanceId },
+          catalog,
+          onEvent
+        );
+        if (discarded.length > 0) {
+          emit(
+            state,
+            {
+              type: 'SKILL_TRIGGERED',
+              payload: {
+                sourceInstanceId: unit.instanceId,
+                skillId: skill.id,
+                effectType: 'DISCARD_CARD',
+                targetInstanceIds: discarded,
+              },
+            },
+            onEvent
+          );
+        }
       }
     }
 
@@ -2606,7 +2850,7 @@ export function stepHeroPhase(
             catalog,
             onEvent,
             undefined,
-            { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+            { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` },
             dmgRes.totalEffectiveDamage
           );
         }
@@ -2676,7 +2920,7 @@ export function stepHeroPhase(
                 catalog,
                 onEvent,
                 undefined,
-                { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+                { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` },
                 sparkRes.totalEffectiveDamage
               );
             }
@@ -2803,7 +3047,7 @@ export function stepHeroPhase(
             catalog,
             onEvent,
             undefined,
-            { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+            { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` },
             dmgRes.totalEffectiveDamage
           );
         }
@@ -2891,7 +3135,7 @@ export function stepHeroPhase(
             catalog,
             onEvent,
             undefined,
-            { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+            { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` },
             dmgRes.totalEffectiveDamage
           );
         }
@@ -2928,7 +3172,7 @@ export function stepHeroPhase(
             catalog,
             onEvent,
             undefined,
-            { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+            { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` },
             dmgRes.totalEffectiveDamage
           );
         }
@@ -2984,7 +3228,7 @@ export function stepHeroPhase(
                 catalog,
                 onEvent,
                 undefined,
-                { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+                { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` },
                 dmgRes.totalEffectiveDamage
               );
             }
@@ -3104,7 +3348,7 @@ export function stepHeroPhase(
           emit(state, { type: 'STATUS_APPLIED', payload: { targetInstanceId: enemy.instanceId, status: 'MAKUTU_SEAL', duration: 1 } }, onEvent);
         }
         if (enemy.currentHp <= 0) {
-          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, dmgRes.totalEffectiveDamage);
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` }, dmgRes.totalEffectiveDamage);
         }
         hit += 1;
       }
@@ -3146,7 +3390,7 @@ export function stepHeroPhase(
         const res = applyDamageToUnit(enemy, dmg, { isPhysical: false, bypassBarrier: false, stoneskinValue: 0 });
         recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
         if (enemy.currentHp <= 0) {
-          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` }, res.totalEffectiveDamage);
         }
         break;
       }
@@ -3175,7 +3419,7 @@ export function stepHeroPhase(
         const res = applyDamageToUnit(enemy, dmg, { isPhysical: false, bypassBarrier: false, stoneskinValue: 0 });
         recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
         if (enemy.currentHp <= 0) {
-          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` }, res.totalEffectiveDamage);
         }
         hit += 1;
       }
@@ -3203,7 +3447,7 @@ export function stepHeroPhase(
         const res = applyDamageToUnit(enemy, dmg, { isPhysical: false, bypassBarrier: false, stoneskinValue: 0 });
         recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
         if (enemy.currentHp <= 0) {
-          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` }, res.totalEffectiveDamage);
         } else if (heroLevel >= 10 && hit === 0 && !unitHasUnyielding(enemy, catalog)) {
           addOrRefreshStatus(enemy, { type: 'FREEZE', duration: 1 });
           emit(state, { type: 'STATUS_APPLIED', payload: { targetInstanceId: enemy.instanceId, status: 'FREEZE', duration: 1 } }, onEvent);
@@ -3239,7 +3483,7 @@ export function stepHeroPhase(
         const res = applyDamageToUnit(enemy, dmg, { isPhysical: false, bypassBarrier: false, stoneskinValue: 0 });
         recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
         if (enemy.currentHp <= 0) {
-          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` }, res.totalEffectiveDamage);
         } else if (heroLevel >= 5 && !unitHasUnyielding(enemy, catalog)) {
           const paraChance = heroLevel >= 10 ? 0.4 : 0.25;
           const roll = nextFloat(state.rngSeed, state.rngCursor ?? 0);
@@ -3274,7 +3518,7 @@ export function stepHeroPhase(
         const res = applyDamageToUnit(enemy, dmg, { isPhysical: false, bypassBarrier: false, stoneskinValue: 0 });
         recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
         if (enemy.currentHp <= 0) {
-          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` }, res.totalEffectiveDamage);
         }
         hit += 1;
       }
@@ -3289,7 +3533,7 @@ export function stepHeroPhase(
         const res = applyDamageToUnit(enemy, dmg, { isPhysical: true, bypassBarrier: false, stoneskinValue: getStoneskinValue(enemy, catalog) });
         recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
         if (enemy.currentHp <= 0) {
-          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` }, res.totalEffectiveDamage);
         }
         break;
       }
@@ -3312,7 +3556,7 @@ export function stepHeroPhase(
         const res = applyDamageToUnit(enemy, dmg, { isPhysical: true, bypassBarrier: true, stoneskinValue: 0 });
         recordDamageDelta(state, heroDef.id, res.totalEffectiveDamage);
         if (enemy.currentHp <= 0) {
-          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name }, res.totalEffectiveDamage);
+          handleUnitDeath(state, oppSide, i, catalog, onEvent, undefined, { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${heroDef.activeSkill.name})` }, res.totalEffectiveDamage);
         }
         break;
       }
@@ -3620,7 +3864,7 @@ function executeHighestWhakapapaSkill(
                 catalog,
                 onEvent,
                 undefined,
-                { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+                { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${wpSkill.name})` },
                 dmgRes.totalEffectiveDamage
               );
             }
@@ -3655,7 +3899,7 @@ function executeHighestWhakapapaSkill(
           catalog,
           onEvent,
           undefined,
-          { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+          { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${wpSkill.name})` },
           dmgRes.totalEffectiveDamage
         );
       }
@@ -3686,7 +3930,7 @@ function executeHighestWhakapapaSkill(
           catalog,
           onEvent,
           undefined,
-          { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+          { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${wpSkill.name})` },
           dmgRes.totalEffectiveDamage
         );
       }
@@ -3722,7 +3966,7 @@ function executeHighestWhakapapaSkill(
           catalog,
           onEvent,
           undefined,
-          { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+          { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${wpSkill.name})` },
           dmgRes.totalEffectiveDamage
         );
       }
@@ -3745,7 +3989,7 @@ function executeHighestWhakapapaSkill(
           catalog,
           onEvent,
           undefined,
-          { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+          { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${wpSkill.name})` },
           dmgRes.totalEffectiveDamage
         );
       }
@@ -3769,7 +4013,7 @@ function executeHighestWhakapapaSkill(
           catalog,
           onEvent,
           undefined,
-          { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+          { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${wpSkill.name})` },
           dmgRes.totalEffectiveDamage
         );
       }
@@ -3799,7 +4043,7 @@ function executeHighestWhakapapaSkill(
           catalog,
           onEvent,
           undefined,
-          { entityType: 'HERO', id: heroDef.id, name: heroDef.name },
+          { entityType: 'HERO', id: heroDef.id, name: heroDef.name, causeLabel: `${heroDef.name} (${wpSkill.name})` },
           dmgRes.totalEffectiveDamage
         );
       }
@@ -3831,7 +4075,9 @@ function executeHighestWhakapapaSkill(
         Math.round(wpSkill.value * whiroMult),
         { mode: 'HERO' },
         catalog,
-        onEvent
+        onEvent,
+        undefined,
+        wpSkill.name
       );
     }
   } else if (wpSkill.effectType === 'DRAIN' && wpSkill.target === 'ALL_ENEMIES') {
@@ -3839,7 +4085,7 @@ function executeHighestWhakapapaSkill(
     for (let i = 0; i < state.lanes.length; i++) {
       const enemy = getLaneUnit(state, oppSide, i);
       if (enemy && enemy.currentHp > 0) {
-        applyDrainToEnemy(state, side, i, drainVal, { mode: 'HERO' }, catalog, onEvent);
+        applyDrainToEnemy(state, side, i, drainVal, { mode: 'HERO' }, catalog, onEvent, undefined, wpSkill.name);
       }
     }
     if (wpSkill.secondaryEffect?.effectType === 'GRAVEYARD_SEAL' || highestTier >= 10) {
@@ -4503,6 +4749,64 @@ export function stepLaneCombat(
             onEvent
           );
         }
+      } else if (skill.effectType === 'SEND_TO_DECK_TOP' || skill.effectType === 'SEND_TO_DECK_BOTTOM') {
+        const pos = skill.effectType === 'SEND_TO_DECK_TOP' ? 'TOP' : 'BOTTOM';
+        const targetSide = skill.target === 'FRIENDLY_HERO' || skill.target === 'SELF' ? side : oppSide;
+        const targetIdx =
+          skill.target === 'SELF'
+            ? laneIndex
+            : getLaneUnit(state, targetSide, laneIndex)
+            ? laneIndex
+            : state.lanes.findIndex((l) => (targetSide === 'PLAYER' ? l.playerSide : l.enemySide) !== null);
+        if (targetIdx >= 0) {
+          const res = sendCardToDeck(
+            state,
+            targetSide,
+            { fromZone: 'BATTLEFIELD', fromIndex: targetIdx, position: pos, sourceInstanceId: attacker.instanceId },
+            catalog,
+            onEvent
+          );
+          if (res) {
+            emit(
+              state,
+              {
+                type: 'SKILL_TRIGGERED',
+                payload: {
+                  sourceInstanceId: attacker.instanceId,
+                  skillId: skill.id,
+                  effectType: skill.effectType,
+                  targetInstanceIds: [res.cardId],
+                },
+              },
+              onEvent
+            );
+          }
+        }
+      } else if (skill.effectType === 'DISCARD_CARD') {
+        const targetSide = skill.target === 'FRIENDLY_HERO' || skill.target === 'RANDOM_HAND_ALLY' ? side : oppSide;
+        const discarded = discardCardsFromHand(
+          state,
+          targetSide,
+          Math.max(1, skill.value || 1),
+          { selection: 'RANDOM', sourceInstanceId: attacker.instanceId },
+          catalog,
+          onEvent
+        );
+        if (discarded.length > 0) {
+          emit(
+            state,
+            {
+              type: 'SKILL_TRIGGERED',
+              payload: {
+                sourceInstanceId: attacker.instanceId,
+                skillId: skill.id,
+                effectType: 'DISCARD_CARD',
+                targetInstanceIds: discarded,
+              },
+            },
+            onEvent
+          );
+        }
       }
     }
 
@@ -4533,7 +4837,16 @@ export function stepLaneCombat(
           onEvent
         );
         if (attacker.currentHp <= 0) {
-          handleUnitDeath(state, side, laneIndex, catalog, onEvent);
+          handleUnitDeath(
+            state,
+            side,
+            laneIndex,
+            catalog,
+            onEvent,
+            undefined,
+            { entityType: 'EFFECT', id: 'status_makutu_backlash', name: 'Mākutu: Backlash' },
+            backlashDmg
+          );
           continue;
         }
       }
@@ -5018,7 +5331,16 @@ export function stepVictoryCheck(
       stoneskinValue: 0,
     });
     if (unit.currentHp <= 0) {
-      handleUnitDeath(state, side, laneIdx, catalog, onEvent);
+      handleUnitDeath(
+        state,
+        side,
+        laneIdx,
+        catalog,
+        onEvent,
+        undefined,
+        { entityType: 'EFFECT', id: 'status_blight', name: 'Blight' },
+        blight.value
+      );
     }
   }
 
@@ -5048,7 +5370,16 @@ export function stepVictoryCheck(
         stoneskinValue: 0,
       });
       if (unit.currentHp <= 0) {
-        handleUnitDeath(state, side, laneIdx, catalog, onEvent);
+        handleUnitDeath(
+          state,
+          side,
+          laneIdx,
+          catalog,
+          onEvent,
+          undefined,
+          { entityType: 'EFFECT', id: 'terrain_rarohenga_mist', name: 'Rarohenga Mist' },
+          chipDmg
+        );
       }
     }
   }
@@ -5117,6 +5448,24 @@ export function stepVictoryCheck(
     const eDmg = Math.round(state.enemyHero.maxHp * fatigueRatio);
     state.playerHero.currentHp = Math.max(0, state.playerHero.currentHp - pDmg);
     state.enemyHero.currentHp = Math.max(0, state.enemyHero.currentHp - eDmg);
+    if (pDmg > 0 && state.playerHero.currentHp <= 0) {
+      const pHeroDef = getHeroDefinition(state.playerHero.definitionId, catalog);
+      recordKillAndDeathDelta(
+        state,
+        { id: pHeroDef.id, name: pHeroDef.name },
+        { entityType: 'EFFECT', id: 'sudden_death_fatigue', name: 'Sudden Death Fatigue' },
+        pDmg
+      );
+    }
+    if (eDmg > 0 && state.enemyHero.currentHp <= 0) {
+      const eHeroDef = getHeroDefinition(state.enemyHero.definitionId, catalog);
+      recordKillAndDeathDelta(
+        state,
+        { id: eHeroDef.id, name: eHeroDef.name },
+        { entityType: 'EFFECT', id: 'sudden_death_fatigue', name: 'Sudden Death Fatigue' },
+        eDmg
+      );
+    }
   }
 
   // 6. Victory Checks

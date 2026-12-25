@@ -1,6 +1,6 @@
 # Kaitiaki of the Five Atua
 
-*Kaitiakitanga Studios* — **Milestone `v0.3.0-88cards` / `v0.3.1-deckbuilder-polish`** (Full 88-Card & 25-Hero Expansion + Full-Stage Animated Deck Builder)
+*Kaitiakitanga Studios* — **Milestone `v0.3.2-battlefield-polish`** (Battlefield Polish, 1:1 Orthographic Parity & Mirrored Open-Hand Docks)
 
 A 2.5D tactical auto-battler card game inspired by Te Ao Māori pūrākau, built with strict separation between the deterministic combat engine (**THE BRAIN**) and the 2.5D Three.js / React UI presentation layer (**THE SKIN**).
 
@@ -19,14 +19,26 @@ The presentation layer never computes combat math, damage totals, targeting, or 
 ```text
 /src/engine/     Pure TypeScript deterministic combat engine (zero React, DOM, Three.js, or storage imports)
 /src/data/       Data-driven cards, heroes, skills, and asset IDs (cards.json — 25 Heroes, 88 Creatures)
-/src/scene/      2.5D Three.js / R3F Split Hero-Domain battlefield, GLSL Tā Moko (single, 2-trait & 5-trait)
-                 & 5★ Mythic animated pāua shaders, dynamic single-side lanes, 2.5D Deck & Graveyard
-                 pedestals, VFX, zero-404 drop-in asset resolvers, procedural textures & silent-until-asset audio
-/src/ui/         Touch-first 16:9 HUD, Wharehanga two-tier Deck Builder, full-screen Hero backdrops,
-                 5★ animated card surfaces, Maramataka Lunar Wheel, 4-tab Entity Inspector,
-                 career/deck persistence (localStorage, ready for Supabase), and 3-way Reo Rua localization
+/src/scene/      2.5D Three.js / R3F pitched Orthographic battlefield, Living Animated Full-Half Hero Realms,
+                 GLSL Tā Moko (single, 2-trait & 5-trait) & 5★ Mythic animated pāua shaders, dynamic
+                 single-side lanes with 1:1 card/neon-bar parity, VFX, zero-404 drop-in asset resolvers,
+                 procedural textures & silent-until-asset audio
+/src/ui/         Touch-first 16:9 HUD, 1:1 mirrored top/bottom open-hand docks (`[Deck] | [5 Slots] | [GY]`),
+                 5-lane sliding window + `🔒 Cam Lock`, full-height 50/50 left-flank Hero column,
+                 Wharehanga two-tier Deck Builder, full-screen Hero backdrops, 5★ animated card surfaces,
+                 Maramataka Lunar Wheel, 4-tab Entity Inspector, career/deck persistence (localStorage,
+                 ready for Supabase), and 3-way Reo Rua localization
 /public/assets/  Asset drop folders (cards, frames, arenas, models, finishers, audio) preserved via .gitkeep
 ```
+
+## Milestone `v0.3.2-battlefield-polish` Highlights
+
+- **Living Animated Full-Half Hero Realms & Whakapapa Land-to-Realm Merging:** Replaced the static board frame with moody, animated half-screen Hero realms that surge dynamically on Whakapapa (`2/4/6/8/10`) and 100-Mana triggers, with Whakapapa-aligned lane tiles seamlessly blending into the Hero's backdrop.
+- **1:1 Fullscreen Combat Card Frame & Center Neon Bar Parity:** Switched the 2.5D arena to a pitched Orthographic camera with shared geometry constants locking exact 1:1 screen-space pixel parity and dead-straight vertical column alignment across Enemy and Player combat card frames, lane terrain tiles, and center *kōwhaiwhai* neon light bars (with clean `z = 0` horizon separation and zero overlap in fullscreen `1920×1080`).
+- **True Playable-Area Centering & Full-Height Left-Flank Hero Column:** Centered the 2.5D battlefield and split horizon vertically between the top and bottom docks with enlarged, animation-ready 50/50 Hero frames.
+- **Fixed Bold 5-Lane Combat Scale + Sliding Window (`Lanes 6–10`) + `🔒 Cam Lock`:** Zero shrinking past 5 lanes, horizontal `‹` / `›` & lane-pip sliding controls across the full freed central width, and automatic Combat Camera Lock tracking Left-to-Right combat.
+- **1:1 Mirrored Top & Bottom Open-Hand Docks (`[Deck] | [5 Face-Up Hand Slots] | [Graveyard]`):** Cleared the entire right flank, matched Enemy and Player dock box dimensions 1:1 with distinct Deck/Hand/Graveyard separation gaps and glowing vertical faction-tinted dividers, switched Enemy drawn hand cards to face-up open tactical visibility (inspectable via click / right-click / `ⓘ`, non-draggable, while `PŪRANGA HOARIRI` stays face-down), locked zero-flash Hero-colored card backs on draw, and wired pure-engine + VFX contracts for `SEND_TO_DECK_TOP`, `SEND_TO_DECK_BOTTOM`, and `DISCARD_CARD`.
+- **Combat & Inspector Polish:** Human-readable bilingual Victory reasons, `formatSkillDescription()` across all 88 cards, specific cause-of-death combat logs, and sanitized Turn Status Pill text.
 
 ## Milestone `v0.3.0-88cards` Highlights
 

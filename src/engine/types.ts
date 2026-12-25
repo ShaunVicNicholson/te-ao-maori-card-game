@@ -150,7 +150,10 @@ export type SkillEffectType =
   | 'IMMUNITY'
   | 'GRAVEYARD_SEAL'
   | 'DISPOSAL'
-  | 'EXILE_GRAVEYARD';
+  | 'EXILE_GRAVEYARD'
+  | 'SEND_TO_DECK_TOP'
+  | 'SEND_TO_DECK_BOTTOM'
+  | 'DISCARD_CARD';
 
 export type SkillTarget =
   | 'SELF'
@@ -368,6 +371,8 @@ export type EngineEvent =
       };
     }
   | { type: 'CARD_DRAWN'; payload: { side: 'PLAYER' | 'ENEMY'; remainingDeckCount: number; handIndex: number; cardId?: string } }
+  | { type: 'CARD_SENT_TO_DECK'; payload: { side: 'PLAYER' | 'ENEMY'; cardId: string; fromZone: 'BATTLEFIELD' | 'HAND' | 'GRAVEYARD'; fromIndex: number; position: 'TOP' | 'BOTTOM'; remainingDeckCount: number; sourceInstanceId?: string } }
+  | { type: 'CARD_DISCARDED'; payload: { side: 'PLAYER' | 'ENEMY'; cardId: string; handIndex: number; remainingHandCount: number; graveyardCount: number; sourceInstanceId?: string } }
   | { type: 'UNIT_DEPLOYED'; payload: { laneIndex: number; side: 'PLAYER' | 'ENEMY'; unit: LaneUnit } }
   | { type: 'TERRAIN_CHANGED'; payload: { laneIndex: number; side: 'PLAYER' | 'ENEMY'; terrain: AtuaFaction | 'NEUTRAL' } }
   | { type: 'TERRAIN_OVERRIDDEN'; payload: { laneIndex: number; side: 'PLAYER' | 'ENEMY'; newTerrain: AtuaFaction; oldTerrain: AtuaFaction } }

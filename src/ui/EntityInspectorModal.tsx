@@ -3,6 +3,8 @@ import {
   DEFAULT_CATALOG,
   KILL_BORDER_META,
   KILL_BORDER_ORDER,
+  formatSkillDescription,
+  formatSkillTrigger,
   getBoardFramingMetrics,
   getHeroDefinition,
   getUnlockedKillBorders,
@@ -45,6 +47,20 @@ const FACTION_LABELS: Record<string, string> = {
   TANGAROA: 'Tangaroa • Moana',
   TAWHIRIMATEA: 'Tāwhirimātea • Storm',
   TUMATAUENGA: 'Tūmatauenga • War',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  BARRIER: 'Root Barrier',
+  MAKUTU_BACKLASH: 'Mākutu: Backlash',
+  MAKUTU_SEAL: 'Mākutu: Silence',
+  MAKUTU_LOCKED_LANE: 'Mākutu: Locked Lane',
+  BLIGHT: 'Blight',
+  FREEZE: 'Frozen',
+  PARALYZE: 'Paralyzed',
+  STONESKIN: 'Stoneskin',
+  DODGE: 'Dodge',
+  IMMUNITY: 'Tapu Immunity',
+  UNYIELDING: 'Unyielding',
 };
 
 const TIPUA_FORM_GUIDE = [
@@ -357,7 +373,7 @@ export function EntityInspectorModal({
                   <div className="status-chips">
                     {liveUnit.activeStatuses.map((st, i) => (
                       <span key={`${st.type}_${i}`} className="status-chip">
-                        {st.type}
+                        {STATUS_LABELS[st.type] ?? st.type.replace(/_/g, ' ')}
                         {st.value !== undefined ? ` (${st.value})` : ''}
                       </span>
                     ))}
@@ -485,15 +501,11 @@ export function EntityInspectorModal({
                             <div className="hero-ability-head">
                               <strong>{sk.name}</strong>
                               <span className="hero-ability-badge">
-                                Lv {sk.unlockLevel} • {sk.trigger} • {sk.inheritable ? 'Inheritable' : 'Locked'}
+                                Lv {sk.unlockLevel} • {formatSkillTrigger(sk.trigger, lang === 'MI' ? 'TE_REO' : lang)} • {sk.inheritable ? 'Inheritable' : 'Locked'}
                               </span>
                             </div>
                             <p>
-                              {lang === 'MI' && sk.reoDescription
-                                ? sk.reoDescription
-                                : sk.description
-                                ? sk.description
-                                : `${sk.effectType} (${sk.value}) → ${sk.target}`}
+                              {formatSkillDescription(sk, lang === 'MI' ? 'TE_REO' : lang)}
                             </p>
                           </div>
                         );

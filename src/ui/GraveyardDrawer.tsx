@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_CATALOG, getCardDefinition, isGraveyardSealed } from '../engine';
 import type { CardDefinition, MatchState, Side } from '../engine/types';
 import { getCardPortraitDataUrl } from '../scene';
@@ -14,6 +14,14 @@ interface GraveyardDrawerProps {
 
 export function GraveyardDrawer({ side, matchState, lang, onInspectCard, onClose }: GraveyardDrawerProps) {
   const [tab, setTab] = useState<'GRAVEYARD' | 'EXILED'>('GRAVEYARD');
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const graveyard = side === 'PLAYER' ? matchState.playerGraveyard : matchState.enemyGraveyard;
   const exiled = side === 'PLAYER' ? matchState.playerExiled : matchState.enemyExiled;

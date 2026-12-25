@@ -177,7 +177,7 @@ export function recordHealingDelta(state: MatchState, entityId: string, amount: 
 export function recordKillAndDeathDelta(
   state: MatchState,
   victim: { id: string; name: string },
-  killer: { entityType: 'CARD' | 'HERO'; id: string; name: string } | undefined,
+  killer: { entityType: 'CARD' | 'HERO' | 'EFFECT'; id: string; name: string; causeLabel?: string } | undefined,
   damage: number,
   emitEvent?: (ev: EngineEvent) => void
 ): void {
@@ -187,8 +187,8 @@ export function recordKillAndDeathDelta(
 
   const deathEntry: CombatHistoryEntry = {
     type: 'DEATH',
-    otherCardId: killer?.id ?? 'environment',
-    otherCardName: killer?.name ?? 'Battlefield Hazard',
+    otherCardId: killer?.id ?? 'direct_combat',
+    otherCardName: killer?.causeLabel ?? killer?.name ?? 'Direct Combat',
     damage,
     roundNumber: state.roundNumber,
     timestamp,
@@ -198,7 +198,7 @@ export function recordKillAndDeathDelta(
     victimDelta.recentHistory.length = RECENT_HISTORY_CAP;
   }
 
-  if (!killer) return;
+  if (!killer || killer.entityType === 'EFFECT') return;
 
   const killerDelta = ensureSessionDelta(state, killer.id);
   const prevTotalKills = (state.careerKillBaseline?.[killer.id] ?? 0) + killerDelta.kills;

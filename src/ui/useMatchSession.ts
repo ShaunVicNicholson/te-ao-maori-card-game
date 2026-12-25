@@ -31,7 +31,9 @@ import {
   stopAdaptiveAmbience,
   updateAdaptiveAmbience,
   type ActiveAttackLunge,
+  type ActiveCardDiscarded,
   type ActiveCardDraw,
+  type ActiveCardSentToDeck,
   type ActiveDodgeBlur,
   type ActiveExileBurst,
   type ActiveHeroStrike,
@@ -44,6 +46,7 @@ import {
   type ActiveSkyDive,
   type ActiveTideSlide,
   type ActiveWhakapapaPulse,
+  type RealmSurgeEvent,
 } from '../scene';
 import {
   buildCareerKillBaseline,
@@ -129,6 +132,12 @@ export interface InitiativeBannerState {
   choice: 'MEASURED_RESPONSE' | 'FIERCE_CHALLENGE';
   ts: number;
 }
+
+export type HeroAbilityAnimState = {
+  kind: 'WHAKAPAPA' | 'HERO_SKILL' | 'HERO_STRIKE';
+  tier: number;
+  ts: number;
+} | null;
 
 function makeCustomMatch(
   seed: string,
@@ -231,6 +240,52 @@ const HERO_SKILL_LABEL: Record<string, string> = {
   fury_of_tu: 'Fury of Tū!',
 };
 
+const SKILL_NAME_BY_ID: Record<string, string> = (() => {
+  const map: Record<string, string> = {
+    makutu_backlash_trigger: 'Mākutu: Backlash',
+    tipua_alignment: 'Tipua Alignment',
+    tipua_rebirth: 'Tipua Rebirth',
+    maui_hook_card: 'Te Matau-a-Māui',
+    solar_flare: 'Solar Flare',
+    maramataka_shift: 'Maramataka Shift',
+    tectonic_override: 'Tectonic Override',
+    eternal_anchor: 'Eternal Anchor',
+    sky_down_blessing: 'Sky-Down Blessing',
+  };
+  for (const card of Object.values(DEFAULT_CATALOG.cards)) {
+    for (const sk of card.skills) {
+      map[sk.id] = sk.name;
+    }
+  }
+  return map;
+})();
+
+const FACTION_LABEL: Record<AtuaFaction, string> = {
+  TANE_MAHUTA: 'Tāne-mahuta',
+  TANGAROA: 'Tangaroa',
+  TAWHIRIMATEA: 'Tāwhirimātea',
+  TUMATAUENGA: 'Tūmatauenga',
+  WHIRO: 'Whiro',
+};
+
+const STATUS_DISPLAY_LABEL: Record<string, string> = {
+  MAKUTU_SEAL: 'Mākutu: Silence',
+  MAKUTU_BACKLASH: 'Mākutu: Backlash',
+  MAKUTU_LOCKED_LANE: 'Locked Lane',
+  PARALYZE: 'Paralysis',
+  FREEZE: 'Freeze',
+  BARRIER: 'Barrier',
+  BLIGHT: 'Blight',
+};
+
+function friendlyCardName(cardId: string): string {
+  try {
+    return getCardDefinition(cardId, DEFAULT_CATALOG).name;
+  } catch {
+    return 'Card';
+  }
+}
+
 function describeEvent(event: EngineEvent): string {
   switch (event.type) {
     case 'LANE_CREATED':
@@ -242,55 +297,79 @@ function describeEvent(event: EngineEvent): string {
         event.payload.choice === 'FIERCE_CHALLENGE' ? 'Fierce Challenge' : 'Measured Response'
       }`;
     case 'CARD_DRAWN':
-      return event.payload.side === 'PLAYER' ? 'Player draws a card' : 'Opponent draws a card';
+      if (event.payload.cardId) {
+        const name = friendlyCardName(event.payload.cardId);
+        return event.payload.side === 'PLAYER' ? `You draw ${name}` : `Enemy draws ${name}`;
+      }
+      return event.payload.side === 'PLAYER' ? 'You draw a card' : 'Enemy draws a card';
+    case 'CARD_SENT_TO_DECK':
+      return `${event.payload.side === 'PLAYER' ? 'Your' : 'Enemy'} card returned to ${
+        event.payload.position === 'TOP' ? 'top' : 'bottom'
+      } of Deck`;
+    case 'CARD_DISCARDED':
+      return `${event.payload.side === 'PLAYER' ? 'You discarded' : 'Enemy discarded'} ${friendlyCardName(
+        event.payload.cardId
+      )}`;
     case 'UNIT_DEPLOYED': {
       const def = getCardDefinition(event.payload.unit.cardId, DEFAULT_CATALOG);
-      return `${event.payload.side === 'PLAYER' ? 'Player' : 'Enemy'} deploys ${def.name} → Lane ${event.payload.laneIndex + 1}`;
+      return `${event.payload.side === 'PLAYER' ? 'You deploy' : 'Enemy deploys'} ${def.name} → Lane ${
+        event.payload.laneIndex + 1
+      }`;
     }
     case 'TERRAIN_OVERRIDDEN':
-      return `Instant Override → ${TERRAIN_LABEL[event.payload.newTerrain]} (Lane ${event.payload.laneIndex + 1})!`;
+      return `Override → ${TERRAIN_LABEL[event.payload.newTerrain]} (Lane ${event.payload.laneIndex + 1})`;
     case 'TERRAIN_CHANGED':
-      return `Lane ${event.payload.laneIndex + 1} shifts to ${TERRAIN_LABEL[event.payload.terrain]}`;
+      return `Lane ${event.payload.laneIndex + 1}: ${TERRAIN_LABEL[event.payload.terrain]}`;
     case 'MARAMATAKA_SHIFTED':
-      return `Maramataka: ${event.payload.phase.replace(/_/g, ' ')} (${event.payload.alignedFaction})`;
+      return `Maramataka: ${FACTION_LABEL[event.payload.alignedFaction]}`;
     case 'DODGE_TRIGGERED':
-      return `Lane ${event.payload.laneIndex + 1}: DODGE!`;
+      return `Lane ${event.payload.laneIndex + 1}: Dodge!`;
     case 'TIDE_SHIFTED':
-      return `Tide Shift: Lane ${event.payload.fromLaneIndex + 1} → Lane ${event.payload.toLaneIndex + 1}`;
+      return `Tide Shift: Lane ${event.payload.fromLaneIndex + 1} → ${event.payload.toLaneIndex + 1}`;
     case 'WHAKAPAPA_TRIGGERED':
-      return `${event.payload.faction} awakens Whakapapa ${event.payload.tier}!`;
+      return `${FACTION_LABEL[event.payload.faction]} Whakapapa ${event.payload.tier}!`;
     case 'HERO_SKILL_FIRED':
-      return `100 Mana — ${HERO_SKILL_LABEL[event.payload.skillId] ?? event.payload.skillId}`;
+      return `Hero Skill — ${HERO_SKILL_LABEL[event.payload.skillId] ?? 'Atua Power!'}`;
     case 'UNIT_DRAGGED_TO_FRONT':
-      return `Hook drags target from Lane ${event.payload.fromLaneIndex + 1} → Lane 1!`;
+      return `Hook pulls target to Lane 1!`;
     case 'HERO_STRIKE_RESOLVED':
       return `Hero Strike ${event.payload.hitIndex}/${event.payload.totalHits}: -${event.payload.damage}`;
     case 'KILL_MILESTONE_UNLOCKED':
-      return `Milestone Unlocked: ${event.payload.borderTier} (${event.payload.totalKills} kills)!`;
+      return `Milestone Unlocked (${event.payload.totalKills} kills)!`;
     case 'RESURRECTION_BLOCKED':
-      return `Resurrection blocked (${event.payload.reason})`;
-    case 'SKILL_TRIGGERED':
-      if (event.payload.skillId === 'makutu_backlash_trigger') return 'Mākutu: Backlash triggers!';
-      if (event.payload.effectType === 'REVIVE') return `${event.payload.skillId} triggered!`;
-      return `${event.payload.skillId} (${event.payload.effectType})`;
+      return event.payload.reason === 'GRAVEYARD_SEALED'
+        ? 'Resurrection blocked by Rāhui Pō'
+        : 'Resurrection blocked (Exiled)';
+    case 'SKILL_TRIGGERED': {
+      const name = SKILL_NAME_BY_ID[event.payload.skillId];
+      return name ? `${name}` : '';
+    }
     case 'ATTACK_RESOLVED':
       return event.payload.hitHeroDirectly
-        ? `Lane ${event.payload.laneIndex + 1}: Direct Hero strike for ${event.payload.damage}`
-        : `Lane ${event.payload.laneIndex + 1}: Attack resolves for ${event.payload.damage}${event.payload.isCounterMatchup ? ' (+20%)' : ''}`;
+        ? `Lane ${event.payload.laneIndex + 1}: Hero hit for ${event.payload.damage}`
+        : `Lane ${event.payload.laneIndex + 1}: ${event.payload.damage} dmg${
+            event.payload.isCounterMatchup ? ' (+20%)' : ''
+          }`;
     case 'STATUS_APPLIED':
-      return `${event.payload.status} applied`;
+      return `${STATUS_DISPLAY_LABEL[event.payload.status] ?? 'Effect'} applied`;
     case 'STATUS_CLEANSED':
-      return `Stripped/Cleansed ${event.payload.cleansedStatuses.join(', ')}`;
+      return `Cleansed ${event.payload.cleansedStatuses
+        .map((st) => STATUS_DISPLAY_LABEL[st] ?? st)
+        .join(', ')}`;
     case 'UNIT_DIED':
-      return `Unit fell on Lane ${event.payload.laneIndex + 1} — Mauri released`;
+      return `Unit fell on Lane ${event.payload.laneIndex + 1}`;
     case 'UNIT_RESURRECTED':
-      return `Resurrected ${getCardDefinition(event.payload.cardId, DEFAULT_CATALOG).name} → ${event.payload.destination === 'HAND' ? 'Hand' : `Lane ${(event.payload.laneIndex ?? 0) + 1}`}`;
+      return `Resurrected ${friendlyCardName(event.payload.cardId)}`;
     case 'UNIT_EXILED':
-      return `EXILED ${getCardDefinition(event.payload.cardId, DEFAULT_CATALOG).name}!`;
+      return `Exiled ${friendlyCardName(event.payload.cardId)}`;
     case 'GRAVEYARD_SEALED':
-      return `Rāhui Pō — ${event.payload.targetSide === 'PLAYER' ? 'Player' : 'Enemy'} Graveyard SEALED!`;
+      return `Rāhui Pō — ${event.payload.targetSide === 'PLAYER' ? 'Player' : 'Enemy'} Graveyard sealed`;
     case 'MATCH_ENDED':
-      return `Match ended: ${event.payload.winner}`;
+      return event.payload.winner === 'PLAYER'
+        ? 'Victory!'
+        : event.payload.winner === 'ENEMY'
+        ? 'Defeat'
+        : 'Draw';
     default:
       return '';
   }
@@ -372,9 +451,17 @@ export function useMatchSession() {
   const [resurrectionRises, setResurrectionRises] = useState<ActiveResurrectionRise[]>([]);
   const [exileBursts, setExileBursts] = useState<ActiveExileBurst[]>([]);
   const [cardDraws, setCardDraws] = useState<ActiveCardDraw[]>([]);
+  const [sentToDecks, setSentToDecks] = useState<ActiveCardSentToDeck[]>([]);
+  const [discardedCards, setDiscardedCards] = useState<ActiveCardDiscarded[]>([]);
+  const [playerDeckPulse, setPlayerDeckPulse] = useState<{ position: 'TOP' | 'BOTTOM'; ts: number } | null>(null);
+  const [enemyDeckPulse, setEnemyDeckPulse] = useState<{ position: 'TOP' | 'BOTTOM'; ts: number } | null>(null);
   const [whakapapaPulses, setWhakapapaPulses] = useState<ActiveWhakapapaPulse[]>([]);
   const [playerWhakapapaFlashTs, setPlayerWhakapapaFlashTs] = useState<number>(0);
   const [enemyWhakapapaFlashTs, setEnemyWhakapapaFlashTs] = useState<number>(0);
+  const [playerRealmSurge, setPlayerRealmSurge] = useState<RealmSurgeEvent | null>(null);
+  const [enemyRealmSurge, setEnemyRealmSurge] = useState<RealmSurgeEvent | null>(null);
+  const [playerHeroAnim, setPlayerHeroAnim] = useState<HeroAbilityAnimState>(null);
+  const [enemyHeroAnim, setEnemyHeroAnim] = useState<HeroAbilityAnimState>(null);
   const [hookDrags, setHookDrags] = useState<ActiveHookDrag[]>([]);
   const [heroStrikes, setHeroStrikes] = useState<ActiveHeroStrike[]>([]);
   const [dodgeBlurs, setDodgeBlurs] = useState<ActiveDodgeBlur[]>([]);
@@ -389,6 +476,11 @@ export function useMatchSession() {
 
   const timersRef = useRef<number[]>([]);
   const committedMatchIdRef = useRef<string | null>(null);
+  const lastDealtMatchIdRef = useRef<string | null>(null);
+  const laneWindowStartRef = useRef<number>(0);
+  const setActiveLaneWindowOffset = useCallback((start: number) => {
+    laneWindowStartRef.current = start;
+  }, []);
 
   const clearTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -455,15 +547,92 @@ export function useMatchSession() {
         case 'CARD_DRAWN': {
           playSfx('click');
           const did = uid('draw');
+          const ownerHeroId =
+            ev.payload.side === 'PLAYER'
+              ? stateForLayout.playerHero.definitionId
+              : stateForLayout.enemyHero.definitionId;
+          const ownerHeroFaction = getHeroDefinition(ownerHeroId, DEFAULT_CATALOG).faction;
           const draw: ActiveCardDraw = {
             id: did,
             side: ev.payload.side,
-            // Strict fog-of-war: never pass opponent cardId to scene animation state
-            cardId: ev.payload.side === 'PLAYER' ? ev.payload.cardId : undefined,
+            // Synchronously lock card-back color to owning Hero's Atua faction (zero stale flash)
+            ownerHeroFaction,
+            handIndex: ev.payload.handIndex,
+            // Open-hand tactical visibility: reveal card face mid-flip for both PLAYER and ENEMY
+            cardId: ev.payload.cardId,
             startedAt: now,
           };
           setCardDraws((prev) => [...prev.slice(-8), draw]);
           scheduleCleanup(() => setCardDraws((prev) => prev.filter((d) => d.id !== did)), 560);
+          break;
+        }
+        case 'CARD_SENT_TO_DECK': {
+          playSfx('tide_shift');
+          const sid = uid('sdeck');
+          const ownerHeroId =
+            ev.payload.side === 'PLAYER'
+              ? stateForLayout.playerHero.definitionId
+              : stateForLayout.enemyHero.definitionId;
+          const ownerHeroFaction = getHeroDefinition(ownerHeroId, DEFAULT_CATALOG).faction;
+          const sent: ActiveCardSentToDeck = {
+            id: sid,
+            side: ev.payload.side,
+            ownerHeroFaction,
+            cardId: ev.payload.cardId,
+            fromZone: ev.payload.fromZone,
+            fromIndex: ev.payload.fromIndex,
+            position: ev.payload.position,
+            startedAt: now,
+          };
+          setSentToDecks((prev) => [...prev.slice(-6), sent]);
+          if (ev.payload.side === 'PLAYER') {
+            setPlayerDeckPulse({ position: ev.payload.position, ts: now });
+            scheduleCleanup(() => setPlayerDeckPulse((cur) => (cur?.ts === now ? null : cur)), 900);
+          } else {
+            setEnemyDeckPulse({ position: ev.payload.position, ts: now });
+            scheduleCleanup(() => setEnemyDeckPulse((cur) => (cur?.ts === now ? null : cur)), 900);
+          }
+          scheduleCleanup(() => setSentToDecks((prev) => prev.filter((d) => d.id !== sid)), 680);
+          pushPopup(
+            {
+              text: ev.payload.position === 'TOP' ? 'TO DECK TOP' : 'TO DECK BOTTOM',
+              kind: 'tide',
+              laneIndex: ev.payload.fromZone === 'BATTLEFIELD' ? ev.payload.fromIndex : 2,
+              side: ev.payload.side,
+            },
+            now,
+            1200
+          );
+          break;
+        }
+        case 'CARD_DISCARDED': {
+          playSfx('makutu');
+          const did = uid('disc');
+          const ownerHeroId =
+            ev.payload.side === 'PLAYER'
+              ? stateForLayout.playerHero.definitionId
+              : stateForLayout.enemyHero.definitionId;
+          const ownerHeroFaction = getHeroDefinition(ownerHeroId, DEFAULT_CATALOG).faction;
+          const disc: ActiveCardDiscarded = {
+            id: did,
+            side: ev.payload.side,
+            ownerHeroFaction,
+            cardId: ev.payload.cardId,
+            handIndex: ev.payload.handIndex,
+            startedAt: now,
+          };
+          setDiscardedCards((prev) => [...prev.slice(-6), disc]);
+          scheduleCleanup(() => setDiscardedCards((prev) => prev.filter((d) => d.id !== did)), 680);
+          pushPopup(
+            {
+              text: `DISCARDED: ${friendlyCardName(ev.payload.cardId)}`,
+              kind: 'makutu',
+              laneIndex: 2,
+              side: ev.payload.side,
+            },
+            now,
+            1350
+          );
           break;
         }
         case 'UNIT_DEPLOYED':
@@ -496,6 +665,7 @@ export function useMatchSession() {
           break;
         }
         case 'TIDE_SHIFTED': {
+          setActiveCombatLane(ev.payload.toLaneIndex);
           playSfx('tide_shift');
           const tid = uid('tide');
           setTideSlides((prev) => [
@@ -581,16 +751,19 @@ export function useMatchSession() {
         case 'SKILL_TRIGGERED': {
           const sid = ev.payload.skillId;
           const srcLoc = findUnitLocation(stateForLayout, ev.payload.sourceInstanceId);
+          if (srcLoc) {
+            setActiveCombatLane(srcLoc.laneIndex);
+          }
           if (sid.startsWith('chain_lightning')) {
             playSfx('chain_lightning');
             const targets = ev.payload.targetInstanceIds
               .map((tid) => findUnitLocation(stateForLayout, tid))
               .filter((loc): loc is { laneIndex: number; side: 'PLAYER' | 'ENEMY' } => Boolean(loc))
-              .map((loc): [number, number, number] => [getLaneX(loc.laneIndex, visibleCount), 0.45, getHalfZ(loc.side)]);
+              .map((loc): [number, number, number] => [getLaneX(loc.laneIndex, visibleCount, laneWindowStartRef.current), 0.45, getHalfZ(loc.side)]);
             const aid = uid('arc');
             setLightningArcs((prev) => [
               ...prev,
-              { id: aid, from: [getLaneX(srcLoc?.laneIndex ?? 0, visibleCount), 3.6, 0], targets, startedAt: now },
+              { id: aid, from: [getLaneX(srcLoc?.laneIndex ?? 0, visibleCount, laneWindowStartRef.current), 3.6, 0], targets, startedAt: now },
             ]);
             scheduleCleanup(() => setLightningArcs((prev) => prev.filter((a) => a.id !== aid)), 480);
             pushPopup({ text: 'CHAIN LIGHTNING!', kind: 'storm', laneIndex: srcLoc?.laneIndex ?? 1, side: 'CENTER' }, now);
@@ -598,7 +771,7 @@ export function useMatchSession() {
             playSfx('sky_strike');
             const oppSide = srcLoc?.side === 'PLAYER' ? 'ENEMY' : 'PLAYER';
             const skyId = uid('sky');
-            const from: [number, number, number] = [getLaneX(srcLoc?.laneIndex ?? 0, visibleCount), 2.8, getHalfZ(srcLoc?.side ?? 'PLAYER')];
+            const from: [number, number, number] = [getLaneX(srcLoc?.laneIndex ?? 0, visibleCount, laneWindowStartRef.current), 2.8, getHalfZ(srcLoc?.side ?? 'PLAYER')];
             const to = getHeroAnchor(oppSide, visibleCount);
             setSkyDives((prev) => [...prev, { id: skyId, from, to, startedAt: now }]);
             scheduleCleanup(() => setSkyDives((prev) => prev.filter((d) => d.id !== skyId)), 560);
@@ -607,7 +780,7 @@ export function useMatchSession() {
             playSfx('pierce');
             const tLoc = findUnitLocation(stateForLayout, ev.payload.targetInstanceIds[0] ?? '') ?? srcLoc;
             const pid = uid('pierce');
-            const pos: [number, number, number] = [getLaneX(tLoc?.laneIndex ?? 0, visibleCount), 0.56, getHalfZ(tLoc?.side ?? 'ENEMY')];
+            const pos: [number, number, number] = [getLaneX(tLoc?.laneIndex ?? 0, visibleCount, laneWindowStartRef.current), 0.56, getHalfZ(tLoc?.side ?? 'ENEMY')];
             setPierceSlashes((prev) => [...prev, { id: pid, position: pos, startedAt: now }]);
             scheduleCleanup(() => setPierceSlashes((prev) => prev.filter((p) => p.id !== pid)), 500);
             pushPopup({ text: sid.startsWith('shatter') ? 'SHATTER!' : 'PIERCE!', kind: 'pierce', laneIndex: tLoc?.laneIndex ?? 0, side: tLoc?.side ?? 'ENEMY' }, now);
@@ -662,13 +835,37 @@ export function useMatchSession() {
             },
           ]);
           scheduleCleanup(() => setWhakapapaPulses((prev) => prev.filter((p) => p.id !== wpid)), 1150);
-          if (ev.payload.side === 'PLAYER') setPlayerWhakapapaFlashTs(now);
-          else setEnemyWhakapapaFlashTs(now);
+          if (ev.payload.side === 'PLAYER') {
+            setPlayerWhakapapaFlashTs(now);
+            setPlayerRealmSurge({ startedAt: now, tier: ev.payload.tier, kind: 'WHAKAPAPA' });
+            setPlayerHeroAnim({ kind: 'WHAKAPAPA', tier: ev.payload.tier, ts: now });
+            scheduleCleanup(() => setPlayerRealmSurge((cur) => (cur?.startedAt === now ? null : cur)), 1250);
+            scheduleCleanup(() => setPlayerHeroAnim((cur) => (cur?.ts === now ? null : cur)), 1150);
+          } else {
+            setEnemyWhakapapaFlashTs(now);
+            setEnemyRealmSurge({ startedAt: now, tier: ev.payload.tier, kind: 'WHAKAPAPA' });
+            setEnemyHeroAnim({ kind: 'WHAKAPAPA', tier: ev.payload.tier, ts: now });
+            scheduleCleanup(() => setEnemyRealmSurge((cur) => (cur?.startedAt === now ? null : cur)), 1250);
+            scheduleCleanup(() => setEnemyHeroAnim((cur) => (cur?.ts === now ? null : cur)), 1150);
+          }
           pushPopup({ text: `Whakapapa ${ev.payload.tier}`, kind: 'whakapapa', laneIndex: 2, side: ev.payload.side }, now, 1250);
           break;
         }
         case 'HERO_SKILL_FIRED':
           playSfx('hero_skill');
+          if (ev.payload.side === 'PLAYER') {
+            setPlayerWhakapapaFlashTs(now);
+            setPlayerRealmSurge({ startedAt: now, tier: 10, kind: 'HERO_SKILL' });
+            setPlayerHeroAnim({ kind: 'HERO_SKILL', tier: 10, ts: now });
+            scheduleCleanup(() => setPlayerRealmSurge((cur) => (cur?.startedAt === now ? null : cur)), 1250);
+            scheduleCleanup(() => setPlayerHeroAnim((cur) => (cur?.ts === now ? null : cur)), 1150);
+          } else {
+            setEnemyWhakapapaFlashTs(now);
+            setEnemyRealmSurge({ startedAt: now, tier: 10, kind: 'HERO_SKILL' });
+            setEnemyHeroAnim({ kind: 'HERO_SKILL', tier: 10, ts: now });
+            scheduleCleanup(() => setEnemyRealmSurge((cur) => (cur?.startedAt === now ? null : cur)), 1250);
+            scheduleCleanup(() => setEnemyHeroAnim((cur) => (cur?.ts === now ? null : cur)), 1150);
+          }
           pushPopup(
             {
               text: (HERO_SKILL_LABEL[ev.payload.skillId] ?? ev.payload.skillId).toUpperCase(),
@@ -681,20 +878,35 @@ export function useMatchSession() {
           );
           break;
         case 'UNIT_DRAGGED_TO_FRONT': {
+          setActiveCombatLane(ev.payload.toLaneIndex);
           playSfx('override');
           const hid = uid('hook');
           const attackerSide = ev.payload.side === 'PLAYER' ? 'ENEMY' : 'PLAYER';
           const from = getHeroAnchor(attackerSide, visibleCount);
-          const to: [number, number, number] = [getLaneX(ev.payload.toLaneIndex, visibleCount), 0.55, getHalfZ(ev.payload.side)];
+          const to: [number, number, number] = [getLaneX(ev.payload.toLaneIndex, visibleCount, laneWindowStartRef.current), 0.55, getHalfZ(ev.payload.side)];
           setHookDrags((prev) => [...prev, { id: hid, from, to, startedAt: now }]);
           scheduleCleanup(() => setHookDrags((prev) => prev.filter((h) => h.id !== hid)), 660);
           break;
         }
         case 'HERO_STRIKE_RESOLVED': {
+          setActiveCombatLane(0);
           playSfx('pierce');
+          if (ev.payload.side === 'PLAYER') {
+            setPlayerWhakapapaFlashTs(now);
+            setPlayerRealmSurge({ startedAt: now, tier: 10, kind: 'HERO_SKILL' });
+            setPlayerHeroAnim({ kind: 'HERO_STRIKE', tier: 10, ts: now });
+            scheduleCleanup(() => setPlayerRealmSurge((cur) => (cur?.startedAt === now ? null : cur)), 1250);
+            scheduleCleanup(() => setPlayerHeroAnim((cur) => (cur?.ts === now ? null : cur)), 1150);
+          } else {
+            setEnemyWhakapapaFlashTs(now);
+            setEnemyRealmSurge({ startedAt: now, tier: 10, kind: 'HERO_SKILL' });
+            setEnemyHeroAnim({ kind: 'HERO_STRIKE', tier: 10, ts: now });
+            scheduleCleanup(() => setEnemyRealmSurge((cur) => (cur?.startedAt === now ? null : cur)), 1250);
+            scheduleCleanup(() => setEnemyHeroAnim((cur) => (cur?.ts === now ? null : cur)), 1150);
+          }
           const sid = uid('strike');
           const oppSide = ev.payload.side === 'PLAYER' ? 'ENEMY' : 'PLAYER';
-          const pos: [number, number, number] = [getLaneX(0, visibleCount), 0.52, getHalfZ(oppSide)];
+          const pos: [number, number, number] = [getLaneX(0, visibleCount, laneWindowStartRef.current), 0.52, getHalfZ(oppSide)];
           setHeroStrikes((prev) => [
             ...prev,
             { id: sid, position: pos, hitIndex: ev.payload.hitIndex, totalHits: ev.payload.totalHits, startedAt: now },
@@ -720,7 +932,7 @@ export function useMatchSession() {
             ...prev,
             {
               id: oid,
-              from: [getLaneX(ev.payload.laneIndex, visibleCount), 0.55, getHalfZ(ev.payload.side)],
+              from: [getLaneX(ev.payload.laneIndex, visibleCount, laneWindowStartRef.current), 0.55, getHalfZ(ev.payload.side)],
               to: getGraveyardAnchor(ev.payload.side, visibleCount),
               color: ev.payload.side === 'PLAYER' ? '#5ef5a8' : '#c46bff',
               startedAt: now,
@@ -735,7 +947,7 @@ export function useMatchSession() {
           const from = getGraveyardAnchor(ev.payload.side, visibleCount);
           const to: [number, number, number] =
             ev.payload.destination === 'BATTLEFIELD' && ev.payload.laneIndex !== undefined
-              ? [getLaneX(ev.payload.laneIndex, visibleCount), 0.55, getHalfZ(ev.payload.side)]
+              ? [getLaneX(ev.payload.laneIndex, visibleCount, laneWindowStartRef.current), 0.55, getHalfZ(ev.payload.side)]
               : [0, 0.85, 3.8];
           setResurrectionRises((prev) => [
             ...prev,
@@ -778,6 +990,7 @@ export function useMatchSession() {
       }
 
       setIsResolving(true);
+      setActiveCombatLane(0);
       const stepDelay = speed === 3 ? 120 : speed === 2 ? 220 : 450;
 
       steps.forEach((step, idx) => {
@@ -786,8 +999,8 @@ export function useMatchSession() {
           if (step.event) {
             playSingleEvent(step.event, step.stateAfter);
           } else if (step.label === 'ENEMY_TURN_START') {
-            setActiveCombatLane(null);
-            setEventTicker('ENEMY TURN — DEFENDING');
+            setActiveCombatLane(0);
+            setEventTicker(null);
           } else if (step.label === 'YOUR_TURN_READY') {
             setActiveCombatLane(null);
             setEventTicker(null);
@@ -860,9 +1073,17 @@ export function useMatchSession() {
       setResurrectionRises([]);
       setExileBursts([]);
       setCardDraws([]);
+      setSentToDecks([]);
+      setDiscardedCards([]);
+      setPlayerDeckPulse(null);
+      setEnemyDeckPulse(null);
       setWhakapapaPulses([]);
       setPlayerWhakapapaFlashTs(0);
       setEnemyWhakapapaFlashTs(0);
+      setPlayerRealmSurge(null);
+      setEnemyRealmSurge(null);
+      setPlayerHeroAnim(null);
+      setEnemyHeroAnim(null);
       setHookDrags([]);
       setHeroStrikes([]);
       setDodgeBlurs([]);
@@ -932,6 +1153,43 @@ export function useMatchSession() {
     },
     []
   );
+
+  // Staggered opening-deal CARD_DRAWN slide-and-flip choreography for BOTH sides
+  useEffect(() => {
+    if (lastDealtMatchIdRef.current === matchState.matchId) return;
+    const openingDraws = (matchState.eventLog ?? [])
+      .filter((ev): ev is Extract<EngineEvent, { type: 'CARD_DRAWN' }> => ev.type === 'CARD_DRAWN')
+      .slice(0, 6);
+    if (openingDraws.length === 0) return;
+
+    lastDealtMatchIdRef.current = matchState.matchId;
+
+    openingDraws.forEach((ev, idx) => {
+      const tid = window.setTimeout(() => {
+        const now = performance.now();
+        const did = uid('deal');
+        const ownerHeroId =
+          ev.payload.side === 'PLAYER'
+            ? matchState.playerHero.definitionId
+            : matchState.enemyHero.definitionId;
+        const ownerHeroFaction = getHeroDefinition(ownerHeroId, DEFAULT_CATALOG).faction;
+        const draw: ActiveCardDraw = {
+          id: did,
+          side: ev.payload.side,
+          ownerHeroFaction,
+          handIndex: ev.payload.handIndex,
+          cardId: ev.payload.cardId,
+          startedAt: now,
+        };
+        setCardDraws((prev) => [...prev.slice(-8), draw]);
+        const cid = window.setTimeout(() => {
+          setCardDraws((prev) => prev.filter((d) => d.id !== did));
+        }, 560);
+        timersRef.current.push(cid);
+      }, idx * 65);
+      timersRef.current.push(tid);
+    });
+  }, [matchState.matchId, matchState.eventLog, matchState.playerHero.definitionId, matchState.enemyHero.definitionId]);
 
   useEffect(() => {
     if (matchState.winner && committedMatchIdRef.current !== matchState.matchId) {
@@ -1005,9 +1263,17 @@ export function useMatchSession() {
     resurrectionRises,
     exileBursts,
     cardDraws,
+    sentToDecks,
+    discardedCards,
+    playerDeckPulse,
+    enemyDeckPulse,
     whakapapaPulses,
     playerWhakapapaFlashTs,
     enemyWhakapapaFlashTs,
+    playerRealmSurge,
+    enemyRealmSurge,
+    playerHeroAnim,
+    enemyHeroAnim,
     hookDrags,
     heroStrikes,
     dodgeBlurs,
@@ -1021,6 +1287,7 @@ export function useMatchSession() {
     popups,
     dispatchAction,
     restartMatch,
+    setActiveLaneWindowOffset,
     seedCounter,
   };
 }

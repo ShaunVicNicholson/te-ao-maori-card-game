@@ -25,3 +25,6 @@ npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 *.log
+
+# Local Windows launchers
+play-kaitiaki.bat

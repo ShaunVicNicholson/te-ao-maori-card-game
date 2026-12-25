@@ -2497,3 +2497,55 @@ export function resolveAnimatedCardAsset(cardId: string): string | null {
   }
   return null;
 }
+
+/**
+ * Zero-404 drop-in resolver for 2.5D battlefield Living Animated Full-Half Hero Realms.
+ * Checks hero-specific files first, then faction files, then falls back cleanly to procedural GLSL.
+ */
+export function resolveHeroRealmAsset(heroId: string, faction: AtuaFaction): HeroBackdropAsset {
+  const arenas = AVAILABLE_ASSETS.arenas;
+  const facKey = faction.toLowerCase();
+  const candidates: Array<{ name: string; kind: 'video' | 'image' }> = [
+    { name: `hero_realm_${heroId}.webm`, kind: 'video' },
+    { name: `hero_realm_${heroId}.mov`, kind: 'video' },
+    { name: `hero_realm_${heroId}.webp`, kind: 'image' },
+    { name: `hero_realm_${facKey}.webm`, kind: 'video' },
+    { name: `hero_realm_${facKey}.mov`, kind: 'video' },
+    { name: `hero_realm_${facKey}.webp`, kind: 'image' },
+  ];
+  for (const c of candidates) {
+    if (arenas.includes(c.name)) {
+      return { kind: c.kind, url: `./assets/arenas/${c.name}` };
+    }
+  }
+  return { kind: 'procedural' };
+}
+
+export type HeroPortraitAnimAsset =
+  | { kind: 'video'; url: string }
+  | { kind: 'rive'; url: string }
+  | { kind: 'static' };
+
+/**
+ * Zero-404 drop-in resolver for animated Left-Flank Hero Frame portraits.
+ * Checks AVAILABLE_ASSETS.models, finishers, and cards before emitting any URL.
+ */
+export function resolveHeroPortraitAnimationAsset(heroId: string): HeroPortraitAnimAsset {
+  const buckets: Array<{ dir: string; files: readonly string[] }> = [
+    { dir: 'models', files: AVAILABLE_ASSETS.models },
+    { dir: 'finishers', files: AVAILABLE_ASSETS.finishers },
+    { dir: 'cards', files: AVAILABLE_ASSETS.cards },
+  ];
+  for (const bucket of buckets) {
+    for (const ext of ['webm', 'mov', 'riv'] as const) {
+      const filename = `hero_portrait_${heroId}.${ext}`;
+      if (bucket.files.includes(filename)) {
+        return {
+          kind: ext === 'riv' ? 'rive' : 'video',
+          url: `./assets/${bucket.dir}/${filename}`,
+        };
+      }
+    }
+  }
+  return { kind: 'static' };
+}

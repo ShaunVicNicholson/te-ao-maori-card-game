@@ -1077,11 +1077,11 @@ body,
 .drawer-backdrop {
   position: fixed;
   inset: 0;
+  z-index: 85;
   background: rgba(6, 8, 12, 0.65);
   backdrop-filter: blur(4px);
   display: flex;
   justify-content: flex-end;
-  z-index: 55;
 }
 
 .graveyard-drawer {
@@ -7711,4 +7711,1258 @@ body,
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Synchronized Left-Flank Hero Box Luminous Surge (pairs with Full-Half Hero Realm wave) */
+@keyframes heroRealmSurgePulse {
+  0% {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+  35% {
+    filter: brightness(1.38);
+    transform: scale(1.03);
+  }
+  100% {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+}
+
+.hero-hud.is-realm-surging {
+  animation: heroRealmSurgePulse 1.05s ease-out;
+  box-shadow: 0 0 28px currentColor, 0 0 44px rgba(241, 201, 107, 0.38) !important;
+}
+
+/* ============================================================================
+   Full-Height 50/50 Symmetric Left-Flank Hero Boxes (aligned to playableMidY)
+   ============================================================================ */
+
+.left-hero-stack {
+  left: 14px;
+  top: var(--hero-col-top, 12px);
+  height: var(--hero-col-height, calc(100% - var(--bottom-dock-h, 186px) - 24px));
+  bottom: auto;
+  width: clamp(210px, 19vw, 310px);
+  display: flex;
+  flex-direction: column;
+  justify-content: stretch;
+  gap: 18px;
+}
+
+.hero-hud {
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 8px;
+  border-width: 1.5px;
+  overflow: visible;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+/* Kinetic Hero Frame Ability Surges */
+@keyframes heroAbilitySkillLunge {
+  0% { transform: translateX(0) scale(1); filter: brightness(1); }
+  24% { transform: translateX(10px) scale(1.08); filter: brightness(1.42); }
+  62% { transform: translateX(4px) scale(1.03); filter: brightness(1.18); }
+  100% { transform: translateX(0) scale(1); filter: brightness(1); }
+}
+
+@keyframes heroAbilityStrikeLunge {
+  0% { transform: translateX(0) scale(1); filter: brightness(1); }
+  18% { transform: translateX(12px) scale(1.09); filter: brightness(1.52); }
+  42% { transform: translateX(-2px) scale(1.02); filter: brightness(1.22); }
+  72% { transform: translateX(5px) scale(1.04); filter: brightness(1.18); }
+  100% { transform: translateX(0) scale(1); filter: brightness(1); }
+}
+
+@keyframes heroAbilityWhakapapaPulse {
+  0% { transform: translateX(0) scale(1); filter: brightness(1); }
+  30% { transform: translateX(5px) scale(1.05); filter: brightness(1.3); }
+  100% { transform: translateX(0) scale(1); filter: brightness(1); }
+}
+
+.hero-hud.is-ability-skill {
+  animation: heroAbilitySkillLunge 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 22;
+}
+.hero-hud.is-ability-strike {
+  animation: heroAbilityStrikeLunge 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 22;
+}
+.hero-hud.is-ability-whakapapa {
+  animation: heroAbilityWhakapapaPulse 1.05s ease-out;
+  z-index: 20;
+}
+
+/* Portrait Stage — expands proportionally to fill upper bulk of each 50/50 Hero Box */
+.hero-portrait-stage {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  width: 100%;
+  margin-bottom: 0;
+  border-radius: 10px;
+  border: 2px solid var(--border-gold);
+  overflow: visible;
+  background: #0b0f18;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+}
+
+.hero-portrait-stage.crest-tane {
+  --hero-accent: #38e896;
+  border-color: #38e896;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 14px rgba(56, 232, 150, 0.4);
+}
+.hero-portrait-stage.crest-tangaroa {
+  --hero-accent: #2ce0f5;
+  border-color: #2ce0f5;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 14px rgba(44, 224, 245, 0.42);
+}
+.hero-portrait-stage.crest-tawhirimatea {
+  --hero-accent: #58aeff;
+  border-color: #58aeff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 14px rgba(88, 174, 255, 0.44);
+}
+.hero-portrait-stage.crest-tumatauenga {
+  --hero-accent: #f0563c;
+  border-color: #f0563c;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 14px rgba(240, 86, 60, 0.45);
+}
+.hero-portrait-stage.crest-whiro {
+  --hero-accent: #c074ff;
+  border-color: #c074ff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 14px rgba(192, 116, 255, 0.45);
+}
+
+.hero-portrait-media-clip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0d111a;
+}
+
+.hero-portrait-media-clip .hero-portrait-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 18%;
+}
+
+.hero-portrait-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 9, 14, 0.45) 0%,
+    rgba(6, 9, 14, 0) 32%,
+    rgba(6, 9, 14, 0.16) 58%,
+    rgba(6, 9, 14, 0.92) 100%
+  );
+  pointer-events: none;
+}
+
+.hero-stage-top-badges {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  right: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.hero-stage-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.hero-stars-pill {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(8, 11, 18, 0.84);
+  border: 1px solid rgba(241, 201, 107, 0.52);
+  line-height: 1.25;
+}
+
+.hero-stage-lv {
+  position: static;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(8, 11, 18, 0.9);
+  border: 1px solid rgba(241, 201, 107, 0.6);
+  color: #fff3cf;
+}
+
+.hero-stage-inspect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  border-radius: 50%;
+  background: rgba(8, 11, 18, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #f4ebd0;
+}
+
+.hero-stage-sealed {
+  position: absolute;
+  top: 28px;
+  left: 5px;
+  z-index: 3;
+}
+
+.hero-stage-identity {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  z-index: 3;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+
+.hero-stage-identity .hero-name {
+  font-size: clamp(14px, 1.05vw, 17px);
+  font-weight: 800;
+  line-height: 1.12;
+  color: #fff8e2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-stage-identity .hero-title {
+  font-size: 10.5px;
+  font-style: italic;
+  color: var(--hero-accent, #f1c96b);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Outer Ability Choreography Layers (outside overflow clip) */
+.hero-outer-aura,
+.hero-shockwave-ring,
+.hero-burst-sparks,
+.hero-ta-moko-flash {
+  position: absolute;
+  inset: -4px;
+  border-radius: 14px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.hero-outer-aura {
+  inset: -8px;
+  border: 2px solid var(--hero-accent, #f1c96b);
+  box-shadow: 0 0 26px var(--hero-accent, #f1c96b), inset 0 0 18px var(--hero-accent, #f1c96b);
+  z-index: -1;
+}
+
+.hero-ta-moko-flash {
+  inset: 0;
+  border-radius: 8px;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.52), var(--hero-accent, #f1c96b) 42%, transparent 78%);
+  mix-blend-mode: screen;
+  z-index: 2;
+}
+
+.hero-shockwave-ring {
+  inset: -6px;
+  border: 2.5px solid var(--hero-accent, #f1c96b);
+  border-radius: 16px;
+  z-index: 4;
+}
+
+.hero-burst-sparks {
+  inset: 50% auto auto 50%;
+  width: 0;
+  height: 0;
+  z-index: 5;
+}
+
+.hero-burst-spark {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hero-accent, #f1c96b);
+  box-shadow: 0 0 12px var(--hero-accent, #f1c96b), 0 0 20px #fff4cc;
+  opacity: 0;
+}
+
+@keyframes heroOuterAuraIgnite {
+  0% { opacity: 0; transform: scale(0.95); }
+  25% { opacity: 0.95; transform: scale(1.06); }
+  100% { opacity: 0; transform: scale(1.16); }
+}
+
+@keyframes heroShockwaveExpand {
+  0% { opacity: 0.95; transform: scale(0.94); }
+  100% { opacity: 0; transform: scale(1.38); }
+}
+
+@keyframes heroTaMokoFlash {
+  0% { opacity: 0; }
+  22% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+@keyframes heroSparkBurst {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle, 0deg)) translateX(24px) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: rotate(var(--spark-angle, 0deg)) translateX(68px) scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle, 0deg)) translateX(132px) scale(0.2);
+  }
+}
+
+.hero-portrait-stage.is-whakapapa-flash .hero-outer-aura {
+  animation: heroOuterAuraIgnite 1.05s ease-out;
+}
+.hero-portrait-stage.is-whakapapa-flash .hero-shockwave-ring {
+  animation: heroShockwaveExpand 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hero-portrait-stage.is-whakapapa-flash .hero-ta-moko-flash {
+  animation: heroTaMokoFlash 0.85s ease-out;
+}
+.hero-portrait-stage.is-whakapapa-flash .hero-burst-sparks {
+  opacity: 1;
+}
+.hero-portrait-stage.is-whakapapa-flash .hero-burst-spark {
+  animation: heroSparkBurst 0.92s cubic-bezier(0.2, 0.9, 0.3, 1) var(--spark-delay, 0ms) forwards;
+}
+
+.hero-vitals {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hero-vitals .bar-wrap {
+  margin-bottom: 0;
+}
+
+.hero-vitals .bar-track-lg {
+  height: 13px;
+}
+
+.hero-vitals .bar-track-mana {
+  height: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.hero-vitals .bar-label {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hero-vitals .hero-badges-5 {
+  margin: 2px 0 0;
+}
+
+/* Mobile Landscape (844×390) responsive safety — 50/50 fit, zero top-bar/glossary overlap */
+@media (max-height: 460px), (max-width: 920px) {
+  .left-hero-stack {
+    left: 8px;
+    top: var(--hero-col-top, 6px);
+    height: var(--hero-col-height, calc(100% - 44px));
+    bottom: auto;
+    width: clamp(154px, 20vw, 182px);
+    gap: 10px;
+  }
+
+  .hero-hud {
+    width: 100%;
+    padding: 5px 7px;
+    gap: 4px;
+  }
+
+  .hero-portrait-stage {
+    flex: 1 1 0;
+    min-height: 36px;
+    height: auto;
+    margin-bottom: 0;
+  }
+
+  .hero-stars-pill {
+    font-size: 8.5px;
+    padding: 0 3px;
+  }
+
+  .hero-stage-lv {
+    font-size: 8px;
+    padding: 0 3px;
+  }
+
+  .hero-stage-inspect {
+    width: 13px;
+    height: 13px;
+    font-size: 8.5px;
+  }
+
+  .hero-stage-identity {
+    left: 4px;
+    right: 4px;
+    bottom: 2px;
+  }
+
+  .hero-stage-identity .hero-name {
+    font-size: 10px;
+  }
+
+  .hero-stage-identity .hero-title {
+    display: none;
+  }
+
+  .hero-vitals {
+    gap: 2px;
+  }
+
+  .hero-vitals .bar-track-lg {
+    height: 7px;
+  }
+
+  .hero-vitals .bar-track-mana {
+    height: 7px;
+  }
+
+  .hero-vitals .bar-label {
+    font-size: 8.5px;
+    margin-bottom: 1px;
+  }
+
+  .hero-vitals .hero-badges-5 {
+    margin: 1px 0 0;
+    gap: 1px;
+  }
+
+  .hero-vitals .wp-label {
+    display: none;
+  }
+
+  .hero-vitals .whakapapa-tier-pip {
+    font-size: 8px;
+    padding: 1px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-hud.is-ability-skill,
+  .hero-hud.is-ability-strike,
+  .hero-hud.is-ability-whakapapa,
+  .hero-portrait-stage.is-whakapapa-flash * {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+   5-Lane Sliding Battlefield Window Controls & 🔒 Cam Lock Indicator
+   ============================================================================ */
+
+.cam-lock-pill {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cam-lock-pill.is-cam-lock-tracking {
+  background: rgba(241, 201, 107, 0.24);
+  border-color: var(--gold);
+  color: #fff2be;
+  box-shadow: 0 0 12px rgba(241, 201, 107, 0.45);
+}
+
+.lane-slide-arrow {
+  position: absolute;
+  top: var(--playable-mid-y, 44%);
+  transform: translateY(-50%);
+  z-index: 20;
+  width: 38px;
+  height: 76px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(241, 201, 107, 0.62);
+  background: rgba(12, 16, 24, 0.86);
+  color: #fff2c4;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62);
+  transition: transform 0.14s ease, border-color 0.14s ease, opacity 0.14s ease, background 0.14s ease;
+}
+
+.lane-slide-arrow:hover:not(:disabled) {
+  background: rgba(26, 36, 50, 0.96);
+  border-color: var(--tane-green);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.lane-slide-arrow:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.lane-slide-left {
+  left: calc(clamp(210px, 19vw, 310px) + 22px);
+}
+
+.lane-slide-right {
+  right: clamp(168px, 14.5vw, 248px);
+}
+
+.lane-window-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom-dock-h, 186px) + 8px);
+  transform: translateX(-50%);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(10, 14, 22, 0.88);
+  border: 1px solid rgba(241, 201, 107, 0.48);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+}
+
+.lane-window-bar.is-cam-locked {
+  border-color: #5ef5a8;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 14px rgba(47, 230, 144, 0.35);
+}
+
+.lane-window-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde9b3;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.lane-window-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.lane-window-pip {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(24, 30, 42, 0.85);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.lane-window-pip.in-view {
+  background: rgba(47, 230, 144, 0.24);
+  border-color: rgba(94, 245, 168, 0.8);
+  color: #e6fff3;
+}
+
+.lane-window-pip.bracket-start {
+  border-left-width: 2.5px;
+  border-left-color: #f1c96b;
+}
+
+.lane-window-pip.bracket-end {
+  border-right-width: 2.5px;
+  border-right-color: #f1c96b;
+}
+
+@media (max-height: 460px), (max-width: 920px) {
+  .hero-stage-sealed {
+    top: 22px;
+    left: auto;
+    right: 4px;
+    font-size: 7.5px;
+    padding: 0 4px;
+  }
+
+  .lane-slide-arrow {
+    width: 30px;
+    height: 56px;
+    font-size: 24px;
+  }
+
+  .lane-slide-left {
+    left: calc(clamp(154px, 20vw, 182px) + 14px);
+  }
+
+  .lane-slide-right {
+    right: 112px;
+  }
+
+  .lane-window-bar {
+    padding: 3px 8px;
+    gap: 6px;
+    bottom: calc(var(--bottom-dock-h, 112px) + 4px);
+  }
+
+  .lane-window-label {
+    font-size: 9px;
+  }
+
+  .lane-window-pip {
+    width: 17px;
+    height: 17px;
+    font-size: 9px;
+  }
+}
+
+/* ============================================================================
+   Mirrored Top & Bottom 5-Slot Hand + Flanking Deck & Graveyard Docks
+   Strict 1:1 Symmetrical Sizing, Distinct Separation Gaps & Equal Visual Scale
+   ============================================================================ */
+
+.arena-stage {
+  --hand-card-w: clamp(78px, min(5.4vw, 9.6vh), 104px);
+  --hand-card-h: calc(var(--hand-card-w) * 7 / 5);
+  --hand-slot-gap: 8px;
+  --dock-zone-gap: clamp(22px, 2.6vw, 40px);
+  --dock-center-x: 56%;
+}
+
+/* Slide right arrow moves all the way to the open right flank */
+.lane-slide-right {
+  right: 16px;
+}
+
+/* Unified horizontal axis & identical wrapper box for BOTH Top & Bottom Docks */
+.enemy-hand-row.mirrored-dock,
+.hand-dock.mirrored-dock {
+  position: absolute;
+  left: var(--dock-center-x);
+  right: auto;
+  transform: translateX(-50%);
+  width: max-content;
+  margin: 0;
+  padding: 6px 0;
+  gap: 0;
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: none;
+  box-sizing: border-box;
+}
+
+.enemy-hand-row.top-dock {
+  top: 0;
+  bottom: auto;
+}
+
+.hand-dock.bottom-dock {
+  bottom: 0;
+  top: auto;
+}
+
+/* Float the Player deploy hint cleanly above the dock so Top & Bottom dock heights match ±0px */
+.bottom-dock .hand-hint {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 10.5px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.mirrored-dock.faction-tane { --dock-accent: #38e896; }
+.mirrored-dock.faction-tangaroa { --dock-accent: #2ce0f5; }
+.mirrored-dock.faction-tawhirimatea { --dock-accent: #58aeff; }
+.mirrored-dock.faction-tumatauenga { --dock-accent: #f0563c; }
+.mirrored-dock.faction-whiro { --dock-accent: #c074ff; }
+
+.dock-row-7 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+
+/* Subtle vertical carved faction-tinted divider isolating Deck & Graveyard from the 5 Hand Slots */
+.dock-zone-divider {
+  display: block;
+  align-self: center;
+  width: 2px;
+  min-width: 2px;
+  height: calc(var(--hand-card-w) * 1.04);
+  min-height: 44px;
+  flex-shrink: 0;
+  margin: 0 calc(var(--dock-zone-gap) / 2);
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--dock-accent, rgba(241, 201, 107, 0.7)) 28%,
+    var(--dock-accent, rgba(241, 201, 107, 0.85)) 50%,
+    var(--dock-accent, rgba(241, 201, 107, 0.7)) 72%,
+    transparent 100%
+  );
+  box-shadow: 0 0 8px var(--dock-accent, rgba(241, 201, 107, 0.5));
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.dock-slots-5 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hand-slot-gap);
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Identical 5:7 box dimensions across ALL 7 boxes on BOTH Top & Bottom docks */
+.dock-slot-frame,
+.dock-pile {
+  position: relative;
+  width: var(--hand-card-w);
+  height: var(--hand-card-h);
+  margin: 0;
+  padding: 0;
+  border-radius: 10px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.dock-slot-frame {
+  display: grid;
+  place-items: center;
+}
+
+.dock-slot-frame.is-empty {
+  border: 1.5px dashed rgba(241, 201, 107, 0.24);
+  background: rgba(10, 14, 22, 0.42);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.55);
+}
+
+/* Force card visuals inside BOTH docks to fill their exact 1:1 slot box (override legacy rules) */
+.dock-slot-frame .hand-card,
+.dock-slot-frame .enemy-hand-card {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border-radius: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.dock-slot-frame .enemy-hand-card {
+  transform: none;
+  border: 2px solid var(--dock-accent, rgba(241, 201, 107, 0.52));
+  background: #141016;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+}
+
+.dock-slot-frame .enemy-hand-card img,
+.dock-slot-frame .hand-card img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.dock-slot-frame .hand-card-name {
+  bottom: 24px;
+  font-size: clamp(8px, calc(var(--hand-card-w) * 0.098), 10px);
+  line-height: 1.12;
+  padding: 2px 3px;
+}
+
+.dock-slot-frame .hand-card-stats {
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  font-size: clamp(8.5px, calc(var(--hand-card-w) * 0.11), 11px);
+}
+
+.dock-slot-frame .stat-atk,
+.dock-slot-frame .stat-hp {
+  padding: 1px 4px;
+}
+
+.dock-slot-frame .wait-badge {
+  font-size: clamp(8.5px, calc(var(--hand-card-w) * 0.105), 11px);
+  padding: 1px 6px;
+}
+
+.hand-slot-diamond {
+  color: rgba(241, 201, 107, 0.28);
+  font-size: 16px;
+}
+
+/* Flanking Deck & Graveyard Piles — identical footprint on BOTH Top & Bottom */
+.dock-pile {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 2px solid var(--border-gold);
+  background: rgba(12, 16, 24, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  color: inherit;
+  font: inherit;
+}
+
+/* Distinct Graveyard recessed obsidian plinth styling (identical on Top & Bottom) */
+.dock-gy-pile {
+  cursor: pointer;
+  background: radial-gradient(circle at 50% 42%, rgba(22, 16, 30, 0.95), rgba(7, 9, 14, 0.98));
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.88), 0 8px 20px rgba(0, 0, 0, 0.62);
+}
+
+.dock-gy-pile:hover {
+  transform: translateY(-3px) scale(1.03);
+}
+
+.dock-pile.faction-tane { border-color: #38e896; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.58), 0 0 10px rgba(56, 232, 150, 0.34); }
+.dock-pile.faction-tangaroa { border-color: #2ce0f5; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.58), 0 0 10px rgba(44, 224, 245, 0.34); }
+.dock-pile.faction-tawhirimatea { border-color: #58aeff; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.58), 0 0 10px rgba(88, 174, 255, 0.36); }
+.dock-pile.faction-tumatauenga { border-color: #f0563c; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.58), 0 0 10px rgba(240, 86, 60, 0.36); }
+.dock-pile.faction-whiro { border-color: #c074ff; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.58), 0 0 10px rgba(192, 116, 255, 0.36); }
+
+.dock-gy-pile.faction-tane { box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.88), 0 6px 16px rgba(0, 0, 0, 0.6), 0 0 10px rgba(56, 232, 150, 0.28); }
+.dock-gy-pile.faction-tangaroa { box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.88), 0 6px 16px rgba(0, 0, 0, 0.6), 0 0 10px rgba(44, 224, 245, 0.28); }
+.dock-gy-pile.faction-tawhirimatea { box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.88), 0 6px 16px rgba(0, 0, 0, 0.6), 0 0 10px rgba(88, 174, 255, 0.3); }
+.dock-gy-pile.faction-tumatauenga { box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.88), 0 6px 16px rgba(0, 0, 0, 0.6), 0 0 10px rgba(240, 86, 60, 0.3); }
+.dock-gy-pile.faction-whiro { box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.88), 0 6px 16px rgba(0, 0, 0, 0.6), 0 0 10px rgba(192, 116, 255, 0.3); }
+
+/* Clear DECK vs. GY Role micro-badge pinned at top center of all 4 flanking piles */
+.dock-pile-role {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.dock-role-deck {
+  background: rgba(10, 14, 22, 0.94);
+  color: #ffe7a8;
+  border: 1px solid rgba(241, 201, 107, 0.58);
+}
+
+.dock-role-gy {
+  background: rgba(26, 14, 34, 0.94);
+  color: #e2c6ff;
+  border: 1px solid rgba(192, 132, 252, 0.52);
+}
+
+.dock-pile-stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: visible;
+  display: grid;
+  place-items: center;
+}
+
+.dock-stack-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #141a26;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  z-index: 0;
+}
+
+.dock-pile-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  object-fit: cover;
+  display: block;
+}
+
+.dock-pile-img.is-fallen {
+  filter: grayscale(0.5) brightness(0.7);
+}
+
+.dock-pile-empty-glyph {
+  position: relative;
+  z-index: 1;
+  font-size: 22px;
+  color: rgba(241, 201, 107, 0.5);
+}
+
+.dock-pile-nameplate {
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  bottom: 22px;
+  z-index: 3;
+  text-align: center;
+  font-size: clamp(6.8px, calc(var(--hand-card-w) * 0.082), 8.5px);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  color: #fff6dc;
+  background: rgba(8, 11, 18, 0.94);
+  border: 1px solid rgba(241, 201, 107, 0.48);
+  border-radius: 4px;
+  padding: 2px 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.dock-pile-badges {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.dock-pile-count {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  transform: translateX(-50%);
+  z-index: 3;
+  font-size: clamp(8.5px, calc(var(--hand-card-w) * 0.098), 10px);
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(8, 11, 18, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff8df;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.dock-pile-badges .dock-pile-count {
+  position: static;
+  transform: none;
+  font-size: clamp(8px, calc(var(--hand-card-w) * 0.092), 9.5px);
+  padding: 1px 5px;
+}
+
+.dock-pile-exiled {
+  font-size: clamp(8px, calc(var(--hand-card-w) * 0.092), 9.5px);
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(112, 16, 44, 0.94);
+  border: 1px solid rgba(255, 108, 144, 0.72);
+  color: #ffdce4;
+  white-space: nowrap;
+}
+
+.dock-gy-chains {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  background: rgba(58, 10, 32, 0.56);
+  border: 2px solid #ff5e82;
+  box-shadow: inset 0 0 16px rgba(255, 64, 110, 0.6);
+  pointer-events: none;
+}
+
+.dock-pile.is-seal-flash {
+  animation: dockSealFlash 0.55s ease-out;
+}
+
+@keyframes dockSealFlash {
+  0% { filter: brightness(1); transform: scale(1); }
+  30% { filter: brightness(1.75); transform: scale(1.07); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+
+.dock-pile.pulse-deck-top {
+  animation: deckTopCrestPulse 0.85s ease-out;
+}
+
+.dock-pile.pulse-deck-bottom {
+  animation: deckBottomSlipPulse 0.85s ease-out;
+}
+
+@keyframes deckTopCrestPulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 224, 120, 0.9); }
+  45% { box-shadow: 0 0 26px 8px rgba(255, 224, 120, 0.72); transform: translateY(-4px); }
+  100% { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.58); }
+}
+
+@keyframes deckBottomSlipPulse {
+  0% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.9); }
+  45% { box-shadow: 0 8px 26px 6px rgba(45, 212, 191, 0.72); transform: translateY(3px); }
+  100% { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.58); }
+}
+
+/* Position banners & sliding lane bar cleanly outside both full-size mirrored docks */
+.initiative-banner {
+  top: calc(var(--top-dock-h, 150px) + 8px);
+}
+
+.lane-window-bar {
+  left: var(--dock-center-x, 56%);
+  bottom: calc(var(--bottom-dock-h, 150px) + 20px);
+}
+
+/* Laptop / Medium Desktop (<= 1520px, incl. 1366×768): stack right actions cleanly */
+@media (max-width: 1520px) {
+  .bottom-right-actions {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .bottom-right-actions .btn-autoplay,
+  .bottom-right-actions .btn-end-turn {
+    padding: 9px 14px;
+    font-size: 12px;
+  }
+}
+
+/* Mobile Landscape (844×390): BOTH Top & Bottom docks remain strictly 1:1 identical */
+@media (max-height: 460px), (max-width: 920px) {
+  .arena-stage {
+    --hand-card-w: 44px;
+    --hand-slot-gap: 4px;
+    --dock-zone-gap: 14px;
+    --dock-center-x: 54%;
+  }
+
+  .enemy-hand-row.mirrored-dock,
+  .hand-dock.mirrored-dock {
+    padding: 3px 0;
+  }
+
+  .bottom-dock .hand-hint {
+    display: none;
+  }
+
+  .dock-slot-frame,
+  .dock-pile,
+  .dock-slot-frame .hand-card,
+  .dock-slot-frame .enemy-hand-card {
+    border-radius: 6px;
+  }
+
+  .dock-pile-img,
+  .dock-gy-chains {
+    border-radius: 4px;
+  }
+
+  .dock-pile-role {
+    top: 2px;
+    font-size: 6px;
+    padding: 1px 3px;
+    letter-spacing: 0.04em;
+  }
+
+  .dock-pile-nameplate {
+    display: none;
+  }
+
+  .dock-pile-empty-glyph {
+    font-size: 14px;
+  }
+
+  .dock-pile-count,
+  .dock-pile-badges .dock-pile-count,
+  .dock-pile-exiled {
+    font-size: 6.5px;
+    padding: 0 3px;
+  }
+
+  .dock-pile-badges {
+    bottom: 2px;
+    gap: 2px;
+  }
+
+  .dock-pile-count {
+    bottom: 2px;
+  }
+
+  .dock-slot-frame .hand-card-name {
+    display: none;
+  }
+
+  .dock-slot-frame .hand-card-stats {
+    left: 2px;
+    right: 2px;
+    bottom: 2px;
+    font-size: 7px;
+  }
+
+  .dock-slot-frame .stat-atk,
+  .dock-slot-frame .stat-hp {
+    padding: 0 2px;
+  }
+
+  .dock-slot-frame .wait-badge {
+    font-size: 7px;
+    padding: 0 3px;
+  }
+
+  .dock-slot-frame .hand-inspect-btn {
+    top: 2px;
+    right: 2px;
+    width: 13px;
+    height: 13px;
+    font-size: 8px;
+  }
+
+  .dock-gy-chains {
+    font-size: 15px;
+  }
+
+  .bottom-right-actions {
+    right: 6px;
+    bottom: 6px;
+    gap: 4px;
+  }
+
+  .bottom-right-actions .btn-autoplay,
+  .bottom-right-actions .btn-end-turn {
+    padding: 6px 9px;
+    font-size: 10px;
+    border-radius: 8px;
+  }
+
+  .lane-slide-right {
+    right: 8px;
+  }
+
+  .lane-window-bar {
+    bottom: calc(var(--bottom-dock-h, 70px) + 6px);
+  }
+}
+
+/* ============================================================================
+   Open-Hand Tactical Visibility — Face-Up Inspectable Enemy Hand Cards
+   ============================================================================ */
+
+.dock-slot-frame .hand-card.enemy-faceup-card {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  transform: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dock-slot-frame .hand-card.enemy-faceup-card:hover {
+  filter: brightness(1.08);
+}
+
+.dock-slot-frame .hand-card.enemy-faceup-card.is-waiting {
+  opacity: 0.92;
+  filter: saturate(0.88) brightness(0.94);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
+}
+
+.dock-slot-frame .hand-card.enemy-faceup-card.is-enemy-ready {
+  opacity: 1;
+  filter: brightness(1.05);
+  border-width: 2.5px;
+  z-index: 2;
+}
+
+.dock-slot-frame .hand-card.enemy-faceup-card.is-enemy-ready.hand-faction-tane_mahuta {
+  border-color: #34f59f;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), 0 0 14px rgba(47, 230, 144, 0.55);
+}
+
+.dock-slot-frame .hand-card.enemy-faceup-card.is-enemy-ready.hand-faction-tangaroa {
+  border-color: #36e8ff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), 0 0 14px rgba(34, 211, 238, 0.55);
+}
+
+.dock-slot-frame .hand-card.enemy-faceup-card.is-enemy-ready.hand-faction-tawhirimatea {
+  border-color: #6cb8ff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), 0 0 14px rgba(96, 165, 250, 0.58);
+}
+
+.dock-slot-frame .hand-card.enemy-faceup-card.is-enemy-ready.hand-faction-tumatauenga {
+  border-color: #ff6e4d;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), 0 0 14px rgba(248, 113, 113, 0.58);
+}
+
+.dock-slot-frame .hand-card.enemy-faceup-card.is-enemy-ready.hand-faction-whiro {
+  border-color: #c77dff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), 0 0 14px rgba(192, 132, 252, 0.58);
 }

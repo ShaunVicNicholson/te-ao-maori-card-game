@@ -1,4 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('virtual:asset-manifest', () => ({
+  AVAILABLE_ASSETS: {
+    cards: [],
+    frames: [],
+    arenas: [],
+    models: [],
+    finishers: [],
+    audio: [],
+  },
+}));
 import {
   DEFAULT_CATALOG,
   MARAMATAKA_CYCLE,
@@ -10,6 +22,28 @@ import {
   runPlayerCombatAndEnemyTurn,
   validateDeck,
 } from '../../engine';
+import {
+  COMBAT_CARD_H,
+  COMBAT_CARD_W,
+  DIVIDER_GAP,
+  FIXED_CARD_SCALE,
+  LANE_TILE_H,
+  NEON_BAR_H,
+  NEON_BAR_W,
+  NEON_BAR_Z_OFFSET,
+  clampLaneWindowStart,
+  computeCamLockWindowStart,
+  getAdaptiveLayout,
+  getDeckAnchor,
+  getExtraRightClearance,
+  getGraveyardAnchor,
+  getHeroAnchor,
+  getLaneX,
+  getMaxLaneWindowStart,
+  getSideHalfZ,
+  getSideLaneX,
+} from '../../scene/boardLayout';
+import { resolveHeroPortraitAnimationAsset } from '../../scene/assetResolver';
 import {
   MAX_CUSTOM_DECK_SLOTS,
   createDefaultDeckTabs,
@@ -231,5 +265,152 @@ describe('Sprint 2C — Preset Decks, Custom Deck Store & Maramataka Wheel State
     const restored = deserializeDeckTabs(raw);
     expect(restored[0].heroId).toBeNull();
     expect(restored[0].cards).toEqual([]);
+  });
+
+  it('reserves full-height 50/50 left-flank Hero safe zone and centers camera on playableMidY across 1920x1080, 1366x768, and 844x390', () => {
+    const l1920 = getAdaptiveLayout(1, 1920, 1080, 1.0, { topInset: 66, bottomInset: 186 });
+    const l1366 = getAdaptiveLayout(1, 1366, 768, 1.0, { topInset: 64, bottomInset: 178 });
+    const l844 = getAdaptiveLayout(1, 844, 390, 1.0, { topInset: 38, bottomInset: 112 });
+
+    expect(l1920.cameraLookAt[2]).toBe(0);
+    expect(l1366.cameraLookAt[2]).toBe(0);
+    expect(l844.cameraLookAt[2]).toBe(0);
+
+    expect(l1920.playableMidY).toBeCloseTo(66 + (1080 - 66 - 186) / 2, 1);
+    expect(l1920.viewOffsetY).toBeCloseTo(-(l1920.playableMidY - 1080 / 2), 1);
+
+    expect(l1366.playableMidY).toBeCloseTo(64 + (768 - 64 - 178) / 2, 1);
+    expect(l1366.viewOffsetY).toBeCloseTo(-(l1366.playableMidY - 768 / 2), 1);
+
+    expect(l844.playableMidY).toBeCloseTo(38 + (390 - 38 - 112) / 2, 1);
+    expect(l844.viewOffsetY).toBeCloseTo(-(l844.playableMidY - 390 / 2), 1);
+
+    expect(l1920.cameraPos[0]).toBeLessThan(getLaneX(0, 1));
+    expect(l1366.cameraPos[0]).toBeLessThan(getLaneX(0, 1));
+
+    const hero1920 = getHeroAnchor('PLAYER', 1, 1920, 1080, 1.0, { topInset: 66, bottomInset: 186 });
+    const hero1366 = getHeroAnchor('PLAYER', 1, 1366, 768, 1.0, { topInset: 64, bottomInset: 178 });
+    expect(hero1920[0]).toBeLessThan(getLaneX(0, 1));
+    expect(hero1366[0]).toBeLessThan(getLaneX(0, 1));
+
+    expect(getExtraRightClearance(5)).toBe(0);
+    expect(getExtraRightClearance(6)).toBeGreaterThan(0.4);
+    expect(getDeckAnchor('PLAYER', 5)[0]).toBeLessThan(0);
+    expect(getGraveyardAnchor('ENEMY', 5)[0]).toBeGreaterThan(0);
+
+    const animFallback = resolveHeroPortraitAnimationAsset('hero_tane_01');
+    expect(['static', 'video', 'rive']).toContain(animFallback.kind);
+  });
+
+  it('locks fixed 5-lane card scale across 1–10 lanes, enlarges center divider gap, and computes sliding Cam Lock window offsets cleanly', () => {
+    const l1 = getAdaptiveLayout(1, 1920, 1080, 1.0, { topInset: 66, bottomInset: 186 });
+    const l5 = getAdaptiveLayout(5, 1920, 1080, 1.0, { topInset: 66, bottomInset: 186 });
+    const l10 = getAdaptiveLayout(10, 1920, 1080, 1.0, { topInset: 66, bottomInset: 186 });
+
+    expect(l1.cardScale).toBe(FIXED_CARD_SCALE);
+    expect(l5.cardScale).toBe(FIXED_CARD_SCALE);
+    expect(l10.cardScale).toBe(FIXED_CARD_SCALE);
+    expect(l5.cameraPos[1]).toBeCloseTo(l10.cameraPos[1], 4);
+    expect(DIVIDER_GAP).toBeGreaterThanOrEqual(0.72);
+
+    expect(getMaxLaneWindowStart(5)).toBe(0);
+    expect(getMaxLaneWindowStart(6)).toBe(1);
+    expect(getMaxLaneWindowStart(10)).toBe(5);
+    expect(clampLaneWindowStart(-3, 10)).toBe(0);
+    expect(clampLaneWindowStart(99, 10)).toBe(5);
+
+    expect(computeCamLockWindowStart(0, 10)).toBe(0);
+    expect(computeCamLockWindowStart(3, 10)).toBe(1);
+    expect(computeCamLockWindowStart(5, 10)).toBe(3);
+    expect(computeCamLockWindowStart(7, 10)).toBe(5);
+    expect(computeCamLockWindowStart(9, 10)).toBe(5);
+
+    // At windowStart=0, lane 2 sits at X=0; at windowStart=5, lane 7 sits at X=0
+    expect(getLaneX(2, 10, 0)).toBeCloseTo(0, 4);
+    expect(getLaneX(7, 10, 5)).toBeCloseTo(0, 4);
+  });
+
+  it('projects exact 1:1 screen-space parity for Enemy vs Player Card Frames, lane centers, and center neon light bars via OrthographicCamera', () => {
+    const projectBox = (
+      cam: THREE.OrthographicCamera,
+      vw: number,
+      vh: number,
+      center: THREE.Vector3,
+      w: number,
+      h: number,
+      rotX: number
+    ) => {
+      const euler = new THREE.Euler(rotX, 0, 0);
+      const pts = [
+        new THREE.Vector3(-w / 2, -h / 2, 0),
+        new THREE.Vector3(w / 2, -h / 2, 0),
+        new THREE.Vector3(w / 2, h / 2, 0),
+        new THREE.Vector3(-w / 2, h / 2, 0),
+      ];
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const p of pts) {
+        p.applyEuler(euler).add(center).project(cam);
+        const sx = (p.x * 0.5 + 0.5) * vw;
+        const sy = (-p.y * 0.5 + 0.5) * vh;
+        minX = Math.min(minX, sx);
+        maxX = Math.max(maxX, sx);
+        minY = Math.min(minY, sy);
+        maxY = Math.max(maxY, sy);
+      }
+      return { w: maxX - minX, h: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+    };
+
+    for (const [w, h, inset] of [
+      [1920, 1080, 157],
+      [1366, 768, 121],
+      [844, 390, 68],
+    ] as const) {
+      const layout = getAdaptiveLayout(5, w, h, 1.0, { topInset: inset, bottomInset: inset });
+      expect(layout.enemyRowScale).toBe(1);
+      expect(layout.enemyHalfZ).toBeCloseTo(-layout.playerHalfZ, 6);
+
+      const enemyEdgeNear = layout.enemyHalfZ + LANE_TILE_H / 2;
+      const playerEdgeNear = layout.playerHalfZ - LANE_TILE_H / 2;
+      expect(enemyEdgeNear).toBeCloseTo(-DIVIDER_GAP / 2, 4);
+      expect(playerEdgeNear).toBeCloseTo(DIVIDER_GAP / 2, 4);
+
+      const cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 90);
+      cam.position.set(...layout.cameraPos);
+      cam.lookAt(...layout.cameraLookAt);
+      cam.zoom = layout.orthoZoom;
+      cam.setViewOffset(w, h, 0, layout.viewOffsetY, w, h);
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld(true);
+
+      for (let i = 0; i < 5; i += 1) {
+        const px = getSideLaneX(i, 'PLAYER', 5, 0, layout);
+        const ex = getSideLaneX(i, 'ENEMY', 5, 0, layout);
+        expect(ex).toBe(px);
+
+        const pCard = projectBox(cam, w, h, new THREE.Vector3(px, 0.24, getSideHalfZ('PLAYER', layout)), COMBAT_CARD_W, COMBAT_CARD_H, -Math.PI * 0.455);
+        const eCard = projectBox(cam, w, h, new THREE.Vector3(ex, 0.24, getSideHalfZ('ENEMY', layout)), COMBAT_CARD_W, COMBAT_CARD_H, -Math.PI * 0.455);
+        expect(Math.abs(eCard.w - pCard.w)).toBeLessThan(1e-4);
+        expect(Math.abs(eCard.h - pCard.h)).toBeLessThan(1e-4);
+        expect(Math.abs(eCard.cx - pCard.cx)).toBeLessThan(1e-4);
+
+        const pBar = projectBox(cam, w, h, new THREE.Vector3(px, 0.062, NEON_BAR_Z_OFFSET), NEON_BAR_W, NEON_BAR_H, -Math.PI / 2);
+        const eBar = projectBox(cam, w, h, new THREE.Vector3(ex, 0.062, -NEON_BAR_Z_OFFSET), NEON_BAR_W, NEON_BAR_H, -Math.PI / 2);
+        expect(Math.abs(eBar.w - pBar.w)).toBeLessThan(1e-4);
+        expect(Math.abs(eBar.h - pBar.h)).toBeLessThan(1e-4);
+        expect(Math.abs(eBar.cx - pBar.cx)).toBeLessThan(1e-4);
+      }
+
+      // Zero-shrink rule across 1..10 lanes and clean zoom scaling (0.75x..1.35x)
+      const l1 = getAdaptiveLayout(1, w, h, 1.0, { topInset: inset, bottomInset: inset });
+      const l10 = getAdaptiveLayout(10, w, h, 1.0, { topInset: inset, bottomInset: inset });
+      expect(l1.orthoZoom).toBeCloseTo(l10.orthoZoom, 5);
+      const lZoomIn = getAdaptiveLayout(5, w, h, 1.35, { topInset: inset, bottomInset: inset });
+      const lZoomOut = getAdaptiveLayout(5, w, h, 0.75, { topInset: inset, bottomInset: inset });
+      expect(lZoomIn.orthoZoom).toBeCloseTo(layout.orthoZoom * 1.35, 4);
+      expect(lZoomOut.orthoZoom).toBeCloseTo(layout.orthoZoom * 0.75, 4);
+    }
   });
 });

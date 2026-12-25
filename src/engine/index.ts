@@ -5,6 +5,7 @@ export * from './deckValidator';
 export * from './deckValidation';
 export * from './maramataka';
 export * from './records';
+export * from './skillText';
 export * from './combatMath';
 export * from './engine';
 export * from './ai';

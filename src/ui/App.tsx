@@ -1,15 +1,29 @@
-import { useEffect, useMemo, useState } from 'react';
-import { DEFAULT_CATALOG, KILL_BORDER_META, getHeroDefinition, type KillBorderTier, type Side } from '../engine';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  DEFAULT_CATALOG,
+  KILL_BORDER_META,
+  getBoardFramingMetrics,
+  getHeroDefinition,
+  isGraveyardSealed,
+  type KillBorderTier,
+  type Side,
+} from '../engine';
 import {
   BattlefieldCanvas,
   CAMERA_ZOOM_STEP,
   DEFAULT_CAMERA_ZOOM,
+  FIXED_VISIBLE_WINDOW_LANES,
   MAX_CAMERA_ZOOM,
   MIN_CAMERA_ZOOM,
   clampCameraZoom,
-  computeVisibleLaneCount,
+  clampLaneWindowStart,
+  computeCamLockWindowStart,
+  computeDisplaySlotCount,
+  getMaxLaneWindowStart,
+  getNextPlayerDeployLaneIndex,
   isAudioMuted,
   setAudioMuted,
+  type StageVerticalInsets,
 } from '../scene';
 import { DeckBuilderScreen } from './DeckBuilderScreen';
 import { EnemyHandRow } from './EnemyHandRow';
@@ -18,7 +32,8 @@ import { FloatingPopups } from './FloatingPopups';
 import { GraveyardDrawer } from './GraveyardDrawer';
 import { HandDock } from './HandDock';
 import { HeroHud } from './HeroHud';
-import { REO_GLOSSARY, UI_STRINGS, type LanguageMode } from './i18n';
+import { REO_GLOSSARY, UI_STRINGS, formatMatchEndReason, type LanguageMode } from './i18n';
+import { LaneWindowControls } from './LaneWindowControls';
 import { MaramatakaWheel } from './MaramatakaWheel';
 import { useFullscreen } from './useFullscreen';
 import { useMatchSession } from './useMatchSession';
@@ -48,9 +63,17 @@ export function App() {
     resurrectionRises,
     exileBursts,
     cardDraws,
+    sentToDecks,
+    discardedCards,
+    playerDeckPulse,
+    enemyDeckPulse,
     whakapapaPulses,
     playerWhakapapaFlashTs,
     enemyWhakapapaFlashTs,
+    playerRealmSurge,
+    enemyRealmSurge,
+    playerHeroAnim,
+    enemyHeroAnim,
     hookDrags,
     heroStrikes,
     dodgeBlurs,
@@ -64,6 +87,7 @@ export function App() {
     popups,
     dispatchAction,
     restartMatch,
+    setActiveLaneWindowOffset,
   } = useMatchSession();
 
   const [lang, setLang] = useState<LanguageMode>('REO_RUA');
@@ -71,6 +95,8 @@ export function App() {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [deckBuilderOpen, setDeckBuilderOpen] = useState(false);
+  const [camLockEnabled, setCamLockEnabled] = useState(true);
+  const [laneWindowStart, setLaneWindowStart] = useState(0);
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -87,6 +113,177 @@ export function App() {
   const [draggingReadyCard, setDraggingReadyCard] = useState(false);
   const [openGraveyardSide, setOpenGraveyardSide] = useState<Side | null>(null);
 
+  const metrics = useMemo(() => getBoardFramingMetrics(matchState, DEFAULT_CATALOG), [matchState]);
+  const showDeploySlot =
+    !matchState.winner &&
+    matchState.activeSide === 'PLAYER' &&
+    matchState.activePhase === 'DEPLOY' &&
+    (metrics.canDeployAnyCard || draggingReadyCard);
+  const displaySlotCount = useMemo(
+    () => computeDisplaySlotCount(matchState, showDeploySlot),
+    [matchState, showDeploySlot]
+  );
+  const maxLaneWindowStart = getMaxLaneWindowStart(displaySlotCount);
+  const effectiveLaneWindowStart = clampLaneWindowStart(laneWindowStart, displaySlotCount);
+  const isCombatTracking =
+    camLockEnabled &&
+    maxLaneWindowStart > 0 &&
+    (isResolving || matchState.activePhase === 'COMBAT');
+
+  useEffect(() => {
+    setActiveLaneWindowOffset(effectiveLaneWindowStart);
+  }, [effectiveLaneWindowStart, setActiveLaneWindowOffset]);
+
+  // Keep lane window strictly clamped when lanes collapse or match restarts
+  useEffect(() => {
+    setLaneWindowStart((prev) => clampLaneWindowStart(prev, displaySlotCount));
+  }, [displaySlotCount]);
+
+  // Automatic Combat Camera-Follow Lock tracking Lane 1 -> Lane 10 (and Hook-Drags)
+  useEffect(() => {
+    if (!isCombatTracking || activeCombatLane === null) return;
+    setLaneWindowStart(computeCamLockWindowStart(activeCombatLane, displaySlotCount));
+  }, [isCombatTracking, activeCombatLane, displaySlotCount]);
+
+  const handleManualLaneWindow = (nextStart: number) => {
+    if (isCombatTracking) {
+      setCamLockEnabled(false);
+    }
+    setLaneWindowStart(clampLaneWindowStart(nextStart, displaySlotCount));
+  };
+
+  const handleStepLaneWindow = (delta: number) => {
+    handleManualLaneWindow(effectiveLaneWindowStart + delta);
+  };
+
+  const handleDeployCardWithPan = (handIndex: number) => {
+    const nextIdx = getNextPlayerDeployLaneIndex(matchState);
+    dispatchAction({ type: 'DEPLOY_CARD', handIndex });
+    if (nextIdx >= FIXED_VISIBLE_WINDOW_LANES) {
+      const targetSlotCount = Math.min(10, Math.max(displaySlotCount, nextIdx + 2));
+      setLaneWindowStart(clampLaneWindowStart(nextIdx - 3, targetSlotCount));
+    }
+  };
+
+  const topBarRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLElement>(null);
+  const lastEnemyHandHRef = useRef<number>(0);
+  const [stageLayout, setStageLayout] = useState<{
+    topBarH: number;
+    stageH: number;
+    topInset: number;
+    bottomInset: number;
+    playableMidY: number;
+    heroColTop: number;
+    heroColHeight: number;
+  }>(() => {
+    const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 720;
+    const isCompact = h <= 460 || w <= 920;
+    const topBarH = isCompact ? 36 : 44;
+    const stageH = Math.max(240, h - topBarH);
+    const topInset = isCompact ? 70 : 148;
+    const bottomInset = isCompact ? 70 : 148;
+    const playableHeight = Math.max(160, stageH - topInset - bottomInset);
+    const playableMidY = topInset + playableHeight / 2;
+    const heroTopPad = isCompact ? 6 : 12;
+    const glossaryReserve = isCompact ? 38 : 54;
+    const heroHalfSpan = Math.max(
+      96,
+      Math.min(playableMidY - heroTopPad, stageH - glossaryReserve - playableMidY)
+    );
+    return {
+      topBarH,
+      stageH,
+      topInset,
+      bottomInset,
+      playableMidY,
+      heroColTop: Math.round(playableMidY - heroHalfSpan),
+      heroColHeight: Math.round(heroHalfSpan * 2),
+    };
+  });
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const topBarEl = topBarRef.current;
+      const stageEl = stageRef.current;
+      if (!stageEl) return;
+
+      const stageRect = stageEl.getBoundingClientRect();
+      const stageH = Math.max(240, stageRect.height);
+      const winW = window.innerWidth;
+      const isCompact = stageH <= 440 || winW <= 920;
+      const topBarH = topBarEl ? Math.round(topBarEl.getBoundingClientRect().height) : isCompact ? 36 : 44;
+
+      const enemyRowEl = stageEl.querySelector('.enemy-hand-row') as HTMLElement | null;
+      if (enemyRowEl) {
+        const er = enemyRowEl.getBoundingClientRect();
+        if (er.height > 12) {
+          lastEnemyHandHRef.current = Math.round(er.bottom - stageRect.top);
+        }
+      }
+      const topInset =
+        lastEnemyHandHRef.current > 0
+          ? Math.min(stageH * 0.28, lastEnemyHandHRef.current)
+          : isCompact
+          ? 70
+          : 148;
+
+      const handDockEl = stageEl.querySelector('.hand-dock') as HTMLElement | null;
+      const measuredBottom = handDockEl ? Math.round(handDockEl.getBoundingClientRect().height) : 0;
+      const bottomInset = measuredBottom > 24 ? measuredBottom : isCompact ? 70 : 148;
+
+      const playableHeight = Math.max(160, stageH - topInset - bottomInset);
+      const playableMidY = topInset + playableHeight / 2;
+
+      const heroTopPad = isCompact ? 6 : 12;
+      const glossaryReserve = isCompact ? 38 : 54;
+      const heroHalfSpan = Math.max(
+        96,
+        Math.min(playableMidY - heroTopPad, stageH - glossaryReserve - playableMidY)
+      );
+      const heroColTop = Math.round(playableMidY - heroHalfSpan);
+      const heroColHeight = Math.round(heroHalfSpan * 2);
+
+      setStageLayout((prev) => {
+        if (
+          Math.abs(prev.topBarH - topBarH) < 1 &&
+          Math.abs(prev.stageH - stageH) < 1 &&
+          Math.abs(prev.topInset - topInset) < 1 &&
+          Math.abs(prev.bottomInset - bottomInset) < 1 &&
+          Math.abs(prev.heroColTop - heroColTop) < 1 &&
+          Math.abs(prev.heroColHeight - heroColHeight) < 1
+        ) {
+          return prev;
+        }
+        return { topBarH, stageH, topInset, bottomInset, playableMidY, heroColTop, heroColHeight };
+      });
+    };
+
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (ro) {
+      if (topBarRef.current) ro.observe(topBarRef.current);
+      if (stageRef.current) {
+        ro.observe(stageRef.current);
+        const dock = stageRef.current.querySelector('.hand-dock');
+        if (dock) ro.observe(dock);
+        const enemyRow = stageRef.current.querySelector('.enemy-hand-row');
+        if (enemyRow) ro.observe(enemyRow);
+      }
+    }
+    window.addEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [matchState.enemyHand.length, matchState.playerHand.length]);
+
+  const stageInsets = useMemo<StageVerticalInsets>(
+    () => ({ topInset: stageLayout.topInset, bottomInset: stageLayout.bottomInset }),
+    [stageLayout.topInset, stageLayout.bottomInset]
+  );
+
   const cardKillBorders = useMemo(() => {
     const map: Record<string, KillBorderTier> = {};
     for (const [id, entry] of Object.entries(career.cards)) {
@@ -94,6 +291,15 @@ export function App() {
     }
     return map;
   }, [career.cards]);
+
+  const playerHeroDef = useMemo(
+    () => getHeroDefinition(matchState.playerHero.definitionId, DEFAULT_CATALOG),
+    [matchState.playerHero.definitionId]
+  );
+  const enemyHeroDef = useMemo(
+    () => getHeroDefinition(matchState.enemyHero.definitionId, DEFAULT_CATALOG),
+    [matchState.enemyHero.definitionId]
+  );
 
   const s = UI_STRINGS[lang];
 
@@ -123,7 +329,7 @@ export function App() {
   return (
     <div className="game-shell">
       {/* Single Slim Top Control Bar with inline Turn Status */}
-      <header className="top-bar">
+      <header ref={topBarRef} className="top-bar">
         <div className="top-bar-left">
           <div className="round-pill" data-testid="round-badge">
             {s.round} {matchState.roundNumber} • {s.turn} {matchState.turnNumber}
@@ -193,6 +399,21 @@ export function App() {
               +
             </button>
           </div>
+
+          <button
+            type="button"
+            className={`toggle-pill cam-lock-pill ${camLockEnabled ? 'active' : ''} ${isCombatTracking ? 'is-cam-lock-tracking' : ''}`}
+            onPointerUp={() => setCamLockEnabled((v) => !v)}
+            data-testid="cam-lock-toggle"
+            aria-pressed={camLockEnabled}
+            title={
+              camLockEnabled
+                ? 'Combat Camera-Follow Lock ON (auto-tracks fighting lanes 1–10)'
+                : 'Free Camera ON (manual sliding only)'
+            }
+          >
+            {camLockEnabled ? '🔒 Cam Lock' : '🔓 Free Cam'}
+          </button>
 
           {fullscreenSupported && (
             <button
@@ -314,18 +535,37 @@ export function App() {
       </header>
 
       {/* Main 2.5D Three.js Battlefield */}
-      <main className="arena-stage">
+      <main
+        ref={stageRef}
+        className="arena-stage"
+        data-playable-mid-y={Math.round(stageLayout.playableMidY)}
+        style={
+          {
+            '--top-bar-h': `${stageLayout.topBarH}px`,
+            '--top-dock-h': `${stageLayout.topInset}px`,
+            '--bottom-dock-h': `${stageLayout.bottomInset}px`,
+            '--playable-mid-y': `${stageLayout.playableMidY}px`,
+            '--hero-col-top': `${stageLayout.heroColTop}px`,
+            '--hero-col-height': `${stageLayout.heroColHeight}px`,
+          } as React.CSSProperties
+        }
+      >
         <BattlefieldCanvas
           matchState={matchState}
           mokoPreview={mokoPreview}
           draggingReadyCard={draggingReadyCard}
           cameraZoom={cameraZoom}
+          stageInsets={stageInsets}
+          laneWindowStart={effectiveLaneWindowStart}
+          onStepLaneWindow={handleStepLaneWindow}
           onChangeCameraZoom={setCameraZoom}
           shockwaves={shockwaves}
           mauriOrbs={mauriOrbs}
           resurrectionRises={resurrectionRises}
           exileBursts={exileBursts}
           cardDraws={cardDraws}
+          sentToDecks={sentToDecks}
+          discardedCards={discardedCards}
           whakapapaPulses={whakapapaPulses}
           hookDrags={hookDrags}
           heroStrikes={heroStrikes}
@@ -339,17 +579,29 @@ export function App() {
           activeCombatLane={activeCombatLane}
           playerDeckLabel={s.playerDeckPedestal}
           enemyDeckLabel={s.enemyDeckPedestal}
+          playerRealmSurge={playerRealmSurge}
+          enemyRealmSurge={enemyRealmSurge}
           sealFlashSide={sealFlash?.side ?? null}
           sealFlashTimestamp={sealFlash?.ts}
           onSelectUnit={(unit, card) => setInspectedEntity({ kind: 'CARD', unit, card })}
           onOpenGraveyard={(side) => setOpenGraveyardSide(side)}
         />
 
-        {/* Symmetric Fog-of-War Hidden Enemy Hand Row (face-down card backs only) */}
+        {/* Mirrored Top Enemy 5-Slot Hand Dock: [ PŪRANGA HOARIRI ] — [ 5 Slots ] — [ RAROHENGA ] */}
         <EnemyHandRow
-          redactedHand={matchState.redactedOpponentHand}
-          enemyFaction={getHeroDefinition(matchState.enemyHero.definitionId, DEFAULT_CATALOG).faction}
+          enemyHand={matchState.enemyHand}
+          enemyFaction={enemyHeroDef.faction}
+          enemyDeckCount={matchState.enemyDeck.length}
+          enemyGraveyard={matchState.enemyGraveyard}
+          enemyExiled={matchState.enemyExiled}
+          enemyDeckLabel={s.enemyDeckPedestal}
+          isGraveyardSealed={isGraveyardSealed(matchState, 'ENEMY', DEFAULT_CATALOG)}
+          sealFlashTimestamp={sealFlash?.side === 'ENEMY' ? sealFlash.ts : undefined}
+          deckPulse={enemyDeckPulse}
+          cardKillBorders={cardKillBorders}
           lang={lang}
+          onInspectCard={(card) => setInspectedEntity({ kind: 'CARD', card })}
+          onOpenGraveyard={() => setOpenGraveyardSide('ENEMY')}
         />
 
         {/* Interactive Maramataka Lunar Wheel HUD (Top-Right Safe Zone) */}
@@ -385,7 +637,17 @@ export function App() {
 
         <FloatingPopups
           popups={popups}
-          visibleLaneCount={computeVisibleLaneCount(matchState, draggingReadyCard)}
+          visibleLaneCount={displaySlotCount}
+          laneWindowStart={effectiveLaneWindowStart}
+          playableMidPct={(stageLayout.playableMidY / Math.max(1, stageLayout.stageH)) * 100}
+        />
+
+        {/* 5-Lane Horizontal Sliding Controls & Lane Window Indicator (shown only when > 5 lanes) */}
+        <LaneWindowControls
+          displaySlotCount={displaySlotCount}
+          laneWindowStart={effectiveLaneWindowStart}
+          camLockActive={isCombatTracking}
+          onChangeWindowStart={handleManualLaneWindow}
         />
 
         {/* Left-Flank Stacked Heroes (Enemy upper-left, Player lower-left) */}
@@ -397,6 +659,7 @@ export function App() {
             heroLevel={career.heroes[matchState.enemyHero.definitionId]?.level ?? 1}
             killBorder={career.heroes[matchState.enemyHero.definitionId]?.equippedKillBorder ?? 'NONE'}
             whakapapaFlashTs={enemyWhakapapaFlashTs}
+            abilityAnim={enemyHeroAnim}
             onOpenGraveyard={setOpenGraveyardSide}
             onInspectHero={(side) => setInspectedEntity({ kind: 'HERO', side })}
           />
@@ -407,6 +670,7 @@ export function App() {
             heroLevel={career.heroes[matchState.playerHero.definitionId]?.level ?? 1}
             killBorder={career.heroes[matchState.playerHero.definitionId]?.equippedKillBorder ?? 'NONE'}
             whakapapaFlashTs={playerWhakapapaFlashTs}
+            abilityAnim={playerHeroAnim}
             onOpenGraveyard={setOpenGraveyardSide}
             onInspectHero={(side) => setInspectedEntity({ kind: 'HERO', side })}
           />
@@ -474,14 +738,20 @@ export function App() {
           </button>
         </div>
 
-        {/* Bottom Touch-First Hand Dock */}
+        {/* Mirrored Bottom Player 5-Slot Hand Dock: [ TE PŪRANGA ] — [ 5 Slots ] — [ TE PŌ • PILE ] */}
         <HandDock
           matchState={matchState}
+          playerFaction={playerHeroDef.faction}
+          deckLabel={s.playerDeckPedestal}
+          isGraveyardSealed={isGraveyardSealed(matchState, 'PLAYER', DEFAULT_CATALOG)}
+          sealFlashTimestamp={sealFlash?.side === 'PLAYER' ? sealFlash.ts : undefined}
+          deckPulse={playerDeckPulse}
           lang={lang}
           disabled={isResolving || Boolean(matchState.winner)}
           cardKillBorders={cardKillBorders}
-          onDeployCard={(handIndex) => dispatchAction({ type: 'DEPLOY_CARD', handIndex })}
+          onDeployCard={handleDeployCardWithPan}
           onInspectCard={(card) => setInspectedEntity({ kind: 'CARD', card })}
+          onOpenGraveyard={() => setOpenGraveyardSide('PLAYER')}
           onDraggingChange={setDraggingReadyCard}
         />
       </main>
@@ -542,8 +812,8 @@ export function App() {
         />
       )}
 
-      {/* Victory / Defeat Modal */}
-      {matchState.winner && (
+      {/* Victory / Defeat Modal (hidden cleanly while Deck Builder is open) */}
+      {matchState.winner && !deckBuilderOpen && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Match result">
           <div className="victory-modal">
             <h2>
@@ -553,8 +823,8 @@ export function App() {
                 ? s.defeatTitle
                 : s.drawTitle}
             </h2>
-            <p>
-              {s.round} {matchState.roundNumber} • {matchState.endReason}
+            <p data-testid="victory-reason-text">
+              {s.round} {matchState.roundNumber} • {formatMatchEndReason(matchState.endReason, matchState.winner, lang)}
             </p>
             <div className="victory-actions">
               <button type="button" className="btn-primary" onClick={restartMatch}>

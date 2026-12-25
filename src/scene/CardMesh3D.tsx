@@ -24,6 +24,8 @@ interface CardMesh3DProps {
   activeTipuaForm?: AtuaFaction;
   killBorder?: KillBorderTier;
   scale?: number;
+  clipHalfWidth?: number;
+  clipPlanes?: THREE.Plane[];
   lungeTimestamp?: number;
   dodgeTimestamp?: number;
   tideSlide?: { fromX: number; startedAt: number };
@@ -42,6 +44,8 @@ export function CardMesh3D({
   activeTipuaForm,
   killBorder,
   scale = 1,
+  clipHalfWidth = 999,
+  clipPlanes = [],
   lungeTimestamp,
   dodgeTimestamp,
   tideSlide,
@@ -137,6 +141,11 @@ export function CardMesh3D({
   const isPlayer = side === 'PLAYER';
   const dirZ = isPlayer ? -1 : 1;
 
+  useEffect(() => {
+    mokoMaterial.uniforms.uClipHalfW.value = clipHalfWidth;
+    pauaMaterial.uniforms.uClipHalfW.value = clipHalfWidth;
+  }, [clipHalfWidth, mokoMaterial, pauaMaterial]);
+
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
     mokoMaterial.uniforms.uTime.value = t;
@@ -195,7 +204,7 @@ export function CardMesh3D({
       }
     }
 
-    const hoverLift = hovered ? 0.18 : 0;
+    const hoverLift = hovered ? 0.12 : 0;
     const idleFloat = Math.sin(t * 2 + position[0] * 1.3) * 0.015;
 
     groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, desiredX, Math.min(1, delta * 12));
@@ -226,6 +235,7 @@ export function CardMesh3D({
   });
 
   const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
+    if (Math.abs(position[0]) > clipHalfWidth - 0.15) return;
     e.stopPropagation();
     const local = e.point;
     pointerTilt.current.x = THREE.MathUtils.clamp((local.x - position[0]) / (CARD_WIDTH * 0.5), -1, 1);
@@ -233,6 +243,7 @@ export function CardMesh3D({
   };
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
+    if (Math.abs(position[0]) > clipHalfWidth - 0.15) return;
     e.stopPropagation();
     onSelect?.(unit, card);
   };
@@ -261,6 +272,7 @@ export function CardMesh3D({
       position={[position[0], position[1] + 0.8, position[2]]}
       rotation={[baseRotationX, 0, 0]}
       onPointerOver={(e) => {
+        if (Math.abs(position[0]) > clipHalfWidth - 0.15) return;
         e.stopPropagation();
         setHovered(true);
       }}
@@ -284,13 +296,13 @@ export function CardMesh3D({
       {/* Carved faction frame layer */}
       <mesh position={[0, 0, CARD_THICKNESS / 2 + 0.005]}>
         <planeGeometry args={[CARD_WIDTH, CARD_HEIGHT]} />
-        <meshBasicMaterial map={frame} transparent depthWrite={false} />
+        <meshBasicMaterial map={frame} transparent depthWrite={false} clippingPlanes={clipPlanes} />
       </mesh>
 
       {/* Dynamic ATK, HP, Barrier, and Status badges */}
       <mesh position={[0, 0, CARD_THICKNESS / 2 + 0.009]}>
         <planeGeometry args={[CARD_WIDTH, CARD_HEIGHT]} />
-        <meshBasicMaterial map={badgeTexture} transparent depthWrite={false} />
+        <meshBasicMaterial map={badgeTexture} transparent depthWrite={false} clippingPlanes={clipPlanes} />
       </mesh>
 
       {/* Crystalline frost lock overlay on FREEZE units */}
@@ -305,6 +317,7 @@ export function CardMesh3D({
             opacity={0.38}
             roughness={0.12}
             metalness={0.25}
+            clippingPlanes={clipPlanes}
           />
         </mesh>
       )}
@@ -313,7 +326,7 @@ export function CardMesh3D({
       {isParalyzed && (
         <mesh ref={paralyzeRingRef} position={[0, 0, CARD_THICKNESS / 2 + 0.025]}>
           <ringGeometry args={[CARD_WIDTH * 0.5, CARD_WIDTH * 0.58, 8]} />
-          <meshBasicMaterial color="#6bc6ff" transparent opacity={0.78} side={THREE.DoubleSide} />
+          <meshBasicMaterial color="#6bc6ff" transparent opacity={0.78} side={THREE.DoubleSide} clippingPlanes={clipPlanes} />
         </mesh>
       )}
 
@@ -321,7 +334,7 @@ export function CardMesh3D({
       {hasBarrier && (
         <mesh position={[0, 0, 0]}>
           <ringGeometry args={[CARD_WIDTH * 0.56, CARD_WIDTH * 0.62, 32]} />
-          <meshBasicMaterial color="#5ef5a8" transparent opacity={0.42} side={THREE.DoubleSide} />
+          <meshBasicMaterial color="#5ef5a8" transparent opacity={0.42} side={THREE.DoubleSide} clippingPlanes={clipPlanes} />
         </mesh>
       )}
 
@@ -329,7 +342,7 @@ export function CardMesh3D({
       {hasMakutu && (
         <mesh position={[0, 0, -0.01]}>
           <ringGeometry args={[CARD_WIDTH * 0.52, CARD_WIDTH * 0.6, 6]} />
-          <meshBasicMaterial color="#c459ff" transparent opacity={0.55} side={THREE.DoubleSide} />
+          <meshBasicMaterial color="#c459ff" transparent opacity={0.55} side={THREE.DoubleSide} clippingPlanes={clipPlanes} />
         </mesh>
       )}
 
@@ -337,7 +350,7 @@ export function CardMesh3D({
       {borderColor && (
         <mesh position={[0, 0, CARD_THICKNESS / 2 + 0.012]}>
           <planeGeometry args={[CARD_WIDTH + 0.08, CARD_HEIGHT + 0.08]} />
-          <meshBasicMaterial color={borderColor} transparent opacity={0.22} depthWrite={false} />
+          <meshBasicMaterial color={borderColor} transparent opacity={0.22} depthWrite={false} clippingPlanes={clipPlanes} />
         </mesh>
       )}
     </group>
