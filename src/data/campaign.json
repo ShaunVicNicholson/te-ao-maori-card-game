@@ -1,0 +1,2631 @@
+{
+  "chapters": [
+    {
+      "id": "ch1_far_north",
+      "number": 1,
+      "name": "Te Hiku o te Ika (Far North)",
+      "reoName": "Te Hiku o te Ika",
+      "regionFaction": "TANE_MAHUTA",
+      "playable": true,
+      "mapPos": {
+        "x": 388,
+        "y": 110
+      },
+      "description": "Begin your journey in the Far North across 10 escalating encounters, mastering deployment, Whakapapa, Mana, and your first Tā Moko.",
+      "reoDescription": "Tīmata tō haerenga ki Te Hiku o te Ika mā ngā pākanga 10: ako i te Whakapapa, te Mana, me tō Tā Moko tuatahi.",
+      "starMilestoneChests": [
+        {
+          "threshold": 10,
+          "name": "Harakeke Kete",
+          "reoName": "Harakeke Kete",
+          "mauriPoints": 200,
+          "koha": 60,
+          "taMokoInk": 0,
+          "xp": 120
+        },
+        {
+          "threshold": 20,
+          "name": "Pounamu Waka",
+          "reoName": "Pounamu Waka",
+          "mauriPoints": 350,
+          "koha": 100,
+          "taMokoInk": 3,
+          "xp": 0,
+          "heroShards": 20,
+          "campaignHeroLevelGain": 1
+        },
+        {
+          "threshold": 30,
+          "name": "Waka Huia Rangatira",
+          "reoName": "Waka Huia Rangatira",
+          "mauriPoints": 0,
+          "koha": 150,
+          "taMokoInk": 5,
+          "xp": 0,
+          "rewardCardId": "tane_kereru_messenger"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ch1_1",
+          "chapterId": "ch1_far_north",
+          "nodeIndex": 1,
+          "name": "First Clash",
+          "reoName": "Te Pākanga Tuatahi",
+          "description": "Interactive Tutorial: Learn Wait timers, alternating turns, Whakapapa, Mana, and battlefield controls against Whiro scouts.",
+          "reoDescription": "Akoranga Tuatahi: Akona te tatari, ngā huri riri, te Whakapapa, te Mana, me ngā taputapu papa.",
+          "isTutorial": true,
+          "isTutorialStage": true,
+          "isBoss": false,
+          "tutorialTip": {
+            "en": "Tutorial: Cards with Wait 0 glow READY. Tap or drag them onto the board, then press End Deploy!",
+            "reoRua": "Tutorial: Tap/drag READY (Wait 0) kāri ki te papa, then press End Deploy / Start Combat!",
+            "mi": "Akoranga: Pāwhiria, tōia rānei ngā kāri kua RITE ki te papa, kātahi ka tīmata te riri!"
+          },
+          "enemyHeroId": "hero_whiro_1star",
+          "enemyHeroLevel": 1,
+          "enemyHeroHpOverride": 1200,
+          "enemyDeck": [
+            "whiro_shadow_imp",
+            "whiro_nuku_mai_tore"
+          ],
+          "firstClearCardRewardId": "tane_kiwi_po",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MAX_UNITS_LOST",
+              "value": 1,
+              "label": "Lose at most 1 unit",
+              "reoLabel": "Kia ≤ 1 toa e mate"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 6,
+              "label": "Win within 6 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 6"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 95,
+            "mauriPoints": 160,
+            "taMokoInk": 20,
+            "koha": 150
+          },
+          "repeatReward": {
+            "xp": 45,
+            "mauriPoints": 60,
+            "taMokoInk": 8
+          },
+          "mapOffset": {
+            "x": -80,
+            "y": -50
+          }
+        },
+        {
+          "id": "ch1_2",
+          "chapterId": "ch1_far_north",
+          "nodeIndex": 2,
+          "name": "Awakening Whakapapa",
+          "reoName": "Te Whakapapa",
+          "description": "Field 2 matching Tāne-mahuta creatures together to ignite Whakapapa Tier 2 and push back Whiro shadows.",
+          "reoDescription": "Whakanohohia ngā toa Tāne-mahuta e 2 kia kā te Whakapapa 2.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Tāne-mahuta counters Whiro (+20% dealt / -15% taken). Deploying 2 matching Tāne units triggers Whakapapa Tier 2.",
+            "reoRua": "Tāne-mahuta counters Whiro (+20% / -15%). Deploy 2 matching Tāne kāri to ignite Whakapapa Tier 2.",
+            "mi": "He kaha ake a Tāne-mahuta i a Whiro (+20% / -15%). E 2 ngā toa Tāne kia kā te Whakapapa 2."
+          },
+          "supportPack": {
+            "id": "pack_ch1_2",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 50,
+            "cardPool": [
+              "tane_kiwi_po",
+              "tane_tui",
+              "tane_kakapo",
+              "tane_tohunga_healer"
+            ],
+            "description": "Curated Tāne-mahuta supply kete to awaken Whakapapa Tier 2.",
+            "reoDescription": "He kete Tāne-mahuta hei whakaoho i te Whakapapa 2."
+          },
+          "enemyHeroId": "hero_whiro_1star",
+          "enemyHeroLevel": 1,
+          "enemyHeroHpOverride": 950,
+          "enemyDeck": [
+            "whiro_shadow_imp",
+            "whiro_fallen_toa"
+          ],
+          "firstClearCardRewardId": "tane_tui",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_WHAKAPAPA_TIER",
+              "value": 2,
+              "label": "Awaken Whakapapa Tier 2+",
+              "reoLabel": "Whakaohokia Whakapapa 2+"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 70,
+              "label": "Finish above 70% Hero HP",
+              "reoLabel": "HP Rangatira > 70%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 100,
+            "mauriPoints": 185,
+            "taMokoInk": 22,
+            "koha": 25
+          },
+          "repeatReward": {
+            "xp": 48,
+            "mauriPoints": 68,
+            "taMokoInk": 9
+          },
+          "mapOffset": {
+            "x": -58,
+            "y": -34
+          }
+        },
+        {
+          "id": "ch1_3",
+          "chapterId": "ch1_far_north",
+          "nodeIndex": 3,
+          "name": "Warriors of the Clearing",
+          "reoName": "Ngā Toa o te Wāhi",
+          "description": "Clash with Tūmatauenga scouts advancing along the northern ridge.",
+          "reoDescription": "Kākiri i ngā toa Tūmatauenga e haere mai ana i te hiwi.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Tūmatauenga deals sturdy melee hits. Keep a low-Wait (W2) unit ready to replace fallen frontline defenders.",
+            "reoRua": "Tūmatauenga strikes hard up close. Bring W2 kāri for quick redeployment and Mana charge.",
+            "mi": "He kaha te patu tata a Tūmatauenga. Kia rite ngā kāri W2 kia tere te tū anō."
+          },
+          "supportPack": {
+            "id": "pack_ch1_3",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 50,
+            "cardPool": [
+              "tane_kiwi_po",
+              "tane_tui",
+              "tane_kakapo",
+              "tane_tohunga_healer"
+            ],
+            "description": "Guaranteed unowned Tāne sustain & tempo card.",
+            "reoDescription": "He kāri Tāne tautoko kāore anō kia riro."
+          },
+          "enemyHeroId": "hero_tumatauenga_1star",
+          "enemyHeroLevel": 1,
+          "enemyHeroHpOverride": 1150,
+          "enemyDeck": [
+            "tu_toa_vanguard",
+            "tu_taiaha_skirmisher",
+            "tu_toa_vanguard"
+          ],
+          "firstClearCardRewardId": "tane_kakapo",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MAX_UNITS_LOST",
+              "value": 1,
+              "label": "Lose at most 1 unit",
+              "reoLabel": "Kia ≤ 1 toa e mate"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 65,
+              "label": "Finish above 65% Hero HP",
+              "reoLabel": "HP Rangatira > 65%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 105,
+            "mauriPoints": 210,
+            "taMokoInk": 25,
+            "koha": 25
+          },
+          "repeatReward": {
+            "xp": 50,
+            "mauriPoints": 74,
+            "taMokoInk": 10
+          },
+          "mapOffset": {
+            "x": -34,
+            "y": -20
+          }
+        },
+        {
+          "id": "ch1_4",
+          "chapterId": "ch1_far_north",
+          "nodeIndex": 4,
+          "name": "Rerenga Mist Crossing",
+          "reoName": "Te Kohu o Te Rerenga",
+          "description": "Override Whiro mist terrain with Ngahere Canopy to seize lane advantage.",
+          "reoDescription": "Hurihia te marae Whiro ki te Ngahere kia riro i a koe te kaha.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Deploying a Tāne unit opposite a Whiro lane triggers an Instant Terrain Override for immediate board control.",
+            "reoRua": "Drop Tāne kāri straight across from Whiro tiles to fire an Instant Terrain Override.",
+            "mi": "Whakanohohia he toa Tāne ki mua i a Whiro kia huri tonu tōna papa."
+          },
+          "supportPack": {
+            "id": "pack_ch1_4",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 50,
+            "cardPool": [
+              "tane_kiwi_po",
+              "tane_tui",
+              "tane_kakapo",
+              "tane_tohunga_healer"
+            ],
+            "description": "Curated Far North counter-shadow cards.",
+            "reoDescription": "He kete ārai i ngā wairua pōuri."
+          },
+          "enemyHeroId": "hero_whiro_1star",
+          "enemyHeroLevel": 2,
+          "enemyHeroHpOverride": 1320,
+          "enemyDeck": [
+            "whiro_shadow_imp",
+            "whiro_fallen_toa",
+            "whiro_curse_weaver",
+            "whiro_shadow_imp"
+          ],
+          "firstClearCardRewardId": "tu_toa_vanguard",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_TERRAIN_OVERRIDES",
+              "value": 1,
+              "label": "Land a Terrain Override",
+              "reoLabel": "Huri marae 1+"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 70,
+              "label": "Finish above 70% Hero HP",
+              "reoLabel": "HP Rangatira > 70%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 110,
+            "mauriPoints": 235,
+            "taMokoInk": 28,
+            "koha": 30
+          },
+          "repeatReward": {
+            "xp": 52,
+            "mauriPoints": 80,
+            "taMokoInk": 11
+          },
+          "mapOffset": {
+            "x": -10,
+            "y": -6
+          }
+        },
+        {
+          "id": "ch1_5",
+          "chapterId": "ch1_far_north",
+          "nodeIndex": 5,
+          "name": "Te Oneroa-a-Tōhē Dunes",
+          "reoName": "Te Oneroa-a-Tōhē",
+          "description": "Weather fast coastal gusts sweeping down Ninety Mile Beach.",
+          "reoDescription": "Āraia ngā hau kōkiri o Te Oneroa-a-Tōhē.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Tāwhirimātea scouts favour speed and squall pressure. Pair heals with Root Barriers to outlast their bursts.",
+            "reoRua": "Storm scouts hit fast — bring Tohunga Healer or Barrier units to stay above 65% Hero HP.",
+            "mi": "He tere ngā hau āwhā — whakamahia ngā ārai me te whakaora kia kore e hinga tō Rangatira."
+          },
+          "supportPack": {
+            "id": "pack_ch1_5",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 50,
+            "cardPool": [
+              "tane_piwakawaka",
+              "tu_toa_vanguard",
+              "tane_tohunga_healer",
+              "tawhiri_gale_scout"
+            ],
+            "description": "Balanced counter pack featuring Tāne healers and Vanguard fighters.",
+            "reoDescription": "He kete whakaora me ngā toa taumata 2."
+          },
+          "enemyHeroId": "hero_tawhirimatea_1star",
+          "enemyHeroLevel": 2,
+          "enemyHeroHpOverride": 1450,
+          "enemyDeck": [
+            "tawhiri_gale_scout",
+            "tawhiri_storm_kahu",
+            "tawhiri_gale_scout",
+            "tawhiri_squall_weaver"
+          ],
+          "firstClearCardRewardId": "tane_tohunga_healer",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_WHAKAPAPA_TIER",
+              "value": 2,
+              "label": "Awaken Whakapapa Tier 2+",
+              "reoLabel": "Whakaohokia Whakapapa 2+"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 8,
+              "label": "Win within 8 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 8"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 115,
+            "mauriPoints": 255,
+            "taMokoInk": 32,
+            "koha": 30
+          },
+          "repeatReward": {
+            "xp": 54,
+            "mauriPoints": 86,
+            "taMokoInk": 12
+          },
+          "mapOffset": {
+            "x": 14,
+            "y": 8
+          }
+        },
+        {
+          "id": "ch1_6",
+          "chapterId": "ch1_far_north",
+          "nodeIndex": 6,
+          "name": "Pōhue Valley Ambush",
+          "reoName": "Te Whakaeke o Pōhue",
+          "description": "Whiro curse-weavers lurk beneath tangled coastal vines.",
+          "reoDescription": "E piri ana ngā tohunga mākutu o Whiro i raro i ngā aka pōhue.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Watch for Mākutu curses from Whiro Curse Weaver — cleansing statuses early prevents snowballing backlash damage.",
+            "reoRua": "Cleanse Mākutu early with Whakanoa skills and counter Whiro lanes directly with Tāne-mahuta.",
+            "mi": "Whakanoahia ngā Mākutu i te wā tonu kia kore e piki te tūkino."
+          },
+          "supportPack": {
+            "id": "pack_ch1_6",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 50,
+            "cardPool": [
+              "tane_kiwi_po",
+              "tane_tui",
+              "tane_kakapo",
+              "tane_tohunga_healer"
+            ],
+            "description": "Tāne cleansing & counter-curse supply kete.",
+            "reoDescription": "He kete Whakanoa hei ārai i te Mākutu."
+          },
+          "enemyHeroId": "hero_whiro_1star",
+          "enemyHeroLevel": 3,
+          "enemyHeroHpOverride": 1560,
+          "enemyDeck": [
+            "whiro_shadow_imp",
+            "whiro_curse_weaver",
+            "whiro_fallen_toa",
+            "whiro_hex_tohunga"
+          ],
+          "firstClearCardRewardId": "whiro_shadow_imp",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_TERRAIN_OVERRIDES",
+              "value": 1,
+              "label": "Land a Terrain Override",
+              "reoLabel": "Huri marae 1+"
+            },
+            {
+              "id": "tohu2",
+              "type": "MAX_UNITS_LOST",
+              "value": 2,
+              "label": "Lose at most 2 units",
+              "reoLabel": "Kia ≤ 2 toa e mate"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 120,
+            "mauriPoints": 275,
+            "taMokoInk": 36,
+            "koha": 30
+          },
+          "repeatReward": {
+            "xp": 56,
+            "mauriPoints": 92,
+            "taMokoInk": 13
+          },
+          "mapOffset": {
+            "x": 38,
+            "y": 22
+          }
+        },
+        {
+          "id": "ch1_7",
+          "chapterId": "ch1_far_north",
+          "nodeIndex": 7,
+          "name": "Ahipara Tide Flats",
+          "reoName": "Ngā Tai o Ahipara",
+          "description": "Test your footing against agile Tangaroa tide-runners crossing the shallow reef.",
+          "reoDescription": "Whakaekea ngā toa tere o Tangaroa kei ngā toka o Ahipara.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Tangaroa uses Dodge and tempo bounces. Aim to keep steady lane pressure so your Hero reaches 100 Mana first.",
+            "reoRua": "Tangaroa bounces frontline units — lean on quick W2 deploys to keep pressure on every lane.",
+            "mi": "Ka karo a Tangaroa — whakamahia ngā kāri W2 kia kī wawe te Mana o tō Rangatira."
+          },
+          "supportPack": {
+            "id": "pack_ch1_7",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 50,
+            "cardPool": [
+              "tane_piwakawaka",
+              "tu_toa_vanguard",
+              "tane_tohunga_healer",
+              "tawhiri_gale_scout"
+            ],
+            "description": "Tempo-focused counter kete with low-Wait units.",
+            "reoDescription": "He kete tere mō ngā pākanga tai."
+          },
+          "enemyHeroId": "hero_tangaroa_1star",
+          "enemyHeroLevel": 3,
+          "enemyHeroHpOverride": 1650,
+          "enemyDeck": [
+            "tangaroa_reef_runner",
+            "tangaroa_paua_diver",
+            "tangaroa_reef_runner",
+            "tangaroa_tide_caller",
+            "tangaroa_paua_diver"
+          ],
+          "firstClearCardRewardId": "tawhiri_gale_scout",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_WHAKAPAPA_TIER",
+              "value": 2,
+              "label": "Awaken Whakapapa Tier 2+",
+              "reoLabel": "Whakaohokia Whakapapa 2+"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 10,
+              "label": "Win within 10 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 10"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 125,
+            "mauriPoints": 295,
+            "taMokoInk": 40,
+            "koha": 30
+          },
+          "repeatReward": {
+            "xp": 58,
+            "mauriPoints": 98,
+            "taMokoInk": 14
+          },
+          "mapOffset": {
+            "x": 62,
+            "y": 36
+          }
+        },
+        {
+          "id": "ch1_8",
+          "chapterId": "ch1_far_north",
+          "nodeIndex": 8,
+          "name": "Spirits Bay Squall",
+          "reoName": "Āwhā o Kapowairua",
+          "description": "Face your first 2★ Hero, Āwhā Iti, rallying storm birds above Kapowairua.",
+          "reoDescription": "Tūtaki ki tō Rangatira 2★ tuatahi, a Āwhā Iti, i runga o Kapowairua.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "This is your first 2★ Hero foe (higher HP & Whakapapa 6 potential). Clear opposing units promptly to stop synergy stacking.",
+            "reoRua": "First 2★ Hero encounter! Focus down Tāwhirimātea units before they stack storm synergy.",
+            "mi": "Koinei tō Rangatira 2★ tuatahi — hingaia ngā toa āwhā kia kore e tipu te Whakapapa."
+          },
+          "supportPack": {
+            "id": "pack_ch1_8",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 50,
+            "cardPool": [
+              "tane_piwakawaka",
+              "tu_toa_vanguard",
+              "tane_tohunga_healer",
+              "tawhiri_gale_scout"
+            ],
+            "description": "Reinforce your frontline against 2★ storm pressure.",
+            "reoDescription": "Whakapakarihia tō rārangi mua ki te āwhā 2★."
+          },
+          "enemyHeroId": "hero_tawhirimatea_2star",
+          "enemyHeroLevel": 1,
+          "enemyHeroHpOverride": 1740,
+          "enemyDeck": [
+            "tawhiri_gale_scout",
+            "tawhiri_storm_kahu",
+            "tawhiri_squall_weaver",
+            "tawhiri_gale_scout",
+            "tawhiri_storm_kahu"
+          ],
+          "firstClearCardRewardId": "tane_piwakawaka",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MAX_UNITS_LOST",
+              "value": 2,
+              "label": "Lose at most 2 units",
+              "reoLabel": "Kia ≤ 2 toa e mate"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 60,
+              "label": "Finish above 60% Hero HP",
+              "reoLabel": "HP Rangatira > 60%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 130,
+            "mauriPoints": 320,
+            "taMokoInk": 44,
+            "koha": 35
+          },
+          "repeatReward": {
+            "xp": 60,
+            "mauriPoints": 106,
+            "taMokoInk": 15
+          },
+          "mapOffset": {
+            "x": 86,
+            "y": 50
+          }
+        },
+        {
+          "id": "ch1_9",
+          "chapterId": "ch1_far_north",
+          "nodeIndex": 9,
+          "name": "Approach to Te Rerenga",
+          "reoName": "Te Ara ki Te Rerenga",
+          "description": "Kōpū Pōuri deploys shadow scouts guarding the headland path to Cape Reinga.",
+          "reoDescription": "Ka tiaki a Kōpū Pōuri i te ara tapu ki Te Rerenga Wairua.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Nuku-mai-tore can force a discard from Hand — deploy 0-Wait units promptly and keep your board active.",
+            "reoRua": "Watch out for Maka Kāri forced discards! Play READY (W0) units immediately so your Hand stays light.",
+            "mi": "Ka maka kāri a Nuku-mai-tore — whakanohohia wawe ngā kāri kua RITE."
+          },
+          "supportPack": {
+            "id": "pack_ch1_9",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 50,
+            "cardPool": [
+              "tane_tohunga_healer",
+              "tane_patupaiarehe_weaver",
+              "tane_tui",
+              "tu_toa_vanguard"
+            ],
+            "description": "Anti-Whiro vanguard kete prepared for the Cape Reinga climb.",
+            "reoDescription": "He kete ārai Whiro mō te pikinga ki Te Rerenga."
+          },
+          "enemyHeroId": "hero_whiro_2star",
+          "enemyHeroLevel": 1,
+          "enemyHeroHpOverride": 1840,
+          "enemyDeck": [
+            "whiro_shadow_imp",
+            "whiro_nuku_mai_tore",
+            "whiro_fallen_toa",
+            "whiro_curse_weaver",
+            "whiro_hex_tohunga",
+            "whiro_shadow_imp"
+          ],
+          "firstClearCardRewardId": "whiro_fallen_toa",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_TERRAIN_OVERRIDES",
+              "value": 2,
+              "label": "Land 2 Terrain Overrides",
+              "reoLabel": "Huri marae 2+"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 10,
+              "label": "Win within 10 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 10"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 140,
+            "mauriPoints": 350,
+            "taMokoInk": 50,
+            "koha": 35
+          },
+          "repeatReward": {
+            "xp": 62,
+            "mauriPoints": 118,
+            "taMokoInk": 17
+          },
+          "mapOffset": {
+            "x": 110,
+            "y": 66
+          }
+        },
+        {
+          "id": "ch1_10",
+          "chapterId": "ch1_far_north",
+          "nodeIndex": 10,
+          "name": "Guardian of Cape Reinga",
+          "reoName": "Kaitiaki o Te Rerenga Wairua",
+          "description": "Chapter 1 Boss: Kōpū Pōuri (2★ Lv 2) commands a 6-card shadow vanguard to test your mastery of the Far North.",
+          "reoDescription": "Rangatira o Wāhanga 1: Ka kākiri a Kōpū Pōuri (2★ Lv 2) me ngā kāri e 6.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": true,
+          "tacticalClues": {
+            "en": "Boss Tip: Field matching Tāne-mahuta cards to trigger +20% weakness damage and Instant Terrain Overrides against all 6 Whiro cards.",
+            "reoRua": "Boss Tip: Tāne-mahuta crushes Whiro (+20% / -15%). Deploy 0-Wait units fast to deny Maka Kāri value!",
+            "mi": "Rangatira: Whakamahia a Tāne-mahuta (+20% / -15%) me te Whakapapa 2+ ki te hinga i a Kōpū Pōuri!"
+          },
+          "supportPack": {
+            "id": "pack_ch1_10",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 50,
+            "cardPool": [
+              "tane_tohunga_healer",
+              "tane_patupaiarehe_weaver",
+              "tane_tui",
+              "tu_toa_vanguard"
+            ],
+            "description": "Premier Far North counter-shadow kete to defeat Kōpū Pōuri.",
+            "reoDescription": "He kete kaha hei hinga i te Kaitiaki o Te Rerenga Wairua."
+          },
+          "enemyHeroId": "hero_whiro_2star",
+          "enemyHeroLevel": 2,
+          "enemyHeroHpOverride": 1950,
+          "enemyDeck": [
+            "whiro_shadow_imp",
+            "whiro_nuku_mai_tore",
+            "whiro_fallen_toa",
+            "whiro_curse_weaver",
+            "whiro_hex_tohunga",
+            "whiro_nuku_mai_tore"
+          ],
+          "firstClearCardRewardId": "tane_patupaiarehe_weaver",
+          "firstClearHeroRewardId": "hero_tane_2star",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Defeat the Guardian Boss",
+              "reoLabel": "Hingaia te Kaitiaki"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_TERRAIN_OVERRIDES",
+              "value": 2,
+              "label": "Land 2 Terrain Overrides",
+              "reoLabel": "Huri marae 2+"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 60,
+              "label": "Finish above 60% Hero HP",
+              "reoLabel": "HP Rangatira > 60%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 160,
+            "mauriPoints": 440,
+            "taMokoInk": 65,
+            "koha": 60,
+            "unlockHeroId": "hero_tane_2star"
+          },
+          "repeatReward": {
+            "xp": 70,
+            "mauriPoints": 145,
+            "taMokoInk": 22
+          },
+          "mapOffset": {
+            "x": 132,
+            "y": 82
+          }
+        }
+      ]
+    },
+    {
+      "id": "ch2_waipoua",
+      "number": 2,
+      "name": "Te Tai Tokerau & Waipoua",
+      "reoName": "Waipoua",
+      "regionFaction": "TANE_MAHUTA",
+      "playable": true,
+      "mapPos": {
+        "x": 456,
+        "y": 212
+      },
+      "description": "Enter the ancient kauri sanctuary of Waipoua across 10 fair, escalating stages — capped at an 8-card Guardian Boss.",
+      "reoDescription": "Tomo ki te ngahere kauri tawhito o Waipoua mā ngā pākanga 10 — tae ki te Kaitiaki kāri e 8.",
+      "starMilestoneChests": [
+        {
+          "threshold": 10,
+          "name": "Harakeke Kete",
+          "reoName": "Harakeke Kete",
+          "mauriPoints": 350,
+          "koha": 90,
+          "taMokoInk": 0,
+          "xp": 220
+        },
+        {
+          "threshold": 20,
+          "name": "Pounamu Waka",
+          "reoName": "Pounamu Waka",
+          "mauriPoints": 550,
+          "koha": 150,
+          "taMokoInk": 5,
+          "xp": 0,
+          "heroShards": 30,
+          "campaignHeroLevelGain": 1
+        },
+        {
+          "threshold": 30,
+          "name": "Waka Huia Rangatira",
+          "reoName": "Waka Huia Rangatira",
+          "mauriPoints": 0,
+          "koha": 220,
+          "taMokoInk": 8,
+          "xp": 0,
+          "rewardCardId": "tane_taniwha_awa"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ch2_1",
+          "chapterId": "ch2_waipoua",
+          "nodeIndex": 1,
+          "name": "Hokianga Crossing",
+          "reoName": "Whakawhiti Hokianga",
+          "description": "Push past mist-veiled Whiro scouts guarding the river mouth.",
+          "reoDescription": "Kōkiri i ngā toa kohu o Whiro kei te kūaha o Hokianga.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Bring your newly unlocked 2★ Hero Mānuka Rongoā and sustain through Whiro curses.",
+            "reoRua": "Equip Mānuka Rongoā (2★) and trigger Ngahere Overrides across the mist-heavy lanes.",
+            "mi": "Whakamahia tō Rangatira 2★ hou a Mānuka Rongoā hei whakanoa i te kohu."
+          },
+          "supportPack": {
+            "id": "pack_ch2_1",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 75,
+            "cardPool": [
+              "tane_tuatara",
+              "tane_wetapunga",
+              "tane_totara_warden",
+              "tane_tohunga_healer"
+            ],
+            "description": "Waipoua sustain kete with sturdy forest guardians.",
+            "reoDescription": "He kete kaitiaki ngahere mō Waipoua."
+          },
+          "enemyHeroId": "hero_whiro_2star",
+          "enemyHeroLevel": 2,
+          "enemyDeck": [
+            "whiro_shadow_imp",
+            "whiro_fallen_toa",
+            "whiro_curse_weaver",
+            "whiro_hex_tohunga",
+            "whiro_shadow_imp"
+          ],
+          "firstClearCardRewardId": "tane_tuatara",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_WHAKAPAPA_TIER",
+              "value": 2,
+              "label": "Awaken Whakapapa Tier 2+",
+              "reoLabel": "Whakaohokia Whakapapa 2+"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 10,
+              "label": "Win within 10 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 10"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 240,
+            "mauriPoints": 340,
+            "taMokoInk": 45,
+            "koha": 35
+          },
+          "repeatReward": {
+            "xp": 80,
+            "mauriPoints": 110,
+            "taMokoInk": 18
+          },
+          "mapOffset": {
+            "x": -78,
+            "y": -42
+          }
+        },
+        {
+          "id": "ch2_2",
+          "chapterId": "ch2_waipoua",
+          "nodeIndex": 2,
+          "name": "Ōpononi Mist Banks",
+          "reoName": "Ngā Kohu o Ōpononi",
+          "description": "Dispel creeping Blight and shadow harassers along the harbour dunes.",
+          "reoDescription": "Āraia te Mate Pō me ngā mākutu i ngā tāhuna o Ōpononi.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Whakanoa Purify clears Blight stacks before they drain your frontline tanks.",
+            "reoRua": "Use Whakanoa Purify to neutralize Blight and protect your key attackers.",
+            "mi": "Whakamahia te Whakanoa hei horoi i ngā Mate Pō i mua i te tūkino nui."
+          },
+          "supportPack": {
+            "id": "pack_ch2_2",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 75,
+            "cardPool": [
+              "tane_tuatara",
+              "tane_wetapunga",
+              "tane_totara_warden",
+              "tane_tohunga_healer"
+            ],
+            "description": "Waipoua purification and barrier supply kete.",
+            "reoDescription": "He kete Whakanoa me ngā ārai pakiaka."
+          },
+          "enemyHeroId": "hero_whiro_2star",
+          "enemyHeroLevel": 2,
+          "enemyDeck": [
+            "whiro_shadow_imp",
+            "whiro_nuku_mai_tore",
+            "whiro_curse_weaver",
+            "whiro_hex_tohunga",
+            "whiro_fallen_toa",
+            "whiro_shadow_imp"
+          ],
+          "firstClearCardRewardId": "tane_wetapunga",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MAX_UNITS_LOST",
+              "value": 2,
+              "label": "Lose at most 2 units",
+              "reoLabel": "Kia ≤ 2 toa e mate"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 65,
+              "label": "Finish above 65% Hero HP",
+              "reoLabel": "HP Rangatira > 65%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 260,
+            "mauriPoints": 360,
+            "taMokoInk": 50,
+            "koha": 35
+          },
+          "repeatReward": {
+            "xp": 86,
+            "mauriPoints": 116,
+            "taMokoInk": 19
+          },
+          "mapOffset": {
+            "x": -56,
+            "y": -26
+          }
+        },
+        {
+          "id": "ch2_3",
+          "chapterId": "ch2_waipoua",
+          "nodeIndex": 3,
+          "name": "Te Matua Ngahere Roots",
+          "reoName": "Ngā Pakiaka o Te Matua",
+          "description": "Break through ancient Tāne defenders fortified by Root Barriers.",
+          "reoDescription": "Whakawhiti i ngā kaitiaki tawhito o Tāne whai Ārai Pakiaka.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Mirror Tāne matchups reward Tūmatauenga burst or Whakapapa Tier 4 sustain.",
+            "reoRua": "Push Whakapapa Tier 4 or mix in Tūmatauenga strikers to punch through Root Barriers.",
+            "mi": "Whakaohokia te Whakapapa 4, whakaurua rānei a Tūmatauenga hei wāwāhi i ngā ārai."
+          },
+          "supportPack": {
+            "id": "pack_ch2_3",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 75,
+            "cardPool": [
+              "tu_taiaha_skirmisher",
+              "tu_haka_caller",
+              "tawhiri_storm_kahu",
+              "tane_moa_nui"
+            ],
+            "description": "Mixed striker kete built to crack heavy Root Barriers.",
+            "reoDescription": "He kete toa kaha hei wāwāhi i ngā ārai."
+          },
+          "enemyHeroId": "hero_tane_2star",
+          "enemyHeroLevel": 2,
+          "enemyDeck": [
+            "tane_kauri_scout",
+            "tane_ngahere_runner",
+            "tane_tohunga_healer",
+            "tane_totara_warden",
+            "tane_patupaiarehe_weaver",
+            "tane_kauri_scout"
+          ],
+          "firstClearCardRewardId": "whiro_nuku_mai_tore",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_WHAKAPAPA_TIER",
+              "value": 4,
+              "label": "Awaken Whakapapa Tier 4+",
+              "reoLabel": "Whakaohokia Whakapapa 4+"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 12,
+              "label": "Win within 12 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 12"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 280,
+            "mauriPoints": 380,
+            "taMokoInk": 54,
+            "koha": 35
+          },
+          "repeatReward": {
+            "xp": 92,
+            "mauriPoints": 122,
+            "taMokoInk": 20
+          },
+          "mapOffset": {
+            "x": -34,
+            "y": -12
+          }
+        },
+        {
+          "id": "ch2_4",
+          "chapterId": "ch2_waipoua",
+          "nodeIndex": 4,
+          "name": "Patupaiarehe Ridge",
+          "reoName": "Hiwi Patupaiarehe",
+          "description": "Weather mist-woven healers paired with fast storm strikers.",
+          "reoDescription": "Whakaekea ngā tohunga kohu me ngā āwhā hau o te hiwi.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Tāwhirimātea counters Tāne-mahuta (+20% / -15%). Contest lane terrain quickly with your own Overrides.",
+            "reoRua": "Careful — Tāwhirimātea counters Tāne! Mix in sturdy neutral/Whiro/Tū units if lanes get pressured.",
+            "mi": "He kaha ake a Tāwhirimātea i a Tāne — kia tere te huri marae me te tautoko i tō rārangi."
+          },
+          "supportPack": {
+            "id": "pack_ch2_4",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 75,
+            "cardPool": [
+              "tu_taiaha_skirmisher",
+              "tu_haka_caller",
+              "tawhiri_storm_kahu",
+              "tane_moa_nui"
+            ],
+            "description": "Flexible multi-Atua counter pack for ridge skirmishes.",
+            "reoDescription": "He kete tau-maha mō te hiwi āwhā."
+          },
+          "enemyHeroId": "hero_tawhirimatea_2star",
+          "enemyHeroLevel": 3,
+          "enemyDeck": [
+            "tawhiri_gale_scout",
+            "tawhiri_storm_kahu",
+            "tawhiri_squall_weaver",
+            "tane_patupaiarehe_weaver",
+            "tane_tohunga_healer",
+            "tawhiri_storm_kahu"
+          ],
+          "firstClearCardRewardId": "tawhiri_storm_kahu",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_TERRAIN_OVERRIDES",
+              "value": 2,
+              "label": "Land 2 Terrain Overrides",
+              "reoLabel": "Huri marae 2+"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 60,
+              "label": "Finish above 60% Hero HP",
+              "reoLabel": "HP Rangatira > 60%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 300,
+            "mauriPoints": 400,
+            "taMokoInk": 58,
+            "koha": 40
+          },
+          "repeatReward": {
+            "xp": 98,
+            "mauriPoints": 128,
+            "taMokoInk": 22
+          },
+          "mapOffset": {
+            "x": -10,
+            "y": 2
+          }
+        },
+        {
+          "id": "ch2_5",
+          "chapterId": "ch2_waipoua",
+          "nodeIndex": 5,
+          "name": "Kaipara Warpath",
+          "reoName": "Te Ara Riri o Kaipara",
+          "description": "Hold the line against relentless Tūmatauenga war-parties.",
+          "reoDescription": "Kia ū tō tū ki te rārangi i mua i te kōkiri a Tūmatauenga.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "High-ATK Tūmatauenga berserkers hit hard early. Pair Root Barriers with healing so your frontline survives Round 4–6.",
+            "reoRua": "Tūmatauenga surges early — hold steady with Tōtara Warden barriers and healing sustain.",
+            "mi": "Ka pupū wawe a Tūmatauenga — whakamahia ngā ārai pakiaka me te whakaora."
+          },
+          "supportPack": {
+            "id": "pack_ch2_5",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 75,
+            "cardPool": [
+              "tane_tuatara",
+              "tane_wetapunga",
+              "tane_totara_warden",
+              "tane_tohunga_healer"
+            ],
+            "description": "Defensive forest kete tailored against warpath rushers.",
+            "reoDescription": "He kete ārai ki te kōkiri o Kaipara."
+          },
+          "enemyHeroId": "hero_tumatauenga_2star",
+          "enemyHeroLevel": 3,
+          "enemyDeck": [
+            "tu_toa_vanguard",
+            "tu_taiaha_skirmisher",
+            "tu_kokowai_berserker",
+            "tu_haka_caller",
+            "tu_toa_vanguard",
+            "tu_taiaha_skirmisher",
+            "tu_toa_vanguard"
+          ],
+          "firstClearCardRewardId": "tu_taiaha_skirmisher",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MAX_UNITS_LOST",
+              "value": 2,
+              "label": "Lose at most 2 units",
+              "reoLabel": "Kia ≤ 2 toa e mate"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 12,
+              "label": "Win within 12 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 12"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 320,
+            "mauriPoints": 420,
+            "taMokoInk": 62,
+            "koha": 40
+          },
+          "repeatReward": {
+            "xp": 104,
+            "mauriPoints": 134,
+            "taMokoInk": 23
+          },
+          "mapOffset": {
+            "x": 14,
+            "y": 18
+          }
+        },
+        {
+          "id": "ch2_6",
+          "chapterId": "ch2_waipoua",
+          "nodeIndex": 6,
+          "name": "Whakatī Mist Hollow",
+          "reoName": "Te Awa Kohu o Whakatī",
+          "description": "Shadow stalkers blend Mākutu silence with hand disruption.",
+          "reoDescription": "Ka whakakotahi ngā wairua pōuri i te Mākutu me te maka kāri.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Ngarara Stalker & Curse Weaver target weakened units. Cleanse and focus down Whiro lanes early.",
+            "reoRua": "Keep healthy barriers on your leftmost units and push Tāne-mahuta overrides.",
+            "mi": "Tiakina ngā toa mauī ki ngā ārai, ka whakakore i ngā marae Whiro."
+          },
+          "supportPack": {
+            "id": "pack_ch2_6",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 75,
+            "cardPool": [
+              "tane_tuatara",
+              "tane_wetapunga",
+              "tane_totara_warden",
+              "tane_tohunga_healer"
+            ],
+            "description": "Purification kete built to overcome shadow stalkers.",
+            "reoDescription": "He kete Whakanoa mō Te Awa Kohu."
+          },
+          "enemyHeroId": "hero_whiro_2star",
+          "enemyHeroLevel": 4,
+          "enemyDeck": [
+            "whiro_shadow_imp",
+            "whiro_nuku_mai_tore",
+            "whiro_curse_weaver",
+            "whiro_hex_tohunga",
+            "whiro_ngarara_stalker",
+            "whiro_fallen_toa",
+            "whiro_shadow_imp"
+          ],
+          "firstClearCardRewardId": "tane_totara_warden",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_TERRAIN_OVERRIDES",
+              "value": 2,
+              "label": "Land 2 Terrain Overrides",
+              "reoLabel": "Huri marae 2+"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 12,
+              "label": "Win within 12 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 12"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 340,
+            "mauriPoints": 440,
+            "taMokoInk": 66,
+            "koha": 40
+          },
+          "repeatReward": {
+            "xp": 110,
+            "mauriPoints": 140,
+            "taMokoInk": 24
+          },
+          "mapOffset": {
+            "x": 38,
+            "y": 34
+          }
+        },
+        {
+          "id": "ch2_7",
+          "chapterId": "ch2_waipoua",
+          "nodeIndex": 7,
+          "name": "Four Sisters Grove",
+          "reoName": "Ngā Kauri Tokowhā",
+          "description": "Endure overlapping forest heals inside the towering Four Sisters canopy.",
+          "reoDescription": "Ū tonu i roto i te ngahere whakaora o Ngā Kauri Tokowhā.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Long fights favor Whakapapa Tier 4 and steady Hero Mana cycling. Bring your highest-impact 4★/W4 cards.",
+            "reoRua": "Win the attrition war with Whakapapa Tier 4 and consistent Mana bursts.",
+            "mi": "Whakamahia te Whakapapa 4 me te Mana o tō Rangatira i tēnei pākanga roa."
+          },
+          "supportPack": {
+            "id": "pack_ch2_7",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 75,
+            "cardPool": [
+              "whiro_nuku_mai_tore",
+              "whiro_curse_weaver",
+              "tane_totara_warden",
+              "tane_moa_nui"
+            ],
+            "description": "Heavy hitters and curse tools to outlast forest healers.",
+            "reoDescription": "He kete kaha hei hipa i ngā tohunga ngahere."
+          },
+          "enemyHeroId": "hero_tane_2star",
+          "enemyHeroLevel": 4,
+          "enemyDeck": [
+            "tane_kauri_scout",
+            "tane_ngahere_runner",
+            "tane_tohunga_healer",
+            "tane_totara_warden",
+            "tane_patupaiarehe_weaver",
+            "tane_tuatara",
+            "tane_tohunga_healer"
+          ],
+          "firstClearCardRewardId": "whiro_curse_weaver",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_WHAKAPAPA_TIER",
+              "value": 4,
+              "label": "Awaken Whakapapa Tier 4+",
+              "reoLabel": "Whakaohokia Whakapapa 4+"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 60,
+              "label": "Finish above 60% Hero HP",
+              "reoLabel": "HP Rangatira > 60%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 360,
+            "mauriPoints": 465,
+            "taMokoInk": 70,
+            "koha": 40
+          },
+          "repeatReward": {
+            "xp": 116,
+            "mauriPoints": 148,
+            "taMokoInk": 25
+          },
+          "mapOffset": {
+            "x": 64,
+            "y": 48
+          }
+        },
+        {
+          "id": "ch2_8",
+          "chapterId": "ch2_waipoua",
+          "nodeIndex": 8,
+          "name": "Kauri Trail Vanguard",
+          "reoName": "Te Ope Ara Kauri",
+          "description": "Tūmatauenga champions press hard across 7–8 lanes.",
+          "reoDescription": "Ka kōkiri ngā toa Tūmatauenga i ngā ara e 7–8.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Upgrade your Campaign Hero with 20★ Pounamu Waka shards before tackling these late Waipoua stages!",
+            "reoRua": "Claim the 20★ Pounamu Waka chest if ready — extra Hero Level makes these 8-card squads much smoother!",
+            "mi": "Tangohia te pouaka 20★ Pounamu Waka kia piki te taumata o tō Rangatira."
+          },
+          "supportPack": {
+            "id": "pack_ch2_8",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 75,
+            "cardPool": [
+              "tu_taiaha_skirmisher",
+              "tu_haka_caller",
+              "tawhiri_storm_kahu",
+              "tane_moa_nui"
+            ],
+            "description": "Late-Waipoua offensive reinforcements.",
+            "reoDescription": "He kete whakakaha mō te mutunga o Waipoua."
+          },
+          "enemyHeroId": "hero_tumatauenga_2star",
+          "enemyHeroLevel": 4,
+          "enemyDeck": [
+            "tu_toa_vanguard",
+            "tu_taiaha_skirmisher",
+            "tu_kokowai_berserker",
+            "tu_haka_caller",
+            "tu_patu_executioner",
+            "tu_pouwhenua_champion",
+            "tu_toa_vanguard",
+            "tu_taiaha_skirmisher"
+          ],
+          "firstClearCardRewardId": "tane_moa_nui",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MAX_UNITS_LOST",
+              "value": 2,
+              "label": "Lose at most 2 units",
+              "reoLabel": "Kia ≤ 2 toa e mate"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 14,
+              "label": "Win within 14 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 14"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 390,
+            "mauriPoints": 490,
+            "taMokoInk": 75,
+            "koha": 45
+          },
+          "repeatReward": {
+            "xp": 122,
+            "mauriPoints": 156,
+            "taMokoInk": 26
+          },
+          "mapOffset": {
+            "x": 92,
+            "y": 62
+          }
+        },
+        {
+          "id": "ch2_9",
+          "chapterId": "ch2_waipoua",
+          "nodeIndex": 9,
+          "name": "Sanctuary Threshold",
+          "reoName": "Te Paepae o te Wao",
+          "description": "Wairua Tāwhai (2★ Lv 5) stands directly before the ancient heart of Waipoua.",
+          "reoDescription": "E tū ana a Wairua Tāwhai (2★ Lv 5) ki te kūaha o te ngahere tapu.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Clear Whiro mist early to deny Rarohenga Hex momentum and protect your Hero HP for the 3-Star mastery check.",
+            "reoRua": "Counter Whiro with Tāne-mahuta overrides and keep Cleansing effects ready.",
+            "mi": "Hingaia te kohu Whiro kia kore e tipu te Mākutu i mua i te Kaitiaki."
+          },
+          "supportPack": {
+            "id": "pack_ch2_9",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 75,
+            "cardPool": [
+              "whiro_nuku_mai_tore",
+              "whiro_curse_weaver",
+              "tane_totara_warden",
+              "tane_moa_nui"
+            ],
+            "description": "Targeted counter cards for the final approach to Tāne Mahuta.",
+            "reoDescription": "He kete whakarite mō te Kaitiaki o Tāne Mahuta."
+          },
+          "enemyHeroId": "hero_whiro_2star",
+          "enemyHeroLevel": 5,
+          "enemyDeck": [
+            "whiro_shadow_imp",
+            "whiro_nuku_mai_tore",
+            "whiro_fallen_toa",
+            "whiro_curse_weaver",
+            "whiro_hex_tohunga",
+            "whiro_ngarara_stalker",
+            "whiro_nuku_mai_tore",
+            "whiro_fallen_toa"
+          ],
+          "firstClearCardRewardId": "tu_haka_caller",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_TERRAIN_OVERRIDES",
+              "value": 2,
+              "label": "Land 2 Terrain Overrides",
+              "reoLabel": "Huri marae 2+"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 60,
+              "label": "Finish above 60% Hero HP",
+              "reoLabel": "HP Rangatira > 60%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 420,
+            "mauriPoints": 520,
+            "taMokoInk": 82,
+            "koha": 45
+          },
+          "repeatReward": {
+            "xp": 128,
+            "mauriPoints": 164,
+            "taMokoInk": 28
+          },
+          "mapOffset": {
+            "x": 118,
+            "y": 74
+          }
+        },
+        {
+          "id": "ch2_10",
+          "chapterId": "ch2_waipoua",
+          "nodeIndex": 10,
+          "name": "Guardian of Tāne Mahuta",
+          "reoName": "Kaitiaki o Tāne Mahuta",
+          "description": "Chapter 2 Boss: Kōwhai Kaitiaki (3★ Lv 1) commands a fair 8-card Ngahere lineup guarding the sacred giant kauri.",
+          "reoDescription": "Rangatira o Wāhanga 2: Ka tiaki a Kōwhai Kaitiaki (3★ Lv 1) i te rākau tapu me ngā kāri e 8.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": true,
+          "tacticalClues": {
+            "en": "Fair 8-Card Boss! Kōwhai Kaitiaki relies on healing + barriers. Disrupt them with Mākutu curses or Tāwhirimātea tempo pressure.",
+            "reoRua": "Boss Tip (8 Cards): Bring Tāwhirimātea or Whiro curses to break Kōwhai Kaitiaki’s healing chain!",
+            "mi": "Rangatira (8 kāri): Whakamahia te Mākutu, a Tāwhirimātea rānei, hei motu i te whakaora a te Kaitiaki!"
+          },
+          "supportPack": {
+            "id": "pack_ch2_10",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 75,
+            "cardPool": [
+              "whiro_nuku_mai_tore",
+              "whiro_curse_weaver",
+              "tane_totara_warden",
+              "tane_moa_nui"
+            ],
+            "description": "Curated Boss counter kete built for Waipoua’s 8-card Guardian.",
+            "reoDescription": "He kete kaha hei hinga i te Kaitiaki o Tāne Mahuta."
+          },
+          "enemyHeroId": "hero_tane_3star",
+          "enemyHeroLevel": 1,
+          "enemyHeroHpOverride": 2450,
+          "enemyDeck": [
+            "tane_kauri_scout",
+            "tane_ngahere_runner",
+            "tane_tohunga_healer",
+            "tane_patupaiarehe_weaver",
+            "tane_totara_warden",
+            "tane_kereru_messenger",
+            "tane_tuatara",
+            "tane_taniwha_awa"
+          ],
+          "firstClearCardRewardId": "tane_hakuturi",
+          "firstClearHeroRewardId": "hero_tane_3star",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Defeat the Guardian Boss",
+              "reoLabel": "Hingaia te Kaitiaki"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_WHAKAPAPA_TIER",
+              "value": 4,
+              "label": "Awaken Whakapapa Tier 4+",
+              "reoLabel": "Whakaohokia Whakapapa 4+"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 60,
+              "label": "Finish above 60% Hero HP",
+              "reoLabel": "HP Rangatira > 60%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 480,
+            "mauriPoints": 620,
+            "taMokoInk": 95,
+            "koha": 80,
+            "unlockHeroId": "hero_tane_3star"
+          },
+          "repeatReward": {
+            "xp": 140,
+            "mauriPoints": 185,
+            "taMokoInk": 32
+          },
+          "mapOffset": {
+            "x": 146,
+            "y": 84
+          }
+        }
+      ]
+    },
+    {
+      "id": "ch3_moana",
+      "number": 3,
+      "name": "Tīkapa Moana & Te Moana-a-Toi",
+      "reoName": "Tīkapa Moana",
+      "regionFaction": "TANGAROA",
+      "playable": true,
+      "mapPos": {
+        "x": 546,
+        "y": 292
+      },
+      "description": "Sail across Hauraki and the Bay of Plenty through 10 escalating encounters culminating in the game’s first 10-card Guardian Boss.",
+      "reoDescription": "Whakawhiti i Tīkapa Moana mā ngā pākanga 10 tae atu ki te Kaitiaki kāri 10 tuatahi.",
+      "starMilestoneChests": [
+        {
+          "threshold": 10,
+          "name": "Harakeke Kete",
+          "reoName": "Harakeke Kete",
+          "mauriPoints": 500,
+          "koha": 120,
+          "taMokoInk": 0,
+          "xp": 360
+        },
+        {
+          "threshold": 20,
+          "name": "Pounamu Waka",
+          "reoName": "Pounamu Waka",
+          "mauriPoints": 800,
+          "koha": 200,
+          "taMokoInk": 8,
+          "xp": 0,
+          "heroShards": 40,
+          "campaignHeroLevelGain": 1
+        },
+        {
+          "threshold": 30,
+          "name": "Waka Huia Rangatira",
+          "reoName": "Waka Huia Rangatira",
+          "mauriPoints": 0,
+          "koha": 300,
+          "taMokoInk": 12,
+          "xp": 0,
+          "rewardCardId": "tangaroa_taniwha_moana"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ch3_1",
+          "chapterId": "ch3_moana",
+          "nodeIndex": 1,
+          "name": "Waitematā Reefs",
+          "reoName": "Ngā Toka o Waitematā",
+          "description": "Pāua Divers return frontline units to the top of your Deck with Hoki Pūranga: Top.",
+          "reoDescription": "Ka whakahokia e ngā Kairuku Pāua ngā toa ki runga rawa o tō pūranga.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Hoki Pūranga: Top bounces units back to your deck. Keep sturdy Anchor (Punga) or W2 units ready — Taniwha Awa from Ch 2 30★ shines here!",
+            "reoRua": "Watch out for Hoki Pūranga: Top! Taniwha Awa (Ch 2 30★) anchors your frontline against Tide Shifts.",
+            "mi": "Ka hoki ō toa ki te pūranga — he pai a Taniwha Awa (30★ Waipoua) hei punga!"
+          },
+          "supportPack": {
+            "id": "pack_ch3_1",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 100,
+            "cardPool": [
+              "tane_tuatara",
+              "tane_totara_warden",
+              "tane_tohunga_healer",
+              "tane_moa_nui"
+            ],
+            "description": "Waipoua & Anchor counter kete for reef crossings.",
+            "reoDescription": "He kete punga hei ārai i te tai."
+          },
+          "enemyHeroId": "hero_tangaroa_2star",
+          "enemyHeroLevel": 4,
+          "enemyDeck": [
+            "tangaroa_reef_runner",
+            "tangaroa_paua_diver",
+            "tangaroa_paua_diver",
+            "tangaroa_tide_caller",
+            "tangaroa_kaitiaki_wheke",
+            "tangaroa_manaia_guardian",
+            "tangaroa_reef_runner"
+          ],
+          "firstClearCardRewardId": "tangaroa_reef_runner",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_TERRAIN_OVERRIDES",
+              "value": 2,
+              "label": "Land 2 Terrain Overrides",
+              "reoLabel": "Huri marae 2+"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 12,
+              "label": "Win within 12 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 12"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 560,
+            "mauriPoints": 460,
+            "taMokoInk": 65,
+            "koha": 45
+          },
+          "repeatReward": {
+            "xp": 145,
+            "mauriPoints": 150,
+            "taMokoInk": 24
+          },
+          "mapOffset": {
+            "x": -80,
+            "y": -44
+          }
+        },
+        {
+          "id": "ch3_2",
+          "chapterId": "ch3_moana",
+          "nodeIndex": 2,
+          "name": "Rangitoto Channel",
+          "reoName": "Te Ara o Rangitoto",
+          "description": "Volcanic basalt shoals amplify fast reef skirmishers and dodging tides.",
+          "reoDescription": "Ka tere ake ngā toa moana i ngā kōhatu pāpā o Rangitoto.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Skills and Hero abilities bypass Dodge reliably — charge Mana fast with active frontline clashes.",
+            "reoRua": "Skill damage & Hero strikes ignore Dodge! Keep charging Mana toward 100.",
+            "mi": "Kāore te pūkenga e karohia — whakakīia wawe te Mana o tō Rangatira."
+          },
+          "supportPack": {
+            "id": "pack_ch3_2",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 100,
+            "cardPool": [
+              "tangaroa_reef_runner",
+              "tangaroa_paua_diver",
+              "tangaroa_tide_caller",
+              "tangaroa_ponaturi"
+            ],
+            "description": "Recruit Tangaroa tempo specialists into your collection.",
+            "reoDescription": "He kete Tangaroa mō ngā pākanga moana."
+          },
+          "enemyHeroId": "hero_tangaroa_2star",
+          "enemyHeroLevel": 4,
+          "enemyDeck": [
+            "tangaroa_reef_runner",
+            "tangaroa_paua_diver",
+            "tangaroa_tide_caller",
+            "tangaroa_ponaturi",
+            "tangaroa_kaitiaki_wheke",
+            "tangaroa_reef_runner",
+            "tangaroa_manaia_guardian"
+          ],
+          "firstClearCardRewardId": "tangaroa_paua_diver",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_WHAKAPAPA_TIER",
+              "value": 4,
+              "label": "Awaken Whakapapa Tier 4+",
+              "reoLabel": "Whakaohokia Whakapapa 4+"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 60,
+              "label": "Finish above 60% Hero HP",
+              "reoLabel": "HP Rangatira > 60%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 610,
+            "mauriPoints": 490,
+            "taMokoInk": 70,
+            "koha": 45
+          },
+          "repeatReward": {
+            "xp": 155,
+            "mauriPoints": 160,
+            "taMokoInk": 26
+          },
+          "mapOffset": {
+            "x": -58,
+            "y": -28
+          }
+        },
+        {
+          "id": "ch3_3",
+          "chapterId": "ch3_moana",
+          "nodeIndex": 3,
+          "name": "Aotea Gale Channel",
+          "reoName": "Te Ara Hau o Aotea",
+          "description": "Cross-winds pair lightning bursts with relentless deck-return tempo.",
+          "reoDescription": "Pāngia e te uira me te Hoki Pūranga i te ara o Aotea.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Tangaroa counters Tāwhirimātea’s squall lane if you mix ocean units; watch for Paralysis locking your key attacker.",
+            "reoRua": "Use Tangaroa units or Whakanoa Purify to shake off storm Paralysis.",
+            "mi": "Whakamahia a Tangaroa, te Whakanoa rānei, hei wete i te Pararī."
+          },
+          "supportPack": {
+            "id": "pack_ch3_3",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 100,
+            "cardPool": [
+              "tangaroa_reef_runner",
+              "tangaroa_paua_diver",
+              "tangaroa_tide_caller",
+              "tangaroa_ponaturi"
+            ],
+            "description": "Ocean counter pack designed to calm Aotea storms.",
+            "reoDescription": "He kete moana hei ārai i te āwhā o Aotea."
+          },
+          "enemyHeroId": "hero_tawhirimatea_3star",
+          "enemyHeroLevel": 2,
+          "enemyDeck": [
+            "tawhiri_gale_scout",
+            "tawhiri_storm_kahu",
+            "tawhiri_uira_striker",
+            "tawhiri_cloud_tohunga",
+            "tangaroa_paua_diver",
+            "tangaroa_manaia_guardian",
+            "tawhiri_squall_weaver",
+            "tawhiri_gale_scout"
+          ],
+          "firstClearCardRewardId": "tangaroa_tide_caller",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MAX_UNITS_LOST",
+              "value": 3,
+              "label": "Lose at most 3 units",
+              "reoLabel": "Kia ≤ 3 toa e mate"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 14,
+              "label": "Win within 14 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 14"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 660,
+            "mauriPoints": 520,
+            "taMokoInk": 75,
+            "koha": 45
+          },
+          "repeatReward": {
+            "xp": 165,
+            "mauriPoints": 170,
+            "taMokoInk": 28
+          },
+          "mapOffset": {
+            "x": -34,
+            "y": -14
+          }
+        },
+        {
+          "id": "ch3_4",
+          "chapterId": "ch3_moana",
+          "nodeIndex": 4,
+          "name": "Hauturu Swells",
+          "reoName": "Ngā Ngaru o Hauturu",
+          "description": "Defeat Ngaru Tere to recruit your 2★ Tangaroa Hero into your roster.",
+          "reoDescription": "Hingaia a Ngaru Tere kia riro i a koe tō Rangatira 2★ o Tangaroa.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Tide-Callers shift units sideways off Whakapapa tiles. Re-anchor your center with Taniwha Awa or low-Wait reinforcements.",
+            "reoRua": "Clearing Hauturu Swells unlocks 2★ Hero Ngaru Tere (Tangaroa)! Stay aggressive to prevent endless dodging.",
+            "mi": "Ka whiwhi koe i a Ngaru Tere (2★ Tangaroa) ina wini tēnei wāhanga!"
+          },
+          "supportPack": {
+            "id": "pack_ch3_4",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 100,
+            "cardPool": [
+              "tangaroa_reef_runner",
+              "tangaroa_paua_diver",
+              "tangaroa_tide_caller",
+              "tangaroa_ponaturi"
+            ],
+            "description": "Guaranteed unowned Tangaroa reef & tide card.",
+            "reoDescription": "He kete Tangaroa kāore anō kia riro."
+          },
+          "enemyHeroId": "hero_tangaroa_3star",
+          "enemyHeroLevel": 2,
+          "enemyDeck": [
+            "tangaroa_reef_runner",
+            "tangaroa_tide_caller",
+            "tangaroa_tide_caller",
+            "tangaroa_paua_diver",
+            "tangaroa_coastal_taniwha",
+            "tangaroa_manaia_guardian",
+            "tangaroa_kaitiaki_wheke",
+            "tangaroa_ponaturi"
+          ],
+          "firstClearCardRewardId": "tangaroa_ponaturi",
+          "firstClearHeroRewardId": "hero_tangaroa_2star",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_WHAKAPAPA_TIER",
+              "value": 4,
+              "label": "Awaken Whakapapa Tier 4+",
+              "reoLabel": "Whakaohokia Whakapapa 4+"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 55,
+              "label": "Finish above 55% Hero HP",
+              "reoLabel": "HP Rangatira > 55%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 710,
+            "mauriPoints": 550,
+            "taMokoInk": 80,
+            "koha": 45,
+            "unlockHeroId": "hero_tangaroa_2star"
+          },
+          "repeatReward": {
+            "xp": 175,
+            "mauriPoints": 180,
+            "taMokoInk": 30
+          },
+          "mapOffset": {
+            "x": -10,
+            "y": 0
+          }
+        },
+        {
+          "id": "ch3_5",
+          "chapterId": "ch3_moana",
+          "nodeIndex": 5,
+          "name": "Whakatāne Headland",
+          "reoName": "Kūrae o Whakatāne",
+          "description": "Kaikaiāwaro leads swift ocean defenders across Surging Tide terrain.",
+          "reoDescription": "Ka ārahi a Kaikaiāwaro i te ope moana ki runga i te tai pupū.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Override Surging Tide with Whakapapa-aligned terrain to strip Tangaroa’s home-field rhythm.",
+            "reoRua": "Counter Surging Tide tiles immediately using Terrain Overrides.",
+            "mi": "Hurihia te tai pupū kia ngoikore ai te Whakapapa o Tangaroa."
+          },
+          "supportPack": {
+            "id": "pack_ch3_5",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 100,
+            "cardPool": [
+              "tangaroa_kaitiaki_wheke",
+              "tangaroa_mangopare",
+              "tangaroa_toroa",
+              "tangaroa_manaia_guardian",
+              "tangaroa_kaikaiawaro"
+            ],
+            "description": "Strong Bay of Plenty marine allies.",
+            "reoDescription": "He kete kaitā mō Te Moana-a-Toi."
+          },
+          "enemyHeroId": "hero_tangaroa_3star",
+          "enemyHeroLevel": 2,
+          "enemyDeck": [
+            "tangaroa_reef_runner",
+            "tangaroa_paua_diver",
+            "tangaroa_kaikaiawaro",
+            "tangaroa_tide_caller",
+            "tangaroa_coastal_taniwha",
+            "tangaroa_manaia_guardian",
+            "tangaroa_kaitiaki_wheke",
+            "tangaroa_mangopare"
+          ],
+          "firstClearCardRewardId": "tangaroa_kaitiaki_wheke",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_TERRAIN_OVERRIDES",
+              "value": 2,
+              "label": "Land 2 Terrain Overrides",
+              "reoLabel": "Huri marae 2+"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 55,
+              "label": "Finish above 55% Hero HP",
+              "reoLabel": "HP Rangatira > 55%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 760,
+            "mauriPoints": 580,
+            "taMokoInk": 85,
+            "koha": 55
+          },
+          "repeatReward": {
+            "xp": 185,
+            "mauriPoints": 190,
+            "taMokoInk": 31
+          },
+          "mapOffset": {
+            "x": 16,
+            "y": 16
+          }
+        },
+        {
+          "id": "ch3_6",
+          "chapterId": "ch3_moana",
+          "nodeIndex": 6,
+          "name": "Whakaari Thermal Wake",
+          "reoName": "Te Wera o Whakaari",
+          "description": "Electrical squalls and ocean currents collide across 8 heated lanes.",
+          "reoDescription": "Ka tūtaki te āwhā uira me te tai hohonu ki Whakaari.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Watch out for Ngā Hau e Whā — it bounces opposing units to the top of Deck on attack!",
+            "reoRua": "Deploy sturdy tanks or quick W2 units to absorb Ngā Hau e Whā’s deck-return swings.",
+            "mi": "Ka whakahoki a Ngā Hau e Whā i ngā toa ki te pūranga — kia rite ngā kāri W2."
+          },
+          "supportPack": {
+            "id": "pack_ch3_6",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 100,
+            "cardPool": [
+              "tangaroa_kaitiaki_wheke",
+              "tangaroa_mangopare",
+              "tangaroa_toroa",
+              "tangaroa_manaia_guardian",
+              "tangaroa_kaikaiawaro"
+            ],
+            "description": "Reinforced coastal & sky-storm counters.",
+            "reoDescription": "He kete ārai i te uira me te tai."
+          },
+          "enemyHeroId": "hero_tawhirimatea_3star",
+          "enemyHeroLevel": 3,
+          "enemyDeck": [
+            "tawhiri_gale_scout",
+            "tawhiri_storm_kahu",
+            "tawhiri_uira_striker",
+            "tawhiri_nga_hau_e_wha",
+            "tangaroa_paua_diver",
+            "tangaroa_tide_caller",
+            "tangaroa_mangopare",
+            "tawhiri_cloud_tohunga"
+          ],
+          "firstClearCardRewardId": "tangaroa_mangopare",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MAX_UNITS_LOST",
+              "value": 3,
+              "label": "Lose at most 3 units",
+              "reoLabel": "Kia ≤ 3 toa e mate"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 14,
+              "label": "Win within 14 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 14"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 820,
+            "mauriPoints": 610,
+            "taMokoInk": 90,
+            "koha": 55
+          },
+          "repeatReward": {
+            "xp": 195,
+            "mauriPoints": 198,
+            "taMokoInk": 32
+          },
+          "mapOffset": {
+            "x": 42,
+            "y": 32
+          }
+        },
+        {
+          "id": "ch3_7",
+          "chapterId": "ch3_moana",
+          "nodeIndex": 7,
+          "name": "Deep Trench of Motiti",
+          "reoName": "Te Rire o Motiti",
+          "description": "Brace against Taniwha Moana’s Send-to-Deck Bottom ambushes.",
+          "reoDescription": "Āraia te ngaru hohonu o Taniwha Moana me Te Parata.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Taniwha Moana buries opposing units at the bottom of your Deck. Spread power across multiple units instead of buffing just one.",
+            "reoRua": "Spread your strength across several lanes so one Hoki Pūranga: Bottom doesn’t stall your whole board!",
+            "mi": "Tohatohahia tō kaha ki ngā ara maha kia kore ai tō rārangi e hinga katoa."
+          },
+          "supportPack": {
+            "id": "pack_ch3_7",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 100,
+            "cardPool": [
+              "tangaroa_kaitiaki_wheke",
+              "tangaroa_mangopare",
+              "tangaroa_toroa",
+              "tangaroa_manaia_guardian",
+              "tangaroa_kaikaiawaro"
+            ],
+            "description": "Deep-water kete to match 9-card ocean threats.",
+            "reoDescription": "He kete hohonu mō te 9-kāri o Motiti."
+          },
+          "enemyHeroId": "hero_tangaroa_3star",
+          "enemyHeroLevel": 3,
+          "enemyDeck": [
+            "tangaroa_reef_runner",
+            "tangaroa_paua_diver",
+            "tangaroa_tide_caller",
+            "tangaroa_kaitiaki_wheke",
+            "tangaroa_manaia_guardian",
+            "tangaroa_coastal_taniwha",
+            "tangaroa_taniwha_moana",
+            "tangaroa_te_parata",
+            "tangaroa_paua_diver"
+          ],
+          "firstClearCardRewardId": "tangaroa_toroa",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MAX_UNITS_LOST",
+              "value": 3,
+              "label": "Lose at most 3 units",
+              "reoLabel": "Kia ≤ 3 toa e mate"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 15,
+              "label": "Win within 15 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 15"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 880,
+            "mauriPoints": 650,
+            "taMokoInk": 96,
+            "koha": 55
+          },
+          "repeatReward": {
+            "xp": 205,
+            "mauriPoints": 208,
+            "taMokoInk": 34
+          },
+          "mapOffset": {
+            "x": 68,
+            "y": 46
+          }
+        },
+        {
+          "id": "ch3_8",
+          "chapterId": "ch3_moana",
+          "nodeIndex": 8,
+          "name": "Māui’s Tide Crossing",
+          "reoName": "Te Tai o Kāwhia",
+          "description": "Kāwhia Toa rallies fierce warriors raiding the coastal shallows.",
+          "reoDescription": "Ka kōkiri a Kāwhia Toa me tōna ope taumaha ki ngā toka.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Remember: Tangaroa counters Tūmatauenga (+20% / -15%)! Claim the 20★ Pounamu Waka chest to power up your Hero.",
+            "reoRua": "Tangaroa crushes Tūmatauenga (+20% / -15%). Use your new ocean allies to take control!",
+            "mi": "He kaha ake a Tangaroa i a Tūmatauenga (+20% / -15%)!"
+          },
+          "supportPack": {
+            "id": "pack_ch3_8",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 100,
+            "cardPool": [
+              "tangaroa_kaitiaki_wheke",
+              "tangaroa_mangopare",
+              "tangaroa_toroa",
+              "tangaroa_manaia_guardian",
+              "tangaroa_kaikaiawaro"
+            ],
+            "description": "Elite ocean counter kete against Tūmatauenga raiders.",
+            "reoDescription": "He kete moana kaha hei ārai i a Kāwhia Toa."
+          },
+          "enemyHeroId": "hero_tumatauenga_3star",
+          "enemyHeroLevel": 3,
+          "enemyDeck": [
+            "tu_toa_vanguard",
+            "tu_taiaha_skirmisher",
+            "tu_kokowai_berserker",
+            "tu_haka_caller",
+            "tu_wahine_toa",
+            "tu_waka_taua",
+            "tu_kaitiaki_pa",
+            "tu_patu_executioner",
+            "tu_pouwhenua_champion"
+          ],
+          "firstClearCardRewardId": "tangaroa_manaia_guardian",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_WHAKAPAPA_TIER",
+              "value": 4,
+              "label": "Awaken Whakapapa Tier 4+",
+              "reoLabel": "Whakaohokia Whakapapa 4+"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 55,
+              "label": "Finish above 55% Hero HP",
+              "reoLabel": "HP Rangatira > 55%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 940,
+            "mauriPoints": 690,
+            "taMokoInk": 104,
+            "koha": 55
+          },
+          "repeatReward": {
+            "xp": 215,
+            "mauriPoints": 218,
+            "taMokoInk": 36
+          },
+          "mapOffset": {
+            "x": 96,
+            "y": 60
+          }
+        },
+        {
+          "id": "ch3_9",
+          "chapterId": "ch3_moana",
+          "nodeIndex": 9,
+          "name": "Outer Bay Gauntlet",
+          "reoName": "Te Wāwāhi o waho",
+          "description": "Moana Ariki’s inner guard defends the sea-gate with 9 seasoned ocean cards.",
+          "reoDescription": "Ka tiaki te kaitiaki o roto o Moana Ariki i te kūaha moana me ngā kāri e 9.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": false,
+          "tacticalClues": {
+            "en": "Final rehearsal before the game’s first 10-card Boss! Aim for high Account Lv & Hero Lv before challenging Stage 10.",
+            "reoRua": "Prepare your strongest 9–10 slots and tune your Wait curve (W2 / W4 / W6) for Moana Ariki!",
+            "mi": "Whakaritea tō rārangi kāri 9–10 mō te Kaitiaki mutunga o te moana!"
+          },
+          "supportPack": {
+            "id": "pack_ch3_9",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 100,
+            "cardPool": [
+              "tangaroa_kaitiaki_wheke",
+              "tangaroa_mangopare",
+              "tangaroa_toroa",
+              "tangaroa_manaia_guardian",
+              "tangaroa_kaikaiawaro"
+            ],
+            "description": "High-impact coastal guardians ahead of the 10-card Boss.",
+            "reoDescription": "He kete whakarite mō Moana Ariki (10 kāri)."
+          },
+          "enemyHeroId": "hero_tangaroa_3star",
+          "enemyHeroLevel": 3,
+          "enemyDeck": [
+            "tangaroa_reef_runner",
+            "tangaroa_paua_diver",
+            "tangaroa_tide_caller",
+            "tangaroa_kaitiaki_wheke",
+            "tangaroa_manaia_guardian",
+            "tangaroa_kaikaiawaro",
+            "tangaroa_coastal_taniwha",
+            "tangaroa_mangopare",
+            "tangaroa_toroa"
+          ],
+          "firstClearCardRewardId": "tangaroa_kaikaiawaro",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Win the encounter",
+              "reoLabel": "Wini te pākanga"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_TERRAIN_OVERRIDES",
+              "value": 2,
+              "label": "Land 2 Terrain Overrides",
+              "reoLabel": "Huri marae 2+"
+            },
+            {
+              "id": "tohu3",
+              "type": "WIN_WITHIN_ROUNDS",
+              "value": 15,
+              "label": "Win within 15 rounds",
+              "reoLabel": "Wini i roto i ngā rauna 15"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 1020,
+            "mauriPoints": 740,
+            "taMokoInk": 112,
+            "koha": 55
+          },
+          "repeatReward": {
+            "xp": 225,
+            "mauriPoints": 228,
+            "taMokoInk": 38
+          },
+          "mapOffset": {
+            "x": 122,
+            "y": 74
+          }
+        },
+        {
+          "id": "ch3_10",
+          "chapterId": "ch3_moana",
+          "nodeIndex": 10,
+          "name": "Moana Ariki — Lord of the Bay",
+          "reoName": "Moana Ariki",
+          "description": "Chapter 3 Boss (First 10-Card Boss!): Moana Ariki (3★ Lv 4) commands a full Tangaroa armada with Taniwha Moana & Te Parata.",
+          "reoDescription": "Rangatira o Wāhanga 3 (Kāri 10 tuatahi!): Ka ārahi a Moana Ariki (3★ Lv 4) i te ope katoa o Tangaroa.",
+          "isTutorial": false,
+          "isTutorialStage": false,
+          "isBoss": true,
+          "tacticalClues": {
+            "en": "First 10-Card Boss! Balance W2 anchors with high-impact finishers, override Surging Tide, and use your Hero skill to pierce Dodge.",
+            "reoRua": "Boss Tip (10 Cards): Keep lanes wide, override Surging Tide, and defeat Moana Ariki to unlock 3★ Hero Moana Ariki!",
+            "mi": "Rangatira (10 kāri): Whakakāhoretia te tai pupū ka hingaia a Moana Ariki kia riro tōna Rangatira 3★!"
+          },
+          "supportPack": {
+            "id": "pack_ch3_10",
+            "name": "Te Kete Koha",
+            "reoName": "Te Kete Koha",
+            "kohaCost": 100,
+            "cardPool": [
+              "tangaroa_kaitiaki_wheke",
+              "tangaroa_mangopare",
+              "tangaroa_toroa",
+              "tangaroa_manaia_guardian",
+              "tangaroa_kaikaiawaro"
+            ],
+            "description": "Flagship ocean kete prepared for the 10-card Boss.",
+            "reoDescription": "He kete kaha mō te pākanga kāri 10 o Moana Ariki."
+          },
+          "enemyHeroId": "hero_tangaroa_3star",
+          "enemyHeroLevel": 4,
+          "enemyDeck": [
+            "tangaroa_reef_runner",
+            "tangaroa_reef_runner",
+            "tangaroa_paua_diver",
+            "tangaroa_paua_diver",
+            "tangaroa_tide_caller",
+            "tangaroa_kaitiaki_wheke",
+            "tangaroa_manaia_guardian",
+            "tangaroa_coastal_taniwha",
+            "tangaroa_taniwha_moana",
+            "tangaroa_te_parata"
+          ],
+          "firstClearCardRewardId": "tangaroa_coastal_taniwha",
+          "firstClearHeroRewardId": "hero_tangaroa_3star",
+          "tohuObjectives": [
+            {
+              "id": "tohu1",
+              "type": "WIN_MATCH",
+              "label": "Defeat the Guardian Boss",
+              "reoLabel": "Hingaia te Kaitiaki"
+            },
+            {
+              "id": "tohu2",
+              "type": "MIN_WHAKAPAPA_TIER",
+              "value": 4,
+              "label": "Awaken Whakapapa Tier 4+",
+              "reoLabel": "Whakaohokia Whakapapa 4+"
+            },
+            {
+              "id": "tohu3",
+              "type": "MIN_HERO_HP_PERCENT",
+              "value": 55,
+              "label": "Finish above 55% Hero HP",
+              "reoLabel": "HP Rangatira > 55%"
+            }
+          ],
+          "firstClearReward": {
+            "xp": 1180,
+            "mauriPoints": 880,
+            "taMokoInk": 135,
+            "koha": 100,
+            "unlockHeroId": "hero_tangaroa_3star"
+          },
+          "repeatReward": {
+            "xp": 245,
+            "mauriPoints": 255,
+            "taMokoInk": 42
+          },
+          "mapOffset": {
+            "x": 150,
+            "y": 84
+          }
+        }
+      ]
+    },
+    {
+      "id": "ch4_central_plateau",
+      "number": 4,
+      "name": "Te Puku o te Ika",
+      "reoName": "Te Puku o te Ika",
+      "regionFaction": "TUMATAUENGA",
+      "playable": false,
+      "mapPos": {
+        "x": 524,
+        "y": 386
+      },
+      "description": "Coming in v0.5.0: Volcanic heartland trials across Tongariro, Taupō-nui-a-Tia, and Horomatangi.",
+      "reoDescription": "Ākuanei (v0.5.0): Ngā whakamātau o Tongariro me Taupō-nui-a-Tia.",
+      "nodes": []
+    },
+    {
+      "id": "ch5_taranaki",
+      "number": 5,
+      "name": "Taranaki & Whanganui",
+      "reoName": "Taranaki",
+      "regionFaction": "TAWHIRIMATEA",
+      "playable": false,
+      "mapPos": {
+        "x": 424,
+        "y": 416
+      },
+      "description": "Coming soon: Storm-crowned peaks of Taranaki Maunga and the sacred Whanganui River.",
+      "reoDescription": "Ākuanei: Ngā hiwi āwhā o Taranaki Maunga me Te Awa o Whanganui.",
+      "nodes": []
+    },
+    {
+      "id": "ch6_raukawa",
+      "number": 6,
+      "name": "Te Whanganui-a-Tara & Raukawa Moana",
+      "reoName": "Raukawa Moana",
+      "regionFaction": "TANGAROA",
+      "playable": false,
+      "mapPos": {
+        "x": 496,
+        "y": 512
+      },
+      "description": "Coming soon: Ngāke, Whātaitai, and Kupe’s tempestuous crossing of Cook Strait.",
+      "reoDescription": "Ākuanei: Ngāke, Whātaitai, me te whakawhitinga o Kupe i Raukawa Moana.",
+      "nodes": []
+    },
+    {
+      "id": "ch7_ka_tiritiri",
+      "number": 7,
+      "name": "Kā Tiritiri o te Moana",
+      "reoName": "Kā Tiritiri o te Moana",
+      "regionFaction": "TAWHIRIMATEA",
+      "playable": false,
+      "mapPos": {
+        "x": 388,
+        "y": 632
+      },
+      "description": "Coming soon: High alpine gauntlets where Te Pouākai rules the storm skies.",
+      "reoDescription": "Ākuanei: Ngā maunga huka kei reira a Te Pouākai e rere ana.",
+      "nodes": []
+    },
+    {
+      "id": "ch8_otakou",
+      "number": 8,
+      "name": "Ōtākou & Te Wāhipounamu",
+      "reoName": "Te Wāhipounamu",
+      "regionFaction": "WHIRO",
+      "playable": false,
+      "mapPos": {
+        "x": 318,
+        "y": 756
+      },
+      "description": "Coming soon: Mist-shrouded southern ranges guarded by Kāhui Tipua and Whiro’s deep covens.",
+      "reoDescription": "Ākuanei: Ngā rohe kohu o Te Waipounamu me Kāhui Tipua.",
+      "nodes": []
+    },
+    {
+      "id": "ch9_rakiura",
+      "number": 9,
+      "name": "Rakiura — Te Pō Threshold",
+      "reoName": "Rakiura",
+      "regionFaction": "WHIRO",
+      "playable": false,
+      "mapPos": {
+        "x": 274,
+        "y": 878
+      },
+      "description": "Coming soon: Final convergence beneath the southern glowing skies.",
+      "reoDescription": "Ākuanei: Te huihuinga whakamutunga i raro i ngā rangi kanapa o te tonga.",
+      "nodes": []
+    }
+  ]
+}

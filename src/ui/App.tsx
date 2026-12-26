@@ -2,11 +2,37 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_CATALOG,
   KILL_BORDER_META,
+  applyCampaignDefeat,
+  applyCampaignVictoryRewards,
+  applyQuickClear,
+  canAddCardToCampaignDeck,
+  canAddCardToDeckTab,
+  claimStarMilestoneChest,
+  createInitialCampaignProgressionDeck,
+  deriveAccountLevelFromXp,
+  evaluateTohuMastery,
+  formatSkillDescription,
   getBoardFramingMetrics,
+  getCampaignChapter,
+  getCampaignNode,
+  getCardDefinition,
   getHeroDefinition,
   isGraveyardSealed,
+  purchaseStageSupportPack,
+  resolveCampaignBattleLaunch,
+  setLastPlayedCampaignLocation,
+  type AtuaFaction,
+  type CampaignNode,
+  type CampaignProgressState,
+  type CampaignProgressionDeck,
+  type CampaignRewardSummary,
+  type CustomDeckTab,
   type KillBorderTier,
   type Side,
+  type StagePackPurchaseResult,
+  type StarMilestoneClaimResult,
+  type StarMilestoneThreshold,
+  type TohuEvaluationResult,
 } from '../engine';
 import {
   BattlefieldCanvas,
@@ -19,13 +45,34 @@ import {
   clampLaneWindowStart,
   computeCamLockWindowStart,
   computeDisplaySlotCount,
+  getCardPortraitDataUrl,
+  getHeroPortraitDataUrl,
   getMaxLaneWindowStart,
   getNextPlayerDeployLaneIndex,
   isAudioMuted,
   setAudioMuted,
   type StageVerticalInsets,
 } from '../scene';
+import { BattleTutorialOverlay } from './BattleTutorialOverlay';
+import { CampaignMapScreen } from './CampaignMapScreen';
+import {
+  loadCampaignProgress,
+  loadSandboxMode,
+  loadStage1TutorialDone,
+  resetCampaignProgressStorage,
+  saveCampaignProgress,
+  saveSandboxMode,
+  saveStage1TutorialDone,
+} from './campaignStore';
 import { DeckBuilderScreen } from './DeckBuilderScreen';
+import {
+  loadActiveDeckTabIndex,
+  loadDeckTabs,
+  loadSandboxAccountLevel,
+  saveActiveDeckTabIndex,
+  saveDeckTabs,
+  saveSandboxAccountLevel,
+} from './deckStore';
 import { EnemyHandRow } from './EnemyHandRow';
 import { EntityInspectorModal, type InspectedEntity } from './EntityInspectorModal';
 import { FloatingPopups } from './FloatingPopups';
@@ -95,8 +142,261 @@ export function App() {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [deckBuilderOpen, setDeckBuilderOpen] = useState(false);
+  const [campaignOpen, setCampaignOpen] = useState(false);
+  const [campaignProgress, setCampaignProgress] = useState<CampaignProgressState>(() =>
+    loadCampaignProgress()
+  );
+  const [deckTabs, setDeckTabs] = useState<CustomDeckTab[]>(() => loadDeckTabs());
+  const [activeDeckTabIndex, setActiveDeckTabIndex] = useState<number>(() =>
+    loadActiveDeckTabIndex()
+  );
+  const [sandboxAccountLevel, setSandboxAccountLevel] = useState<number>(() =>
+    loadSandboxAccountLevel()
+  );
+  const [sandboxMode, setSandboxMode] = useState<boolean>(() => loadSandboxMode());
+  const [campaignDeckSource, setCampaignDeckSource] = useState<'PROGRESSION' | number>('PROGRESSION');
+  const [deckBuilderMode, setDeckBuilderMode] = useState<'QUICK_BATTLE' | 'CAMPAIGN_PROGRESSION'>(
+    'QUICK_BATTLE'
+  );
+  const [returnToCampaignAfterDeckBuilder, setReturnToCampaignAfterDeckBuilder] = useState(false);
+  const [highlightCardId, setHighlightCardId] = useState<string | null>(null);
+  const [addedUnlockMatchId, setAddedUnlockMatchId] = useState<string | null>(null);
+  const [dismissedTutorialMatchId, setDismissedTutorialMatchId] = useState<string | null>(null);
+  const [stage1TutorialDone, setStage1TutorialDone] = useState<boolean>(() =>
+    loadStage1TutorialDone()
+  );
+  const [tutorialSessionActive, setTutorialSessionActive] = useState<boolean>(false);
+  const [campaignOutcome, setCampaignOutcome] = useState<{
+    matchId: string;
+    node: CampaignNode;
+    evalResult: TohuEvaluationResult;
+    summary: CampaignRewardSummary;
+  } | null>(null);
+  const [campaignDefeatOutcome, setCampaignDefeatOutcome] = useState<{
+    matchId: string;
+    summary: CampaignRewardSummary;
+  } | null>(null);
+  const committedCampaignMatchIdRef = useRef<string | null>(null);
   const [camLockEnabled, setCamLockEnabled] = useState(true);
   const [laneWindowStart, setLaneWindowStart] = useState(0);
+
+  const activeCampaignNode = useMemo(
+    () => (activeSetup.campaignNodeId ? getCampaignNode(activeSetup.campaignNodeId) ?? null : null),
+    [activeSetup.campaignNodeId]
+  );
+
+  // Idempotently evaluate Tohu mastery and persist Campaign Victory / Defeat Consolation rewards
+  useEffect(() => {
+    if (
+      !matchState.winner ||
+      !activeCampaignNode ||
+      committedCampaignMatchIdRef.current === matchState.matchId
+    ) {
+      return;
+    }
+    if (matchState.winner === 'PLAYER') {
+      committedCampaignMatchIdRef.current = matchState.matchId;
+      const evalResult = evaluateTohuMastery(matchState, activeCampaignNode);
+      setCampaignProgress((prev) => {
+        const summary = applyCampaignVictoryRewards(prev, activeCampaignNode, evalResult);
+        saveCampaignProgress(summary.nextProgress);
+        setCampaignOutcome({
+          matchId: matchState.matchId,
+          node: activeCampaignNode,
+          evalResult,
+          summary,
+        });
+        return summary.nextProgress;
+      });
+    } else if (matchState.winner === 'ENEMY') {
+      committedCampaignMatchIdRef.current = matchState.matchId;
+      setCampaignProgress((prev) => {
+        const summary = applyCampaignDefeat(prev, activeCampaignNode);
+        saveCampaignProgress(summary.nextProgress);
+        setCampaignDefeatOutcome({
+          matchId: matchState.matchId,
+          summary,
+        });
+        return summary.nextProgress;
+      });
+    }
+  }, [matchState, activeCampaignNode]);
+
+  const effectiveCampaignDeckSource: 'PROGRESSION' | number =
+    campaignProgress.accountLevel < 10 ? 'PROGRESSION' : campaignDeckSource;
+  const activeDeckTab = deckTabs[activeDeckTabIndex] ?? deckTabs[0];
+
+  const handleToggleSandboxMode = (next: boolean) => {
+    setSandboxMode(next);
+    saveSandboxMode(next);
+  };
+
+  const handleChangeDeckTabs = (
+    updater: CustomDeckTab[] | ((prev: CustomDeckTab[]) => CustomDeckTab[]),
+    persist = true
+  ) => {
+    setDeckTabs((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      if (persist) saveDeckTabs(next);
+      return next;
+    });
+  };
+
+  const handleChangeActiveDeckTabIndex = (idx: number) => {
+    setActiveDeckTabIndex(idx);
+    saveActiveDeckTabIndex(idx);
+  };
+
+  const handleChangeSandboxAccountLevel = (nextLv: number) => {
+    const clamped = Math.max(1, Math.min(100, Math.floor(nextLv)));
+    setSandboxAccountLevel(clamped);
+    saveSandboxAccountLevel(clamped);
+  };
+
+  const handleUpdateCampaignProgressionDeck = (nextDeck: CampaignProgressionDeck) => {
+    setCampaignProgress((prev) => {
+      const next = { ...prev, campaignProgressionDeck: nextDeck };
+      saveCampaignProgress(next);
+      return next;
+    });
+  };
+
+  const handleResetCampaignDeckToStarter = () => {
+    handleUpdateCampaignProgressionDeck(createInitialCampaignProgressionDeck());
+  };
+
+  const handleResetCampaignSave = () => {
+    const fresh = resetCampaignProgressStorage();
+    setCampaignProgress(fresh);
+    setStage1TutorialDone(false);
+    setTutorialSessionActive(false);
+    setCampaignDeckSource('PROGRESSION');
+    setCampaignOutcome(null);
+    setCampaignDefeatOutcome(null);
+    setAddedUnlockMatchId(null);
+    committedCampaignMatchIdRef.current = null;
+  };
+
+  const handleOpenDeckBuilderFromCampaign = (cardIdToHighlight?: string) => {
+    setReturnToCampaignAfterDeckBuilder(true);
+    setDeckBuilderMode(
+      effectiveCampaignDeckSource === 'PROGRESSION' ? 'CAMPAIGN_PROGRESSION' : 'QUICK_BATTLE'
+    );
+    if (typeof effectiveCampaignDeckSource === 'number') {
+      handleChangeActiveDeckTabIndex(effectiveCampaignDeckSource);
+    }
+    setHighlightCardId(cardIdToHighlight ?? null);
+    setCampaignOpen(false);
+    setDeckBuilderOpen(true);
+  };
+
+  const handleCloseDeckBuilder = () => {
+    setDeckBuilderOpen(false);
+    setHighlightCardId(null);
+    setDeckBuilderMode('QUICK_BATTLE');
+    if (returnToCampaignAfterDeckBuilder) {
+      setReturnToCampaignAfterDeckBuilder(false);
+      setCampaignOpen(true);
+    }
+  };
+
+  const handleSelectCampaignLocation = (chapterId: string, nodeId: string | null) => {
+    setCampaignProgress((prev) => {
+      const next = setLastPlayedCampaignLocation(prev, chapterId, nodeId);
+      if (next !== prev) {
+        saveCampaignProgress(next);
+      }
+      return next;
+    });
+  };
+
+  const handleLaunchCampaignEncounter = (node: CampaignNode, forceTutorial = false) => {
+    // Strictly isolated: Sandbox Mode & Quick Battle decks NEVER bypass Lv 1–9 gate!
+    const customTab =
+      campaignProgress.accountLevel >= 10 && typeof effectiveCampaignDeckSource === 'number'
+        ? deckTabs[effectiveCampaignDeckSource] ?? null
+        : null;
+    const launch = resolveCampaignBattleLaunch(campaignProgress, node, {
+      customTab,
+      catalog: DEFAULT_CATALOG,
+    });
+    if (!launch.ok) {
+      return;
+    }
+
+    setCampaignProgress((prev) => {
+      const next = setLastPlayedCampaignLocation(prev, node.chapterId, node.id);
+      if (next !== prev) {
+        saveCampaignProgress(next);
+      }
+      return next;
+    });
+
+    const isTutNode = node.id === 'ch1_1' || Boolean(node.isTutorialStage);
+    const shouldShowTutorial = isTutNode && (forceTutorial || !stage1TutorialDone);
+    if (forceTutorial) {
+      saveStage1TutorialDone(false);
+      setStage1TutorialDone(false);
+    }
+    setTutorialSessionActive(shouldShowTutorial);
+
+    committedCampaignMatchIdRef.current = null;
+    setCampaignOutcome(null);
+    setCampaignDefeatOutcome(null);
+    setAddedUnlockMatchId(null);
+    setDismissedTutorialMatchId(null);
+    setCampaignOpen(false);
+    setDeckBuilderOpen(false);
+    setReturnToCampaignAfterDeckBuilder(false);
+    startCustomMatch(launch.setup);
+  };
+
+  const handleFinishStage1Tutorial = () => {
+    saveStage1TutorialDone(true);
+    setStage1TutorialDone(true);
+    setTutorialSessionActive(false);
+  };
+
+  const handleCampaignQuickClear = (node: CampaignNode) => {
+    setCampaignProgress((prev) => {
+      const res = applyQuickClear(prev, node);
+      if (!res) return prev;
+      saveCampaignProgress(res.nextProgress);
+      return res.nextProgress;
+    });
+  };
+
+  const handleCampaignClaimStarChest = (
+    chapterId: string,
+    threshold: StarMilestoneThreshold
+  ): StarMilestoneClaimResult | null => {
+    const ch = getCampaignChapter(chapterId);
+    if (!ch) return null;
+    const res = claimStarMilestoneChest(campaignProgress, ch, threshold);
+    if (!res) return null;
+    saveCampaignProgress(res.nextProgress);
+    setCampaignProgress(res.nextProgress);
+    return res;
+  };
+
+  const handlePurchaseSupportPack = (node: CampaignNode): StagePackPurchaseResult | null => {
+    const res = purchaseStageSupportPack(campaignProgress, node);
+    if (!res) return null;
+    saveCampaignProgress(res.nextProgress);
+    setCampaignProgress(res.nextProgress);
+    return res;
+  };
+
+  const handleAddUnlockedCardToCampaignDeck = (
+    cardId: string
+  ): { ok: boolean; reason?: string } => {
+    const check = canAddCardToCampaignDeck(campaignProgress, cardId, DEFAULT_CATALOG);
+    if (!check.ok || !check.nextDeck) {
+      return { ok: false, reason: check.reason };
+    }
+    handleUpdateCampaignProgressionDeck(check.nextDeck);
+    return { ok: true };
+  };
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -329,7 +629,7 @@ export function App() {
   return (
     <div className="game-shell">
       {/* Single Slim Top Control Bar with inline Turn Status */}
-      <header ref={topBarRef} className="top-bar">
+      <header ref={topBarRef} className="top-bar" data-tutorial-target="top-utility-bar">
         <div className="top-bar-left">
           <div className="round-pill" data-testid="round-badge">
             {s.round} {matchState.roundNumber} • {s.turn} {matchState.turnNumber}
@@ -525,6 +825,15 @@ export function App() {
 
           <button
             type="button"
+            className={`toggle-pill camp-open-btn ${campaignOpen ? 'active' : ''}`}
+            onPointerUp={() => setCampaignOpen(true)}
+            data-testid="open-campaign-btn"
+          >
+            🗺 {s.campaignBtn}
+          </button>
+
+          <button
+            type="button"
             className={`toggle-pill db-open-btn ${deckBuilderOpen ? 'active' : ''}`}
             onPointerUp={() => setDeckBuilderOpen(true)}
             data-testid="open-deck-builder-btn"
@@ -611,8 +920,38 @@ export function App() {
           lang={lang}
         />
 
+        {/* Non-blocking Contextual Far North Tutorial Callout Banner (hidden while Interactive Spotlight Coach runs) */}
+        {activeCampaignNode?.tutorialTip &&
+          !tutorialSessionActive &&
+          !matchState.winner &&
+          !campaignOpen &&
+          !deckBuilderOpen &&
+          dismissedTutorialMatchId !== matchState.matchId && (
+            <div
+              className="tutorial-callout-banner"
+              role="status"
+              data-testid="tutorial-callout-banner"
+            >
+              <span>
+                {lang === 'MI'
+                  ? activeCampaignNode.tutorialTip.mi
+                  : lang === 'EN'
+                  ? activeCampaignNode.tutorialTip.en
+                  : activeCampaignNode.tutorialTip.reoRua}
+              </span>
+              <button
+                type="button"
+                className="preset-close"
+                aria-label={s.close}
+                onPointerUp={() => setDismissedTutorialMatchId(matchState.matchId)}
+              >
+                ×
+              </button>
+            </div>
+          )}
+
         {/* Non-blocking Fair Initiative & Enemy Wero Announcement Banner */}
-        {initiativeBanner && !matchState.winner && (
+        {initiativeBanner && !matchState.winner && !activeCampaignNode?.tutorialTip && (
           <div
             className="initiative-banner"
             role="status"
@@ -733,6 +1072,7 @@ export function App() {
             disabled={!endDeployEnabled}
             onClick={() => dispatchAction({ type: 'END_TURN' })}
             data-testid="end-turn-btn"
+            data-tutorial-target="end-deploy-btn"
           >
             {s.endDeployBtn}
           </button>
@@ -754,13 +1094,30 @@ export function App() {
           onOpenGraveyard={() => setOpenGraveyardSide('PLAYER')}
           onDraggingChange={setDraggingReadyCard}
         />
+
+        {/* Real In-Battle "Click Here!" Interactive Spotlight Tutorial Coach (Ch 1-1) */}
+        {tutorialSessionActive &&
+          (activeCampaignNode?.id === 'ch1_1' || activeCampaignNode?.isTutorialStage) &&
+          !matchState.winner &&
+          !campaignOpen &&
+          !deckBuilderOpen &&
+          !inspectedEntity && (
+            <BattleTutorialOverlay
+              matchState={matchState}
+              isResolving={isResolving}
+              lang={lang}
+              onComplete={handleFinishStage1Tutorial}
+              onSkip={handleFinishStage1Tutorial}
+            />
+          )}
       </main>
 
       {/* Wero Opening Phase Modal — ONLY shown when Enemy goes first (human is Player 2) */}
       {matchState.activePhase === 'WERO' &&
         matchState.firstPlayer === 'ENEMY' &&
         !matchState.winner &&
-        !deckBuilderOpen && (
+        !deckBuilderOpen &&
+        !campaignOpen && (
           <WeroModal
           matchState={matchState}
           lang={lang}
@@ -768,23 +1125,82 @@ export function App() {
         />
       )}
 
+      {/* Aotearoa Story Campaign Map Screen (Ch 1–3 playable + Ch 4–9 preview) */}
+      {campaignOpen && (
+        <CampaignMapScreen
+          progress={campaignProgress}
+          deckTabs={deckTabs}
+          deckSource={effectiveCampaignDeckSource}
+          isInspectorOpen={Boolean(inspectedEntity)}
+          lang={lang}
+          onChangeLang={setLang}
+          onSelectDeckSource={setCampaignDeckSource}
+          onEditDeck={() => handleOpenDeckBuilderFromCampaign()}
+          onResetStarterDeck={handleResetCampaignDeckToStarter}
+          onResetCampaignSave={handleResetCampaignSave}
+          onInspectCard={(card, level) => setInspectedEntity({ kind: 'CARD', card, level })}
+          onInspectHero={(heroId, level, maxHpOverride) =>
+            setInspectedEntity({ kind: 'HERO_DEF', heroId, level, maxHpOverride })
+          }
+          onSelectLocation={handleSelectCampaignLocation}
+          onLaunchEncounter={(node) => handleLaunchCampaignEncounter(node, false)}
+          onReplayTutorial={(node) => handleLaunchCampaignEncounter(node, true)}
+          onQuickClear={handleCampaignQuickClear}
+          onClaimStarChest={handleCampaignClaimStarChest}
+          onPurchaseSupportPack={handlePurchaseSupportPack}
+          onAddCardToCampaignDeck={handleAddUnlockedCardToCampaignDeck}
+          isFullscreen={isFullscreen}
+          fullscreenSupported={fullscreenSupported}
+          onToggleFullscreen={toggleFullscreen}
+          onOpenDeckBuilder={() => {
+            setDeckBuilderMode('QUICK_BATTLE');
+            setReturnToCampaignAfterDeckBuilder(true);
+            setHighlightCardId(null);
+            setCampaignOpen(false);
+            setDeckBuilderOpen(true);
+          }}
+          onClose={() => setCampaignOpen(false)}
+        />
+      )}
+
       {/* Touch-First 10-Card Mixed-Faction Deck Builder & Match Setup Screen */}
       {deckBuilderOpen && (
         <DeckBuilderScreen
+          mode={deckBuilderMode}
+          campaignDeck={campaignProgress.campaignProgressionDeck}
+          onChangeCampaignDeck={handleUpdateCampaignProgressionDeck}
           initialSetup={activeSetup}
+          deckTabs={deckTabs}
+          activeTabIndex={activeDeckTabIndex}
+          onChangeDeckTabs={handleChangeDeckTabs}
+          onChangeActiveTabIndex={handleChangeActiveDeckTabIndex}
+          unlockedCardIds={campaignProgress.unlockedCardIds}
+          unlockedHeroIds={campaignProgress.unlockedHeroIds}
+          highlightCardId={highlightCardId}
+          returnLabel={returnToCampaignAfterDeckBuilder ? s.returnToCampaignBtn : undefined}
           lang={lang}
           isFullscreen={isFullscreen}
           fullscreenSupported={fullscreenSupported}
           isInspectorOpen={Boolean(inspectedEntity)}
+          sandboxMode={sandboxMode}
+          sandboxAccountLevel={sandboxAccountLevel}
+          onChangeSandboxAccountLevel={handleChangeSandboxAccountLevel}
+          campaignAccountLevel={campaignProgress.accountLevel}
+          onToggleSandboxMode={handleToggleSandboxMode}
           onToggleFullscreen={toggleFullscreen}
           onChangeLang={setLang}
           onInspectHero={(heroId, level) => setInspectedEntity({ kind: 'HERO_DEF', heroId, level })}
           onInspectCard={(card) => setInspectedEntity({ kind: 'CARD', card })}
           onLaunchBattle={(setup) => {
-            startCustomMatch(setup);
+            setCampaignOutcome(null);
+            setCampaignDefeatOutcome(null);
+            setReturnToCampaignAfterDeckBuilder(false);
+            setHighlightCardId(null);
+            setDeckBuilderMode('QUICK_BATTLE');
+            startCustomMatch({ ...setup, campaignNodeId: undefined });
             setDeckBuilderOpen(false);
           }}
-          onClose={() => setDeckBuilderOpen(false)}
+          onClose={handleCloseDeckBuilder}
         />
       )}
 
@@ -812,8 +1228,269 @@ export function App() {
         />
       )}
 
-      {/* Victory / Defeat Modal (hidden cleanly while Deck Builder is open) */}
-      {matchState.winner && !deckBuilderOpen && (
+      {/* Campaign Victory Tohu Mastery & Rewards Summary Modal */}
+      {matchState.winner === 'PLAYER' &&
+        activeCampaignNode &&
+        campaignOutcome &&
+        campaignOutcome.matchId === matchState.matchId &&
+        !deckBuilderOpen &&
+        !campaignOpen && (() => {
+          const unlockedCardId = campaignOutcome.summary.newlyUnlockedCardId;
+          const unlockedHeroId =
+            campaignOutcome.summary.newlyUnlockedHeroId ?? campaignOutcome.summary.unlockedHeroId;
+          const unlockedCard = unlockedCardId
+            ? getCardDefinition(unlockedCardId, DEFAULT_CATALOG)
+            : null;
+          const unlockedHero = unlockedHeroId
+            ? getHeroDefinition(unlockedHeroId, DEFAULT_CATALOG)
+            : null;
+          const isUsingProgressionDeck = effectiveCampaignDeckSource === 'PROGRESSION';
+          const targetCustomTab =
+            !isUsingProgressionDeck && typeof effectiveCampaignDeckSource === 'number'
+              ? deckTabs[effectiveCampaignDeckSource] ?? activeDeckTab
+              : activeDeckTab;
+          const addProgCheck =
+            unlockedCardId && isUsingProgressionDeck
+              ? canAddCardToCampaignDeck(campaignProgress, unlockedCardId, DEFAULT_CATALOG)
+              : null;
+          const addCustomCheck =
+            unlockedCardId && !isUsingProgressionDeck
+              ? canAddCardToDeckTab(
+                  targetCustomTab,
+                  unlockedCardId,
+                  campaignProgress.accountLevel,
+                  DEFAULT_CATALOG
+                )
+              : null;
+          const canAddUnlockedCard = isUsingProgressionDeck
+            ? Boolean(addProgCheck?.ok && addProgCheck.nextDeck)
+            : Boolean(addCustomCheck?.ok && addCustomCheck.nextTab);
+          const vicLvInfo = deriveAccountLevelFromXp(campaignProgress.accountXp);
+          const alreadyAdded = addedUnlockMatchId === matchState.matchId;
+          const factionGlyph: Record<AtuaFaction, string> = {
+            TANE_MAHUTA: '🌿',
+            TANGAROA: '🌊',
+            TAWHIRIMATEA: '⚡',
+            TUMATAUENGA: '⚔',
+            WHIRO: '✦',
+          };
+          const skillLang = lang === 'MI' ? 'TE_REO' : lang;
+          const primarySkillText =
+            unlockedCard && unlockedCard.skills[0]
+              ? formatSkillDescription(unlockedCard.skills[0], skillLang)
+              : null;
+
+          return (
+            <div
+              className="modal-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Campaign Victory"
+              data-testid="campaign-victory-modal"
+            >
+              <div className="victory-modal camp-victory-modal">
+                <div className="camp-vic-kicker">
+                  {activeCampaignNode.isTutorial ? s.tutorialBadge : s.campaignBtn} •{' '}
+                  {lang === 'MI' ? activeCampaignNode.reoName : activeCampaignNode.name}
+                </div>
+                <h2>{s.victoryTitle}</h2>
+                <div className="camp-vic-stars" data-testid="campaign-victory-stars">
+                  {[1, 2, 3].map((i) => (
+                    <span
+                      key={i}
+                      className={`camp-vic-star ${i <= campaignOutcome.evalResult.stars ? 'is-lit' : ''}`}
+                    >
+                      ★
+                    </span>
+                  ))}
+                </div>
+
+                {/* First-Clear Card & Hero Unlock Showcase */}
+                {(unlockedCard || unlockedHero) && (
+                  <div
+                    className="vic-unlock-showcase"
+                    data-testid="victory-card-unlock-showcase"
+                  >
+                    <div className="vic-unlock-head">
+                      <span>✦ {s.newCardUnlockedTitle}</span>
+                    </div>
+                    {unlockedCard && (
+                      <div className="vic-unlock-card-row">
+                        <img
+                          src={getCardPortraitDataUrl(unlockedCard)}
+                          alt={unlockedCard.name}
+                          className="vic-unlock-portrait"
+                        />
+                        <div className="vic-unlock-meta">
+                          <div className="vic-unlock-title-row">
+                            <strong>{lang === 'MI' ? unlockedCard.reoName : unlockedCard.name}</strong>
+                            <span className="vic-unlock-stars">
+                              {'★'.repeat(unlockedCard.rarity)}
+                            </span>
+                          </div>
+                          <div className="vic-unlock-stats">
+                            <span>{factionGlyph[unlockedCard.traits[0]]}</span>
+                            <span>W{unlockedCard.waitTime}</span>
+                            <span>Cost {unlockedCard.deckCost}</span>
+                            <span>⚔{unlockedCard.baseAtk}</span>
+                            <span>♥{unlockedCard.baseHp}</span>
+                          </div>
+                          {primarySkillText && (
+                            <div className="vic-unlock-skill">{primarySkillText}</div>
+                          )}
+                          <div className="vic-unlock-actions">
+                            <button
+                              type="button"
+                              className={`btn-primary vic-add-btn ${alreadyAdded ? 'is-added' : ''}`}
+                              data-testid="victory-add-to-deck-btn"
+                              disabled={alreadyAdded || !canAddUnlockedCard}
+                              onPointerUp={() => {
+                                if (alreadyAdded || !canAddUnlockedCard) return;
+                                if (isUsingProgressionDeck && addProgCheck?.nextDeck) {
+                                  handleUpdateCampaignProgressionDeck(addProgCheck.nextDeck);
+                                  setAddedUnlockMatchId(matchState.matchId);
+                                } else if (!isUsingProgressionDeck && addCustomCheck?.nextTab) {
+                                  const targetIdx =
+                                    typeof effectiveCampaignDeckSource === 'number'
+                                      ? effectiveCampaignDeckSource
+                                      : activeDeckTabIndex;
+                                  setDeckTabs((prev) => {
+                                    const next = prev.map((t, idx) =>
+                                      idx === targetIdx
+                                        ? {
+                                            ...addCustomCheck.nextTab!,
+                                            updatedAt: new Date().toISOString(),
+                                          }
+                                        : t
+                                    );
+                                    saveDeckTabs(next);
+                                    return next;
+                                  });
+                                  setAddedUnlockMatchId(matchState.matchId);
+                                }
+                              }}
+                            >
+                              {alreadyAdded
+                                ? s.addedToDeckBtn
+                                : canAddUnlockedCard
+                                ? isUsingProgressionDeck
+                                  ? s.addToCampaignDeckBtn
+                                  : s.addToActiveDeckBtn
+                                : s.deckFullSwapLabel}
+                            </button>
+                            <button
+                              type="button"
+                              className="toggle-pill"
+                              data-testid="victory-edit-deck-btn"
+                              onPointerUp={() => {
+                                setCampaignOutcome(null);
+                                handleOpenDeckBuilderFromCampaign(unlockedCard.id);
+                              }}
+                            >
+                              {s.editDeckBtn}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    {unlockedHero && (
+                      <div className="vic-unlock-hero-ribbon" data-testid="victory-hero-unlock">
+                        <img
+                          src={getHeroPortraitDataUrl(unlockedHero, { includeCaption: false })}
+                          alt={unlockedHero.name}
+                        />
+                        <div>
+                          <strong>
+                            ★ {unlockedHero.name} ({unlockedHero.starLevel}★ Hero)
+                          </strong>
+                          <span>{unlockedHero.reoTitle}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="camp-vic-objectives">
+                  {activeCampaignNode.tohuObjectives.map((obj) => {
+                    const hit = campaignOutcome.evalResult[obj.id];
+                    return (
+                      <div key={obj.id} className={`camp-tohu-row ${hit ? 'is-done' : ''}`}>
+                        <span className="camp-tohu-star">{hit ? '★' : '☆'}</span>
+                        <span>{lang === 'MI' ? obj.reoLabel : obj.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="camp-rewards-row camp-vic-rewards">
+                  <span className="camp-rew-pill">
+                    +{campaignOutcome.summary.xpAwarded} XP
+                    {campaignOutcome.summary.tohuBonusXp > 0
+                      ? ` (incl. +${campaignOutcome.summary.tohuBonusXp} Tohu)`
+                      : ''}
+                  </span>
+                  <span className="camp-rew-pill">+{campaignOutcome.summary.mauriAwarded} Mauri</span>
+                  <span className="camp-rew-pill">+{campaignOutcome.summary.inkAwarded} Ink</span>
+                  {campaignOutcome.summary.kohaAwarded > 0 && (
+                    <span className="camp-rew-pill camp-rew-koha" data-testid="victory-koha-reward">
+                      +{campaignOutcome.summary.kohaAwarded} Koha
+                    </span>
+                  )}
+                </div>
+                <div className="vic-xp-bar-wrap" data-testid="victory-xp-bar">
+                  <div className="vic-xp-bar-head">
+                    <strong>Account Lv {vicLvInfo.accountLevel}</strong>
+                    <span>
+                      {vicLvInfo.currentLevelXp.toLocaleString()} / {vicLvInfo.nextLevelXp.toLocaleString()} XP ({vicLvInfo.progressPct}%)
+                    </span>
+                  </div>
+                  <div className="vic-xp-track">
+                    <div
+                      className="vic-xp-fill"
+                      style={{ width: `${vicLvInfo.progressPct}%` }}
+                    />
+                  </div>
+                </div>
+                {campaignOutcome.summary.leveledUp && (
+                  <div className="camp-levelup-banner" data-testid="campaign-levelup-banner">
+                    ✦ {s.levelUpTitle} Lv {campaignOutcome.summary.previousLevel} → Lv{' '}
+                    {campaignOutcome.summary.newLevel}
+                  </div>
+                )}
+                {campaignOutcome.summary.unlockedCustomDecks && (
+                  <div className="camp-lv10-unlock-banner" data-testid="campaign-lv10-unlock-banner">
+                    ★ {s.lv10UnlockBanner}
+                  </div>
+                )}
+                <div className="victory-actions">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onPointerUp={() => {
+                      setCampaignOutcome(null);
+                      setCampaignOpen(true);
+                    }}
+                    data-testid="campaign-back-to-map-btn"
+                  >
+                    {s.backToMap}
+                  </button>
+                  <button
+                    type="button"
+                    className="toggle-pill"
+                    onPointerUp={() => handleLaunchCampaignEncounter(activeCampaignNode)}
+                  >
+                    {s.playAgain}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+      {/* Standard Victory / Defeat Modal (hidden while Deck Builder, Campaign Map, or Campaign Victory Modal is open) */}
+      {matchState.winner &&
+        !deckBuilderOpen &&
+        !campaignOpen &&
+        !(matchState.winner === 'PLAYER' && activeCampaignNode && campaignOutcome?.matchId === matchState.matchId) && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Match result">
           <div className="victory-modal">
             <h2>
@@ -826,10 +1503,37 @@ export function App() {
             <p data-testid="victory-reason-text">
               {s.round} {matchState.roundNumber} • {formatMatchEndReason(matchState.endReason, matchState.winner, lang)}
             </p>
+            {activeCampaignNode &&
+              matchState.winner === 'ENEMY' &&
+              campaignDefeatOutcome?.matchId === matchState.matchId && (
+                <div className="camp-rewards-row camp-vic-rewards">
+                  <span className="camp-rew-pill">
+                    +{campaignDefeatOutcome.summary.xpAwarded} {s.defeatConsolationXp}
+                  </span>
+                </div>
+              )}
             <div className="victory-actions">
-              <button type="button" className="btn-primary" onClick={restartMatch}>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  committedCampaignMatchIdRef.current = null;
+                  setCampaignOutcome(null);
+                  setCampaignDefeatOutcome(null);
+                  restartMatch();
+                }}
+              >
                 {s.playAgain}
               </button>
+              {activeCampaignNode && (
+                <button
+                  type="button"
+                  className="toggle-pill"
+                  onPointerUp={() => setCampaignOpen(true)}
+                >
+                  {s.backToMap}
+                </button>
+              )}
               <button
                 type="button"
                 className="toggle-pill"

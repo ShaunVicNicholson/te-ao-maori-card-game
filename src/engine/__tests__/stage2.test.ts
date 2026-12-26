@@ -12,7 +12,9 @@ import {
   createMatch,
   ensureLaneExists,
   getCardDefinition,
+  getHourlyMaramatakaState,
   getMaramatakaStateForRound,
+  MARAMATAKA_HOUR_MS,
   getUnitActiveTraits,
   getUnitDodgeChance,
   isSecondaryTraitActive,
@@ -532,17 +534,30 @@ describe('2-Trait 5-Star Conditional Whakapapa Conduit (Te Pouākai)', () => {
   });
 });
 
-describe('Maramataka Lunar Turn Cycle (5 Phases Rotating Every 2 Full Rounds)', () => {
-  it('rotates deterministically through HOATA -> TANGAROA_A_MUA -> TAMATEA -> RAKAUNUI -> WHIRO_MOON -> HOATA every 2 rounds', () => {
-    expect(getMaramatakaStateForRound(1)).toMatchObject({ currentPhase: 'HOATA', alignedFaction: 'TANE_MAHUTA', roundsRemainingInPhase: 2, phaseIndex: 0 });
-    expect(getMaramatakaStateForRound(2)).toMatchObject({ currentPhase: 'HOATA', alignedFaction: 'TANE_MAHUTA', roundsRemainingInPhase: 1, phaseIndex: 0 });
-    expect(getMaramatakaStateForRound(3)).toMatchObject({ currentPhase: 'TANGAROA_A_MUA', alignedFaction: 'TANGAROA', roundsRemainingInPhase: 2, phaseIndex: 1 });
-    expect(getMaramatakaStateForRound(5)).toMatchObject({ currentPhase: 'TAMATEA', alignedFaction: 'TAWHIRIMATEA', roundsRemainingInPhase: 2, phaseIndex: 2 });
-    expect(getMaramatakaStateForRound(7)).toMatchObject({ currentPhase: 'RAKAUNUI', alignedFaction: 'TUMATAUENGA', roundsRemainingInPhase: 2, phaseIndex: 3 });
-    expect(getMaramatakaStateForRound(9)).toMatchObject({ currentPhase: 'WHIRO_MOON', alignedFaction: 'WHIRO', roundsRemainingInPhase: 2, phaseIndex: 4 });
-    expect(getMaramatakaStateForRound(11)).toMatchObject({ currentPhase: 'HOATA', alignedFaction: 'TANE_MAHUTA', roundsRemainingInPhase: 2, phaseIndex: 0 });
+describe('Maramataka Hourly Random Rotation (No Back-to-Back Repeats)', () => {
+  it('rotates deterministically per hour bucket, visits all 5 phases, never repeats consecutive hours, and stays steady across combat rounds', () => {
+    const baseHourMs = Date.UTC(2026, 11, 26, 12, 0, 0);
+    const sameHourStart = getHourlyMaramatakaState(baseHourMs);
+    const sameHourEnd = getHourlyMaramatakaState(baseHourMs + MARAMATAKA_HOUR_MS - 1);
+    expect(sameHourEnd).toEqual(sameHourStart);
+    expect(sameHourStart.rotationMode).toBe('HOURLY_RANDOM');
+    expect(sameHourStart.nextShiftTimestampMs).toBe(
+      (sameHourStart.hourBucket + 1) * MARAMATAKA_HOUR_MS
+    );
 
-    // Live match stepping verifies MARAMATAKA_SHIFTED emitted at start of Round 3 (end of Turn 4)
+    const seen = new Set<string>();
+    let prevPhase = getHourlyMaramatakaState(baseHourMs - MARAMATAKA_HOUR_MS).currentPhase;
+    for (let h = 0; h < 200; h += 1) {
+      const st = getHourlyMaramatakaState(baseHourMs + h * MARAMATAKA_HOUR_MS);
+      expect(st.currentPhase).not.toBe(prevPhase);
+      seen.add(st.currentPhase);
+      prevPhase = st.currentPhase;
+    }
+    expect(seen.size).toBe(5);
+
+    // Live match initializes from maramatakaTimestampMs and stays on its hourly phase across combat rounds
+    const fixedTs = baseHourMs + 15 * 60 * 1000;
+    const expectedStart = getHourlyMaramatakaState(fixedTs);
     let state = createMatch({
       rngSeed: 'mara-cycle-live',
       playerDeck: [...STAGE2_PRESET_DECKS[0].cardIds],
@@ -550,31 +565,28 @@ describe('Maramataka Lunar Turn Cycle (5 Phases Rotating Every 2 Full Rounds)', 
       shuffleDecks: false,
       firstPlayer: 'PLAYER',
       enableMaramataka: true,
+      maramatakaTimestampMs: fixedTs,
     });
     state = applyWeroChoice(state, { type: 'FIERCE_CHALLENGE' });
-    expect(state.maramatakaState?.currentPhase).toBe('HOATA');
+    expect(state.maramatakaState?.currentPhase).toBe(expectedStart.currentPhase);
 
-    // Run 4 alternating turns (2 full rounds)
     for (let t = 0; t < 4; t++) {
       state = resolveTurn(state, { playerDeployIndices: [], enemyDeployIndices: [] });
     }
     expect(state.roundNumber).toBe(3);
-    expect(state.maramatakaState?.currentPhase).toBe('TANGAROA_A_MUA');
-    expect(
-      state.eventLog?.some(
-        (e) =>
-          e.type === 'MARAMATAKA_SHIFTED' &&
-          e.payload.phase === 'TANGAROA_A_MUA' &&
-          e.payload.alignedFaction === 'TANGAROA' &&
-          e.payload.roundNumber === 3
-      )
-    ).toBe(true);
+    expect(state.maramatakaState?.currentPhase).toBe(expectedStart.currentPhase);
+    expect(state.maramatakaState?.hourBucket).toBe(expectedStart.hourBucket);
   });
 
   it('applies exact phase bonuses for HOATA, TAMATEA, RAKAUNUI, and WHIRO_MOON', () => {
     // HOATA: Tāne +15% Root Barrier
     let hoata = makeStage2State(
-      { activeSide: 'PLAYER', activePhase: 'DEPLOY', playerHand: [{ cardId: 'tane_kauri_scout', currentWait: 0 }] },
+      {
+        activeSide: 'PLAYER',
+        activePhase: 'DEPLOY',
+        maramatakaState: getMaramatakaStateForRound(1),
+        playerHand: [{ cardId: 'tane_kauri_scout', currentWait: 0 }],
+      },
       true
     );
     hoata = stepDeployUnits(hoata, { playerDeployIndices: [0] });
@@ -634,9 +646,9 @@ describe('Pure Deck Validator (validateDeck) & 6 Stage 2 Preset Decks', () => {
     expect(emptyDraft.isValid).toBe(true);
     expect(emptyDraft.isBattleReady).toBe(false);
 
-    // Exceeds unlocked slots at Account Lv 5 (max 5 slots)
+    // Exceeds unlocked slots at Account Lv 5 (max 6 slots under Lv+1 formula)
     expect(
-      validateDeck('hero_tane_01', STAGE2_PRESET_DECKS[0].cardIds.slice(0, 6), { accountLevel: 5 }).isValid
+      validateDeck('hero_tane_01', STAGE2_PRESET_DECKS[0].cardIds.slice(0, 7), { accountLevel: 5 }).isValid
     ).toBe(false);
 
     // Exceeds Deck Cost cap

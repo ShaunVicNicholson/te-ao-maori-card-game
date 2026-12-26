@@ -17,7 +17,10 @@ import {
   STAGE2_PRESET_DECKS,
   applyWeroChoice,
   createMatch,
+  DECK_TAB_UNLOCK_LEVELS,
+  getHourlyMaramatakaState,
   getMaramatakaStateForRound,
+  MARAMATAKA_HOUR_MS,
   runOpeningEnemyTurnIfNeeded,
   runPlayerCombatAndEnemyTurn,
   validateDeck,
@@ -166,22 +169,22 @@ describe('Sprint 2C — Preset Decks, Custom Deck Store & Maramataka Wheel State
     expect(afterDelete).toHaveLength(MAX_CUSTOM_DECK_SLOTS - 1);
   });
 
-  it('serializes and restores all 6 unlockable Custom Deck Tabs safely', () => {
+  it('serializes and restores all 5 unlockable Custom Deck Tabs safely ([1, 10, 15, 20, 25])', () => {
     const defaults = createDefaultDeckTabs();
-    expect(defaults).toHaveLength(6);
-    expect(defaults.map((t) => t.unlockLevel)).toEqual([1, 5, 10, 15, 20, 25]);
+    expect(defaults).toHaveLength(5);
+    expect(defaults.map((t) => t.unlockLevel)).toEqual([1, 10, 15, 20, 25]);
     defaults[2].name = 'Storm Draft';
     defaults[2].cards = [];
     defaults[2].heroLevel = 10;
 
     const restored = deserializeDeckTabs(serializeDeckTabs(defaults));
-    expect(restored).toHaveLength(6);
+    expect(restored).toHaveLength(5);
     expect(restored[2].name).toBe('Storm Draft');
     expect(restored[2].cards).toEqual([]);
     expect(restored[2].heroLevel).toBe(10);
 
-    // Corrupt JSON gracefully resets to 6 default tabs
-    expect(deserializeDeckTabs('bad-json')).toHaveLength(6);
+    // Corrupt JSON gracefully resets to 5 default tabs
+    expect(deserializeDeckTabs('bad-json')).toHaveLength(5);
 
     // Migrates obsolete hero_maui_01 saved decks safely to hero_tumatauenga_02
     const legacyRaw = JSON.stringify([
@@ -229,7 +232,9 @@ describe('Sprint 2C — Preset Decks, Custom Deck Store & Maramataka Wheel State
       roundsRemainingInPhase: 2,
     });
 
-    // Live match loop emits MARAMATAKA_SHIFTED when advancing from Round 2 -> Round 3
+    // Hourly Random Rotation stays steady across combat rounds unless shifted by a card skill
+    const fixedTs = Date.UTC(2026, 11, 26, 14, 10, 0);
+    const expectedHourly = getHourlyMaramatakaState(fixedTs);
     let state = createMatch({
       matchId: 's2c_maramataka',
       rngSeed: 'wheel-seed',
@@ -239,23 +244,41 @@ describe('Sprint 2C — Preset Decks, Custom Deck Store & Maramataka Wheel State
       playerDeck: [...STAGE2_PRESET_DECKS[0].cardIds],
       enemyDeck: [...STAGE2_PRESET_DECKS[2].cardIds],
       enableMaramataka: true,
+      maramatakaTimestampMs: fixedTs,
     });
     state = applyWeroChoice(state, { type: 'FIERCE_CHALLENGE' }, DEFAULT_CATALOG);
     state = runOpeningEnemyTurnIfNeeded(state, DEFAULT_CATALOG).finalState;
-    expect(state.maramatakaState?.currentPhase).toBe('HOATA');
+    expect(state.maramatakaState?.currentPhase).toBe(expectedHourly.currentPhase);
+    expect(state.maramatakaState?.nextShiftTimestampMs).toBe(
+      (Math.floor(fixedTs / MARAMATAKA_HOUR_MS) + 1) * MARAMATAKA_HOUR_MS
+    );
 
-    let sawShift = false;
     for (let i = 0; i < 4 && !state.winner; i += 1) {
       const turn = runPlayerCombatAndEnemyTurn(state, DEFAULT_CATALOG);
       state = turn.finalState;
-      if (turn.steps.some((st) => st.event?.type === 'MARAMATAKA_SHIFTED')) {
-        sawShift = true;
-      }
       if (state.roundNumber >= 3) break;
     }
     expect(state.roundNumber).toBeGreaterThanOrEqual(3);
-    expect(sawShift).toBe(true);
-    expect(state.maramatakaState?.currentPhase).toBe('TANGAROA_A_MUA');
+    expect(state.maramatakaState?.currentPhase).toBe(expectedHourly.currentPhase);
+    expect(state.maramatakaState?.hourBucket).toBe(expectedHourly.hourBucket);
+  });
+
+  it('migrates legacy 6-tab saves cleanly down to 5 tabs ([1, 10, 15, 20, 25]) with Deck 1 unlocked at Lv 1', () => {
+    expect([...DECK_TAB_UNLOCK_LEVELS]).toEqual([1, 10, 15, 20, 25]);
+    const legacy6 = Array.from({ length: 6 }, (_, i) => ({
+      tabIndex: i,
+      unlockLevel: [10, 10, 15, 20, 25, 30][i],
+      name: `Legacy ${i + 1}`,
+      heroId: 'hero_tane_1star',
+      heroLevel: 1,
+      cards: [],
+      updatedAt: '2026-12-26T00:00:00.000Z',
+    }));
+    const migrated = deserializeDeckTabs(JSON.stringify(legacy6));
+    expect(migrated).toHaveLength(5);
+    expect(migrated.map((t) => t.unlockLevel)).toEqual([1, 10, 15, 20, 25]);
+    expect(migrated[0].name).toBe('Legacy 1');
+    expect(migrated[4].name).toBe('Legacy 5');
   });
 
   it('preserves cleared heroId: null drafts through serializeDeckTabs / deserializeDeckTabs', () => {

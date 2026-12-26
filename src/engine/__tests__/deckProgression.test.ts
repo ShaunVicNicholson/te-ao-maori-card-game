@@ -11,25 +11,27 @@ import {
 } from '../index';
 
 describe('Account Level (Lv 1–100) Progression & Dynamic Card Deck Cost', () => {
-  it('unlocks 1 creature slot per level from Lv 1 through Lv 10+', () => {
-    expect(getUnlockedCardSlots(1)).toBe(1);
-    expect(getUnlockedCardSlots(2)).toBe(2);
-    expect(getUnlockedCardSlots(5)).toBe(5);
+  it('unlocks 2 creature slots at Lv 1 and +1 per level through Lv 9+ (capped at 10)', () => {
+    expect(getUnlockedCardSlots(1)).toBe(2);
+    expect(getUnlockedCardSlots(2)).toBe(3);
+    expect(getUnlockedCardSlots(5)).toBe(6);
+    expect(getUnlockedCardSlots(9)).toBe(10);
     expect(getUnlockedCardSlots(10)).toBe(10);
     expect(getUnlockedCardSlots(25)).toBe(10);
     expect(getUnlockedCardSlots(100)).toBe(10);
   });
 
-  it('unlocks 6 custom deck tabs at Lv 1, 5, 10, 15, 20, and 25', () => {
+  it('unlocks 5 custom deck tabs at [1, 10, 15, 20, 25] with Deck 1 unlocked immediately at Lv 1', () => {
     expect(getUnlockedDeckTabs(1)).toBe(1);
-    expect(getUnlockedDeckTabs(4)).toBe(1);
-    expect(getUnlockedDeckTabs(5)).toBe(2);
-    expect(getUnlockedDeckTabs(9)).toBe(2);
-    expect(getUnlockedDeckTabs(10)).toBe(3);
-    expect(getUnlockedDeckTabs(15)).toBe(4);
-    expect(getUnlockedDeckTabs(20)).toBe(5);
-    expect(getUnlockedDeckTabs(25)).toBe(6);
-    expect(getUnlockedDeckTabs(100)).toBe(6);
+    expect(getUnlockedDeckTabs(5)).toBe(1);
+    expect(getUnlockedDeckTabs(9)).toBe(1);
+    expect(getUnlockedDeckTabs(10)).toBe(2);
+    expect(getUnlockedDeckTabs(14)).toBe(2);
+    expect(getUnlockedDeckTabs(15)).toBe(3);
+    expect(getUnlockedDeckTabs(20)).toBe(4);
+    expect(getUnlockedDeckTabs(25)).toBe(5);
+    expect(getUnlockedDeckTabs(30)).toBe(5);
+    expect(getUnlockedDeckTabs(100)).toBe(5);
   });
 
   it('computes dynamic max deck cost curve cleanly up to 180 cap at Lv 100', () => {
@@ -89,7 +91,7 @@ describe('Account Level (Lv 1–100) Progression & Dynamic Card Deck Cost', () =
     expect(res.isValid).toBe(true);
     expect(res.isBattleReady).toBe(false);
     expect(res.cardCount).toBe(0);
-    expect(res.unlockedCardSlots).toBe(1);
+    expect(res.unlockedCardSlots).toBe(2);
     expect(res.maxDeckCost).toBe(10);
     expect(res.perCardEffectiveCosts).toEqual([]);
     expect(res.errors).toEqual([]);

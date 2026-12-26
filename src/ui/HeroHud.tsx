@@ -83,6 +83,7 @@ export function HeroHud({
       tabIndex={0}
       aria-label={`Inspect ${heroDef.name}`}
       data-testid={`${side.toLowerCase()}-hero-panel`}
+      data-tutorial-target={side === 'PLAYER' ? 'player-hero-box' : undefined}
       data-hero-faction={heroDef.faction}
       data-hero-anim={activeAnimKind ?? 'IDLE'}
       onPointerUp={() => onInspectHero?.(side)}
@@ -165,7 +166,11 @@ export function HeroHud({
           </div>
         </div>
 
-        <div className={`bar-wrap ${hero.currentMana >= 100 ? 'mana-ready' : ''}`} aria-label={`${heroDef.name} Mana`}>
+        <div
+          className={`bar-wrap ${hero.currentMana >= 100 ? 'mana-ready' : ''}`}
+          aria-label={`${heroDef.name} Mana`}
+          data-tutorial-target={side === 'PLAYER' ? 'player-hero-mana' : undefined}
+        >
           <div className="bar-label">
             <span onPointerUp={(e) => e.stopPropagation()}>
               <ReoTerm term="Mana" lang={lang} />

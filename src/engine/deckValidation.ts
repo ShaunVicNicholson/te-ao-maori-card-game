@@ -38,15 +38,17 @@ export function clampAccountLevel(accountLevel: number): number {
 }
 
 /**
- * Unlocks 1 creature card slot per Account Level from Lv 1 (1 slot) through Lv 10+ (10 slots).
+ * Unlocks 2 creature card slots at Account Lv 1 and +1 per level through Lv 9+ (capped at 10).
+ * Lv 1 -> 2, Lv 2 -> 3, ..., Lv 8 -> 9, Lv 9+ -> 10.
  */
 export function getUnlockedCardSlots(accountLevel: number): number {
-  return Math.min(10, clampAccountLevel(accountLevel));
+  return Math.min(10, clampAccountLevel(accountLevel) + 1);
 }
 
 /**
- * Unlocks 1 custom deck tab every 5 levels up to Lv 25:
- * Lv 1 -> 1, Lv 5 -> 2, Lv 10 -> 3, Lv 15 -> 4, Lv 20 -> 5, Lv 25+ -> 6.
+ * Unlocks 5 Custom Deck Tabs at Account Lv 1, 10, 15, 20, 25:
+ * Lv 1–9 -> 1 (Deck 1 unlocked at new game start!),
+ * Lv 10–14 -> 2, Lv 15–19 -> 3, Lv 20–24 -> 4, Lv 25+ -> 5.
  */
 export function getUnlockedDeckTabs(accountLevel: number): number {
   const lv = clampAccountLevel(accountLevel);
@@ -123,7 +125,7 @@ export function sanitizeDeckName(rawName: string, tabIndex: number): string {
  * - Allows 0 cards while drafting/editing (`isValid: true`, `isBattleReady: false`).
  * - Strictly enforces ONLY:
  *   1. Valid Hero & Card IDs
- *   2. `cardCount <= unlockedCardSlots` (`Math.min(10, accountLevel)`)
+ *   2. `cardCount <= unlockedCardSlots` (`Math.min(10, accountLevel + 1)`)
  *   3. `totalDeckCost <= maxDeckCost` using dynamic `getEffectiveCardCost()`
  * - Players may freely slot any number of Multi-Trait, 5-Star, 4-Star, mixed-faction,
  *   or duplicate cards as long as they fit within Deck Space and Unlocked Slots.

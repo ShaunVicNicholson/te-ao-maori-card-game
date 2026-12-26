@@ -3,6 +3,8 @@ export * from './rng';
 export * from './catalog';
 export * from './deckValidator';
 export * from './deckValidation';
+export * from './deckCodes';
+export * from './campaign';
 export * from './maramataka';
 export * from './records';
 export * from './skillText';

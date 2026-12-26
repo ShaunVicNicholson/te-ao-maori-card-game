@@ -124,6 +124,9 @@ export interface SessionMatchSetup {
   enemyHeroLevel: number;
   enemyCardIds: string[];
   turnOrderMode?: TurnOrderMode;
+  campaignNodeId?: string;
+  playerHeroHpOverride?: number;
+  enemyHeroHpOverride?: number;
 }
 
 export interface InitiativeBannerState {
@@ -156,6 +159,8 @@ function makeCustomMatch(
     enemyHeroId: safeEnemyHero,
     playerHeroLevel: setup.playerHeroLevel,
     enemyHeroLevel: setup.enemyHeroLevel,
+    playerHeroHpOverride: setup.playerHeroHpOverride,
+    enemyHeroHpOverride: setup.enemyHeroHpOverride,
     careerKillBaseline: buildCareerKillBaseline(career),
     playerDeck: [...setup.playerCardIds],
     enemyDeck: [...setup.enemyCardIds],

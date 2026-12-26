@@ -26,8 +26,8 @@ import { MythicCardMedia } from './MythicCardMedia';
 
 export type InspectedEntity =
   | { kind: 'HERO'; side: Side }
-  | { kind: 'HERO_DEF'; heroId: string; level?: number }
-  | { kind: 'CARD'; card: CardDefinition; unit?: LaneUnit };
+  | { kind: 'HERO_DEF'; heroId: string; level?: number; maxHpOverride?: number }
+  | { kind: 'CARD'; card: CardDefinition; unit?: LaneUnit; level?: number };
 
 interface EntityInspectorModalProps {
   entity: InspectedEntity;
@@ -112,7 +112,9 @@ export function EntityInspectorModal({
       ? heroState!.level ?? heroCareer!.level
       : entity.kind === 'HERO_DEF'
       ? entity.level ?? heroCareer!.level
-      : liveUnit?.level ?? cardCareer!.level;
+      : liveUnit?.level ?? entity.level ?? cardCareer!.level;
+  const heroDisplayHp =
+    entity.kind === 'HERO_DEF' ? entity.maxHpOverride ?? heroDef!.baseHp : heroDef?.baseHp ?? 0;
   const maxLevel = isHero ? 10 : cardCareer!.maxLevel;
   const mokoTier = isHero ? heroCareer!.mokoTier : cardCareer!.mokoTier;
   const mokoHistory = isHero ? heroCareer!.mokoHistory : cardCareer!.mokoHistory;
@@ -161,10 +163,13 @@ export function EntityInspectorModal({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [onClose]);
 
   const nextThreshold =
@@ -172,13 +177,16 @@ export function EntityInspectorModal({
 
   return (
     <div
-      className="modal-backdrop"
+      className="modal-backdrop inspector-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label={`${name} Details`}
       data-testid={isHero ? 'hero-details-modal' : 'card-details-modal'}
       onPointerUp={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) {
+          e.stopPropagation();
+          onClose();
+        }
       }}
     >
       <div
@@ -190,7 +198,14 @@ export function EntityInspectorModal({
           type="button"
           className="hero-modal-close"
           data-testid={isHero ? 'hero-modal-close' : 'inspector-modal-close'}
-          onClick={onClose}
+          onPointerUp={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
           aria-label={s.close}
         >
           ×
@@ -224,7 +239,7 @@ export function EntityInspectorModal({
                     ? 'Player Hero'
                     : 'Enemy Hero'
                   : isHero
-                  ? `Base HP ${heroDef!.baseHp} • ${heroDef!.activeSkill.manaCost} Mana`
+                  ? `HP ${heroDisplayHp} • ${heroDef!.activeSkill.manaCost} Mana`
                   : `Cost ${cardDef!.deckCost} • Wait ${cardDef!.waitTime}`}
               </span>
             </div>
@@ -282,7 +297,10 @@ export function EntityInspectorModal({
               </div>
             ) : isHero ? (
               <div className="card-modal-stats-row">
-                <span className="stat-chip">Base HP <strong>{heroDef!.baseHp}</strong></span>
+                <span className="stat-chip">
+                  {entity.kind === 'HERO_DEF' && entity.maxHpOverride ? 'Max HP' : 'Base HP'}{' '}
+                  <strong>{heroDisplayHp}</strong>
+                </span>
                 <span className="stat-chip">Active Cost <strong>{heroDef!.activeSkill.manaCost}</strong></span>
                 <span className="stat-chip">Shards <strong>{heroCareer!.shardsOwned}</strong></span>
               </div>

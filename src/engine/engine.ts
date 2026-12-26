@@ -57,8 +57,8 @@ import {
 } from './combatMath';
 import {
   advanceMaramatakaIfNeeded,
+  getHourlyMaramatakaState,
   getMaramatakaHealBarrierMultiplier,
-  getMaramatakaStateForRound,
   getMaramatakaTangaroaSkillMultiplier,
   getMaramatakaTawhiriSkillMultiplier,
   getMaramatakaTuAtkMultiplier,
@@ -1632,19 +1632,22 @@ export function createMatch(
     eventLog: openingEvents,
     sessionRecordDeltas: {},
     careerKillBaseline: config.careerKillBaseline ? { ...config.careerKillBaseline } : {},
-    maramatakaState: config.enableMaramataka === false ? undefined : getMaramatakaStateForRound(1),
+    maramatakaState:
+      config.enableMaramataka === false
+        ? undefined
+        : getHourlyMaramatakaState(config.maramatakaTimestampMs ?? Date.now()),
     tidalCycleUsedIds: [],
     playerHero: {
       definitionId: playerHeroDef.id,
-      currentHp: playerHeroDef.baseHp,
-      maxHp: playerHeroDef.baseHp,
+      currentHp: config.playerHeroHpOverride ?? playerHeroDef.baseHp,
+      maxHp: config.playerHeroHpOverride ?? playerHeroDef.baseHp,
       currentMana: playerHeroDef.startingMana,
       level: Math.max(1, Math.min(10, config.playerHeroLevel ?? 1)),
     },
     enemyHero: {
       definitionId: enemyHeroDef.id,
-      currentHp: enemyHeroDef.baseHp,
-      maxHp: enemyHeroDef.baseHp,
+      currentHp: config.enemyHeroHpOverride ?? enemyHeroDef.baseHp,
+      maxHp: config.enemyHeroHpOverride ?? enemyHeroDef.baseHp,
       currentMana: enemyHeroDef.startingMana,
       level: Math.max(1, Math.min(10, config.enemyHeroLevel ?? 1)),
     },
@@ -2069,7 +2072,7 @@ function resolveDeployForSide(
         }
       } else if (skill.id === 'maramataka_shift') {
         if (!state.maramatakaState) {
-          state.maramatakaState = getMaramatakaStateForRound(state.roundNumber, state.maramatakaPhaseShift ?? 0);
+          state.maramatakaState = getHourlyMaramatakaState(Date.now(), state.maramatakaPhaseShift ?? 0);
         }
         shiftMaramatakaPhase(state, skill.value || 1, (ev) => emit(state, ev, onEvent));
         emit(

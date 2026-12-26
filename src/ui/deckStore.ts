@@ -18,8 +18,9 @@ export const CUSTOM_DECKS_STORAGE_KEY = 'te_ao_maori_custom_decks_v1';
 export const DECK_TABS_STORAGE_KEY = 'te_ao_maori_deck_tabs_v2';
 export const DECK_LAYOUT_STORAGE_KEY = 'te_ao_maori_deck_layout_v1';
 export const ACCOUNT_LEVEL_STORAGE_KEY = 'te_ao_maori_sandbox_account_lv_v1';
+export const ACTIVE_DECK_TAB_STORAGE_KEY = 'te_ao_maori_active_deck_tab_v1';
 
-export type DeckBuilderLayoutMode = 'HORIZONTAL_STACK' | 'CLASSIC_LIST' | 'VISUAL_SLOTS';
+export type DeckBuilderLayoutMode = 'VISUAL_SLOTS';
 
 export interface SavedDeckSlot {
   id: string;
@@ -156,17 +157,48 @@ export function saveSavedDecks(slots: readonly SavedDeckSlot[]): void {
 }
 
 /* ============================================================================
-   6 Unlockable Custom Deck Tabs (Lv 1, 5, 10, 15, 20, 25) + Layout & Acct Lv
+   5 Unlockable Custom Deck Tabs (Lv 1, 10, 15, 20, 25) + Account Lv
    ============================================================================ */
+
+/**
+ * Starter Deck Tab (Deck 1 unlocked immediately at Account Lv 1 with BOTH starter cards).
+ */
+export function createStarterDeckTab(): CustomDeckTab {
+  return {
+    tabIndex: 0,
+    unlockLevel: 1,
+    name: 'Deck 1 — Starter Ngahere',
+    heroId: 'hero_tane_1star',
+    heroLevel: 1,
+    cards: [
+      {
+        cardId: 'tane_kauri_scout',
+        level: 1,
+        hasLv10Breakthrough: false,
+        hasActive4thSkill: false,
+      },
+      {
+        cardId: 'tane_ngahere_runner',
+        level: 1,
+        hasLv10Breakthrough: false,
+        hasActive4thSkill: false,
+      },
+    ],
+    updatedAt: new Date().toISOString(),
+  };
+}
 
 export function createDefaultDeckTabs(): CustomDeckTab[] {
   const now = new Date().toISOString();
   return DECK_TAB_UNLOCK_LEVELS.map((unlockLevel, tabIndex) => {
+    if (tabIndex === 0) {
+      return createStarterDeckTab();
+    }
     const preset = STAGE2_PRESET_DECKS[tabIndex] ?? STAGE2_PRESET_DECKS[0];
     return {
       tabIndex,
       unlockLevel,
-      name: tabIndex === 0 ? `Deck 1 — ${preset.name}` : `Deck ${tabIndex + 1}`,
+      name: `Deck ${tabIndex + 1}`,
       heroId: preset.heroId,
       heroLevel: 1,
       cards: preset.cardIds.map((cardId) => ({
@@ -281,22 +313,13 @@ export function saveDeckTabs(tabs: readonly CustomDeckTab[]): void {
 }
 
 export function loadDeckLayoutMode(): DeckBuilderLayoutMode {
-  if (typeof window === 'undefined' || !window.localStorage) return 'VISUAL_SLOTS';
-  try {
-    const raw = window.localStorage.getItem(DECK_LAYOUT_STORAGE_KEY);
-    if (raw === 'HORIZONTAL_STACK' || raw === 'CLASSIC_LIST' || raw === 'VISUAL_SLOTS') {
-      return raw;
-    }
-    return 'VISUAL_SLOTS';
-  } catch {
-    return 'VISUAL_SLOTS';
-  }
+  return 'VISUAL_SLOTS';
 }
 
-export function saveDeckLayoutMode(mode: DeckBuilderLayoutMode): void {
+export function saveDeckLayoutMode(_mode: DeckBuilderLayoutMode): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
-    window.localStorage.setItem(DECK_LAYOUT_STORAGE_KEY, mode);
+    window.localStorage.setItem(DECK_LAYOUT_STORAGE_KEY, 'VISUAL_SLOTS');
   } catch {
     // Ignore storage quota errors gracefully
   }
@@ -317,6 +340,28 @@ export function saveSandboxAccountLevel(level: number): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
     window.localStorage.setItem(ACCOUNT_LEVEL_STORAGE_KEY, String(clampAccountLv(level)));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export function loadActiveDeckTabIndex(): number {
+  if (typeof window === 'undefined' || !window.localStorage) return 0;
+  try {
+    const raw = window.localStorage.getItem(ACTIVE_DECK_TAB_STORAGE_KEY);
+    const n = raw ? Math.floor(Number(raw)) : 0;
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(0, Math.min(DECK_TAB_UNLOCK_LEVELS.length - 1, n));
+  } catch {
+    return 0;
+  }
+}
+
+export function saveActiveDeckTabIndex(index: number): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    const clamped = Math.max(0, Math.min(DECK_TAB_UNLOCK_LEVELS.length - 1, Math.floor(index)));
+    window.localStorage.setItem(ACTIVE_DECK_TAB_STORAGE_KEY, String(clamped));
   } catch {
     // Ignore storage quota errors gracefully
   }

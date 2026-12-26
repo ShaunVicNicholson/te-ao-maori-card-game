@@ -9,13 +9,18 @@ import {
 import {
   DEFAULT_CATALOG,
   STAGE2_PRESET_DECKS,
+  decodeDeckCode,
+  encodeDeckCode,
   getAccountProgression,
+  getCampaignUnlockHints,
   getCardDefinition,
   getEffectiveCardCost,
   getHeroDefinition,
   sanitizeDeckName,
   validateDeck,
+  validateDeckOwnership,
   type AtuaFaction,
+  type CampaignProgressionDeck,
   type CardDefinition,
   type CustomDeckTab,
   type DeckCardEntry,
@@ -24,13 +29,11 @@ import {
 } from '../engine';
 import { getCardPortraitDataUrl, getHeroPortraitDataUrl } from '../scene';
 import {
-  loadDeckLayoutMode,
+  createStarterDeckTab,
   loadDeckTabs,
   loadSandboxAccountLevel,
-  saveDeckLayoutMode,
   saveDeckTabs,
   saveSandboxAccountLevel,
-  type DeckBuilderLayoutMode,
 } from './deckStore';
 import { ATUA_LABELS, UI_STRINGS, type LanguageMode } from './i18n';
 import { HeroBackdropLayer } from './HeroBackdropLayer';
@@ -48,10 +51,29 @@ export interface CustomMatchSetup {
 
 interface DeckBuilderScreenProps {
   initialSetup: CustomMatchSetup;
+  mode?: 'QUICK_BATTLE' | 'CAMPAIGN_PROGRESSION';
+  campaignDeck?: CampaignProgressionDeck;
+  onChangeCampaignDeck?: (next: CampaignProgressionDeck) => void;
+  deckTabs?: CustomDeckTab[];
+  activeTabIndex?: number;
+  onChangeDeckTabs?: (
+    updater: CustomDeckTab[] | ((prev: CustomDeckTab[]) => CustomDeckTab[]),
+    persist?: boolean
+  ) => void;
+  onChangeActiveTabIndex?: (index: number) => void;
+  unlockedCardIds?: readonly string[];
+  unlockedHeroIds?: readonly string[];
+  highlightCardId?: string | null;
+  returnLabel?: string;
   lang: LanguageMode;
   isFullscreen?: boolean;
   fullscreenSupported?: boolean;
   isInspectorOpen?: boolean;
+  sandboxMode?: boolean;
+  sandboxAccountLevel?: number;
+  onChangeSandboxAccountLevel?: (nextLv: number) => void;
+  campaignAccountLevel?: number;
+  onToggleSandboxMode?: (next: boolean) => void;
   onToggleFullscreen?: () => void;
   onChangeLang: (lang: LanguageMode) => void;
   onInspectHero: (heroId: string, level: number) => void;
@@ -150,10 +172,26 @@ function matchesHeroSearch(hero: HeroDefinition, rawQuery: string): boolean {
 
 export function DeckBuilderScreen({
   initialSetup,
+  mode = 'QUICK_BATTLE',
+  campaignDeck,
+  onChangeCampaignDeck,
+  deckTabs: controlledTabs,
+  activeTabIndex: controlledTabIndex,
+  onChangeDeckTabs,
+  onChangeActiveTabIndex,
+  unlockedCardIds,
+  unlockedHeroIds,
+  highlightCardId = null,
+  returnLabel,
   lang,
   isFullscreen = false,
   fullscreenSupported = true,
   isInspectorOpen = false,
+  sandboxMode = false,
+  sandboxAccountLevel: controlledSandboxLv,
+  onChangeSandboxAccountLevel,
+  campaignAccountLevel = 1,
+  onToggleSandboxMode,
   onToggleFullscreen,
   onChangeLang,
   onInspectHero,
@@ -163,15 +201,58 @@ export function DeckBuilderScreen({
 }: DeckBuilderScreenProps) {
   const s = UI_STRINGS[lang];
 
-  const [tabs, setTabs] = useState<CustomDeckTab[]>(() => loadDeckTabs());
-  const [activeTabIndex, setActiveTabIndex] = useState<number>(0);
+  const [localTabs, setLocalTabs] = useState<CustomDeckTab[]>(() => loadDeckTabs());
+  const [localActiveTabIndex, setLocalActiveTabIndex] = useState<number>(0);
+  const tabs = controlledTabs ?? localTabs;
+  const activeTabIndex = controlledTabIndex ?? localActiveTabIndex;
+  const updateTabs = (
+    updater: CustomDeckTab[] | ((prev: CustomDeckTab[]) => CustomDeckTab[]),
+    persist = true
+  ) => {
+    if (onChangeDeckTabs) {
+      onChangeDeckTabs(updater, persist);
+    } else {
+      setLocalTabs((prev) => {
+        const next = typeof updater === 'function' ? updater(prev) : updater;
+        if (persist) saveDeckTabs(next);
+        return next;
+      });
+    }
+  };
+  const setActiveTabIndex = (idx: number) => {
+    if (onChangeActiveTabIndex) {
+      onChangeActiveTabIndex(idx);
+    } else {
+      setLocalActiveTabIndex(idx);
+    }
+  };
+
   const [dirtyTabs, setDirtyTabs] = useState<Record<number, boolean>>({});
   const [renamingTab, setRenamingTab] = useState<number | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [savedToast, setSavedToast] = useState<string | null>(null);
 
-  const [accountLevel, setAccountLevel] = useState<number>(() => loadSandboxAccountLevel());
-  const [layoutMode, setLayoutMode] = useState<DeckBuilderLayoutMode>(() => loadDeckLayoutMode());
+  const isCampaignProgression = mode === 'CAMPAIGN_PROGRESSION' && Boolean(campaignDeck && onChangeCampaignDeck);
+  const effectiveSandbox = isCampaignProgression ? false : sandboxMode;
+  const [localAccountLevel, setLocalAccountLevel] = useState<number>(() =>
+    loadSandboxAccountLevel()
+  );
+  const accountLevel = controlledSandboxLv ?? localAccountLevel;
+  const effectiveAccountLevel = effectiveSandbox ? accountLevel : campaignAccountLevel;
+  const [ownershipFilter, setOwnershipFilter] = useState<'ALL' | 'OWNED'>('ALL');
+  const unlockHints = useMemo(() => getCampaignUnlockHints(), []);
+  const ownedCardSet = useMemo(
+    () => new Set(unlockedCardIds ?? []),
+    [unlockedCardIds]
+  );
+  const ownedHeroSet = useMemo(
+    () => new Set(unlockedHeroIds ?? []),
+    [unlockedHeroIds]
+  );
+  const enforceOwnership = (isCampaignProgression || !effectiveSandbox) && Boolean(unlockedCardIds && unlockedHeroIds);
+  const [shareToastCode, setShareToastCode] = useState<string | null>(null);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importDraft, setImportDraft] = useState('');
 
   const [enemyHeroId, setEnemyHeroId] = useState(initialSetup.enemyHeroId);
   const [enemyHeroLevel, setEnemyHeroLevel] = useState(initialSetup.enemyHeroLevel);
@@ -282,14 +363,18 @@ export function DeckBuilderScreen({
     return () => ro.disconnect();
   }, []);
 
-  const progression = useMemo(() => getAccountProgression(accountLevel), [accountLevel]);
+  const progression = useMemo(
+    () => getAccountProgression(effectiveAccountLevel),
+    [effectiveAccountLevel]
+  );
 
-  // If Account Level slider drops below the active tab's unlock requirement, switch to Deck 1
+  // If Account Level drops below the active tab's unlock requirement (only when tabs exist), switch to tab 0
   useEffect(() => {
-    if (activeTabIndex >= progression.unlockedDeckTabs) {
+    if (isCampaignProgression) return;
+    if (progression.unlockedDeckTabs > 0 && activeTabIndex >= progression.unlockedDeckTabs) {
       setActiveTabIndex(0);
     }
-  }, [progression.unlockedDeckTabs, activeTabIndex]);
+  }, [isCampaignProgression, progression.unlockedDeckTabs, activeTabIndex]);
 
   // Yield Escape cleanly when EntityInspectorModal is mounted on top of Hero Menu or Deck Builder
   useEffect(() => {
@@ -323,7 +408,20 @@ export function DeckBuilderScreen({
     return () => window.removeEventListener('pointerdown', handleOutside);
   }, [openPopover]);
 
-  const activeTab = tabs[activeTabIndex] ?? tabs[0];
+  const activeTab: CustomDeckTab = useMemo(() => {
+    if (isCampaignProgression && campaignDeck) {
+      return {
+        tabIndex: 0,
+        unlockLevel: 10,
+        name: s.campaignProgressionDeck,
+        heroId: campaignDeck.heroId,
+        heroLevel: campaignDeck.heroLevel,
+        cards: campaignDeck.cards,
+        updatedAt: '',
+      };
+    }
+    return tabs[activeTabIndex] ?? tabs[0];
+  }, [isCampaignProgression, campaignDeck, s.campaignProgressionDeck, tabs, activeTabIndex]);
   const allHeroes = useMemo(() => Object.values(DEFAULT_CATALOG.heroes), []);
   const visibleHeroes = useMemo(() => {
     return allHeroes
@@ -339,6 +437,24 @@ export function DeckBuilderScreen({
   }, [allHeroes, heroFactionFilter, heroRarityFilter, heroSearchQuery]);
 
   const allCards = useMemo(() => Object.values(DEFAULT_CATALOG.cards), []);
+
+  // Scroll & highlight newly unlocked card when opened from the Victory Modal
+  useEffect(() => {
+    if (!highlightCardId) return;
+    setSearchQuery('');
+    setFactionFilter('ALL');
+    setRarityFilter('ALL');
+    setWaitFilter('ALL');
+    const timer = window.setTimeout(() => {
+      const cardEl = conveyorScrollRef.current?.querySelector(
+        `[data-testid="db-card-${highlightCardId}"]`
+      ) as HTMLElement | null;
+      if (cardEl && typeof cardEl.scrollIntoView === 'function') {
+        cardEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [highlightCardId]);
 
   const heroPortraitMap = useMemo(() => {
     const map: Record<string, string> = {};
@@ -423,6 +539,9 @@ export function DeckBuilderScreen({
 
   const filteredCards = useMemo(() => {
     const filtered = allCards.filter((card) => {
+      if (enforceOwnership && ownershipFilter === 'OWNED' && !ownedCardSet.has(card.id)) {
+        return false;
+      }
       if (factionFilter === 'MULTI') {
         if (card.traits.length <= 1) return false;
       } else if (factionFilter !== 'ALL' && !card.traits.includes(factionFilter)) {
@@ -435,6 +554,11 @@ export function DeckBuilderScreen({
     });
 
     return filtered.sort((a, b) => {
+      if (enforceOwnership) {
+        const aOwned = ownedCardSet.has(a.id) ? 0 : 1;
+        const bOwned = ownedCardSet.has(b.id) ? 0 : 1;
+        if (aOwned !== bOwned) return aOwned - bOwned;
+      }
       const costA = getEffectiveCardCost(a, { level: 1 });
       const costB = getEffectiveCardCost(b, { level: 1 });
       switch (cardSort) {
@@ -449,7 +573,17 @@ export function DeckBuilderScreen({
           return a.waitTime - b.waitTime || costA - costB || a.name.localeCompare(b.name);
       }
     });
-  }, [allCards, factionFilter, rarityFilter, waitFilter, searchQuery, cardSort]);
+  }, [
+    allCards,
+    enforceOwnership,
+    ownershipFilter,
+    ownedCardSet,
+    factionFilter,
+    rarityFilter,
+    waitFilter,
+    searchQuery,
+    cardSort,
+  ]);
 
   const selectedHero = activeTab.heroId
     ? getHeroDefinition(activeTab.heroId, DEFAULT_CATALOG)
@@ -472,29 +606,95 @@ export function DeckBuilderScreen({
   }, [enemyDeckKey, tabs]);
 
   const mutateActiveTab = (updater: (tab: CustomDeckTab) => CustomDeckTab) => {
-    setTabs((prev) =>
-      prev.map((tab, idx) =>
-        idx === activeTabIndex
-          ? { ...updater(tab), updatedAt: new Date().toISOString() }
-          : tab
-      )
+    if (isCampaignProgression && campaignDeck && onChangeCampaignDeck) {
+      const nextTab = updater(activeTab);
+      onChangeCampaignDeck({
+        heroId: nextTab.heroId,
+        heroLevel: nextTab.heroLevel,
+        cards: nextTab.cards,
+      });
+      return;
+    }
+    updateTabs(
+      (prev) =>
+        prev.map((tab, idx) =>
+          idx === activeTabIndex
+            ? { ...updater(tab), updatedAt: new Date().toISOString() }
+            : tab
+        ),
+      true
     );
-    setDirtyTabs((prev) => ({ ...prev, [activeTabIndex]: true }));
+    setDirtyTabs((prev) => ({ ...prev, [activeTabIndex]: false }));
+  };
+
+  const importPreview = useMemo(() => {
+    if (!importDraft.trim()) return null;
+    return decodeDeckCode(importDraft, DEFAULT_CATALOG, {
+      accountLevel: progression.accountLevel,
+    });
+  }, [importDraft, progression.accountLevel]);
+
+  const handleShareCode = async () => {
+    if (!activeTab.heroId || activeTab.cards.length === 0) return;
+    try {
+      const code = encodeDeckCode(
+        {
+          heroId: activeTab.heroId,
+          heroLevel: activeTab.heroLevel,
+          cardIds: activeTab.cards.map((c) => c.cardId),
+        },
+        DEFAULT_CATALOG
+      );
+      setShareToastCode(code);
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(code);
+        } catch {
+          // Toast still displays the code for manual copy
+        }
+      }
+      setSavedToast(s.codeCopiedToast);
+      window.setTimeout(() => setSavedToast(null), 2600);
+    } catch {
+      setSavedToast('Slot 1 Hero + at least 1 card to share.');
+      window.setTimeout(() => setSavedToast(null), 2600);
+    }
+  };
+
+  const handleConfirmImport = () => {
+    if (!importPreview || !importPreview.ok) return;
+    const { deck } = importPreview;
+    mutateActiveTab((tab) => ({
+      ...tab,
+      heroId: deck.heroId,
+      heroLevel: deck.heroLevel,
+      cards: deck.cardIds.map((cardId) => ({
+        cardId,
+        level: 1,
+        hasLv10Breakthrough: false,
+        hasActive4thSkill: false,
+      })),
+    }));
+    setImportModalOpen(false);
+    setImportDraft('');
+    setSavedToast('✓ Deck imported!');
+    window.setTimeout(() => setSavedToast(null), 2200);
   };
 
   const handleAccountLevelChange = (nextLv: number) => {
+    if (!sandboxMode) return;
     const clamped = Math.max(1, Math.min(100, Math.floor(nextLv)));
-    setAccountLevel(clamped);
-    saveSandboxAccountLevel(clamped);
+    if (onChangeSandboxAccountLevel) {
+      onChangeSandboxAccountLevel(clamped);
+    } else {
+      setLocalAccountLevel(clamped);
+      saveSandboxAccountLevel(clamped);
+    }
   };
 
-  const handleLayoutChange = (nextMode: DeckBuilderLayoutMode) => {
-    setLayoutMode(nextMode);
-    saveDeckLayoutMode(nextMode);
-  };
-
-  // Space-Limit-Only: players may add any card freely (no copy, rarity, or multi-trait cap).
+  // Space-Limit-Only: players may add any owned card (or any card in Sandbox Mode).
   const handleAddOneCard = (card: CardDefinition) => {
+    if (enforceOwnership && !ownedCardSet.has(card.id)) return;
     mutateActiveTab((tab) => {
       const nextEntry: DeckCardEntry = {
         cardId: card.id,
@@ -530,8 +730,20 @@ export function DeckBuilderScreen({
   };
 
   const handleEquipHero = (heroId: string) => {
+    if (enforceOwnership && !ownedHeroSet.has(heroId)) return;
     mutateActiveTab((tab) => ({ ...tab, heroId }));
     setHeroMenuOpen(false);
+  };
+
+  const handleApplyStarterDeck = () => {
+    const starter = createStarterDeckTab();
+    mutateActiveTab((tab) => ({
+      ...tab,
+      heroId: starter.heroId,
+      heroLevel: starter.heroLevel,
+      cards: [...starter.cards],
+    }));
+    setOpenPopover(null);
   };
 
   const handleClearAll = () => {
@@ -548,6 +760,15 @@ export function DeckBuilderScreen({
   const handleApplyPreset = (presetId: string) => {
     const preset = STAGE2_PRESET_DECKS.find((p) => p.id === presetId);
     if (!preset) return;
+    if (enforceOwnership) {
+      const own = validateDeckOwnership(
+        preset.heroId,
+        preset.cardIds,
+        unlockedHeroIds ?? [],
+        unlockedCardIds ?? []
+      );
+      if (!own.allOwned) return;
+    }
     mutateActiveTab((tab) => ({
       ...tab,
       heroId: preset.heroId,
@@ -564,13 +785,13 @@ export function DeckBuilderScreen({
   const commitRename = () => {
     if (renamingTab === null) return;
     const sanitized = sanitizeDeckName(renameDraft, renamingTab);
-    setTabs((prev) => {
-      const next = prev.map((t, i) =>
-        i === renamingTab ? { ...t, name: sanitized, updatedAt: new Date().toISOString() } : t
-      );
-      saveDeckTabs(next);
-      return next;
-    });
+    updateTabs(
+      (prev) =>
+        prev.map((t, i) =>
+          i === renamingTab ? { ...t, name: sanitized, updatedAt: new Date().toISOString() } : t
+        ),
+      true
+    );
     setDirtyTabs((prev) => ({ ...prev, [renamingTab]: false }));
     setRenamingTab(null);
   };
@@ -591,8 +812,19 @@ export function DeckBuilderScreen({
     }
   };
 
+  const ownershipCheck = useMemo(() => {
+    if (!enforceOwnership) return { allOwned: true, lockedHero: false, lockedCardIds: [] as string[] };
+    return validateDeckOwnership(
+      activeTab.heroId,
+      activeTab.cards,
+      unlockedHeroIds ?? [],
+      unlockedCardIds ?? []
+    );
+  }, [enforceOwnership, activeTab.heroId, activeTab.cards, unlockedHeroIds, unlockedCardIds]);
+
   const handleLaunch = () => {
     if (!validation.isBattleReady || !activeTab.heroId) return;
+    if (enforceOwnership && !ownershipCheck.allOwned) return;
     onLaunchBattle({
       playerHeroId: activeTab.heroId,
       playerHeroLevel: activeTab.heroLevel,
@@ -1038,173 +1270,6 @@ export function DeckBuilderScreen({
     </div>
   );
 
-  const renderCurveStackTray = () => (
-    <div
-      ref={cardSlotsRef}
-      className={`db3-cards-stage db3-curve-stage ${cardDropClass}`}
-      style={{ width: `${stageMetrics.trayW}px`, height: `${stageMetrics.heroH}px` }}
-      data-testid="curve-stack-card-slots"
-    >
-      <div className="db2-wait-columns db3-wait-columns">
-        {([2, 4, 6] as const).map((wait) => {
-          const col = deckMeta.waitColumns[wait];
-          const colCount = col.reduce((sum, g) => sum + g.count, 0);
-          return (
-            <div key={wait} className="db2-wait-col">
-              <div className="db2-wait-col-head">
-                <span>Wait {wait}</span>
-                <strong>{colCount}</strong>
-              </div>
-              <div className="db2-wait-stack">
-                {col.length === 0 ? (
-                  <div className="db2-wait-empty">—</div>
-                ) : (
-                  col.map((g) => (
-                    <div
-                      key={g.cardId}
-                      className={`db2-stack-strip ${g.def.rarity === 5 ? 'is-mythic5' : ''}`}
-                      data-testid={`stack-strip-${g.cardId}`}
-                      style={{ borderLeftColor: FACTION_COLORS[g.def.traits[0]] }}
-                      draggable={false}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        onInspectCard(g.def);
-                      }}
-                      onPointerDown={(e) => beginCardPointer(e, 'CARD_REMOVE', g.def)}
-                      title="Drag out or tap − to remove • Right-click for details"
-                    >
-                      <span className="db2-strip-cost">{g.effectiveCost}</span>
-                      <span className="db2-strip-name">
-                        {lang === 'MI' ? g.def.reoName : g.def.name}
-                      </span>
-                      <span className="db2-strip-qty">×{g.count}</span>
-                      <button
-                        type="button"
-                        className="db2-qty-btn is-danger"
-                        data-testid={`stack-remove-${g.cardId}`}
-                        aria-label={`Remove one ${g.def.name}`}
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onPointerUp={(e) => {
-                          e.stopPropagation();
-                          handleRemoveCardById(g.cardId);
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        −
-                      </button>
-                      <button
-                        type="button"
-                        className="db2-qty-btn"
-                        data-testid={`stack-inspect-${g.cardId}`}
-                        aria-label={`Inspect ${g.def.name}`}
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onPointerUp={(e) => {
-                          e.stopPropagation();
-                          onInspectCard(g.def);
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        ⓘ
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-
-  const renderCompactListTray = () => (
-    <div
-      ref={cardSlotsRef}
-      className={`db3-cards-stage db3-list-stage ${cardDropClass}`}
-      style={{ width: `${stageMetrics.trayW}px`, height: `${stageMetrics.heroH}px` }}
-      data-testid="compact-list-card-slots"
-    >
-      <div className="db2-list-scroll db3-list-scroll">
-        {deckMeta.grouped.length === 0 ? (
-          <div className="db2-empty-list">{s.emptyDraftHint}</div>
-        ) : (
-          deckMeta.grouped.map((g) => (
-            <div
-              key={g.cardId}
-              className={`db2-compact-row ${g.def.rarity === 5 ? 'is-mythic5' : ''}`}
-              data-testid={`list-row-${g.cardId}`}
-              style={{ borderLeftColor: FACTION_COLORS[g.def.traits[0]] }}
-              draggable={false}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                onInspectCard(g.def);
-              }}
-              onPointerDown={(e) => beginCardPointer(e, 'CARD_REMOVE', g.def)}
-              title="Drag out or tap − to remove • Right-click for details"
-            >
-              <span className="db2-strip-wait">W{g.def.waitTime}</span>
-              <span className="db2-strip-cost">{g.effectiveCost}</span>
-              <span className="db2-strip-name" title={g.def.name}>
-                {lang === 'MI' ? g.def.reoName : g.def.name}
-              </span>
-              <span className="db2-strip-lv">Lv{g.level}</span>
-              <div
-                className="db2-row-controls"
-                onPointerDown={(e) => e.stopPropagation()}
-                onPointerUp={(e) => e.stopPropagation()}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  className="db2-qty-btn is-danger"
-                  data-testid={`list-remove-${g.cardId}`}
-                  aria-label={`Remove one ${g.def.name}`}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onPointerUp={(e) => {
-                    e.stopPropagation();
-                    handleRemoveCardById(g.cardId);
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  −
-                </button>
-                <span className="db2-strip-qty">×{g.count}</span>
-                <button
-                  type="button"
-                  className="db2-qty-btn"
-                  data-testid={`list-add-${g.cardId}`}
-                  aria-label={`Add one ${g.def.name}`}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onPointerUp={(e) => {
-                    e.stopPropagation();
-                    handleAddOneCard(g.def);
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  +
-                </button>
-                <button
-                  type="button"
-                  className="db2-qty-btn"
-                  data-testid={`list-inspect-${g.cardId}`}
-                  aria-label={`Inspect ${g.def.name}`}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onPointerUp={(e) => {
-                    e.stopPropagation();
-                    onInspectCard(g.def);
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  ⓘ
-                </button>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-    </div>
-  );
-
   return (
     <div
       className="deckbuilder-overlay db2-overlay db3-overlay"
@@ -1233,26 +1298,6 @@ export function DeckBuilderScreen({
               ? `${selectedHero.name} Lv ${activeTab.heroLevel}`
               : s.noHeroSlotted}
           </span>
-        </div>
-
-        <div className="db2-layout-switcher" role="group" aria-label="Deck builder layout">
-          {(
-            [
-              { id: 'VISUAL_SLOTS', label: s.layoutSlots, testId: 'layout-visual-slots' },
-              { id: 'HORIZONTAL_STACK', label: s.layoutStack, testId: 'layout-horizontal-stack' },
-              { id: 'CLASSIC_LIST', label: s.layoutList, testId: 'layout-classic-list' },
-            ] as const
-          ).map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`db2-layout-btn ${layoutMode === m.id ? 'active' : ''}`}
-              data-testid={m.testId}
-              onPointerUp={() => handleLayoutChange(m.id)}
-            >
-              {m.label}
-            </button>
-          ))}
         </div>
 
         <div className="db-header-right">
@@ -1316,104 +1361,136 @@ export function DeckBuilderScreen({
             data-testid="db-close-btn"
             onPointerUp={onClose}
           >
-            ← {s.backToBattleBtn}
+            ← {returnLabel ?? s.backToBattleBtn}
           </button>
         </div>
       </header>
 
       {/* Tier 1b: Slim Deck Tabs (1–6) + Account Level (Lv 1–100) Row */}
       <div className="db2-sub-bar">
-        <div className="db2-tabs-strip" role="tablist" aria-label="Custom deck tabs">
-          {tabs.map((tab, idx) => {
-            const isUnlocked = idx < progression.unlockedDeckTabs;
-            const isActive = idx === activeTabIndex;
-            const isDirty = Boolean(dirtyTabs[idx]);
-            return (
-              <div
-                key={tab.tabIndex}
-                className={`db2-tab ${isActive ? 'is-active' : ''} ${!isUnlocked ? 'is-locked' : ''}`}
-                data-testid={`deck-tab-${idx}`}
-                title={!isUnlocked ? `${s.unlocksAtLv} ${tab.unlockLevel}` : tab.name}
-                onPointerUp={() => {
-                  if (!isUnlocked) return;
-                  setActiveTabIndex(idx);
-                }}
+        {isCampaignProgression ? (
+          <div className="db2-tabs-strip" data-testid="campaign-deck-mode-bar">
+            <span className="db2-tab is-active">
+              <span className="db2-tab-name">★ {s.campaignProgressionDeck}</span>
+            </span>
+            {campaignAccountLevel < 10 && (
+              <span
+                className="camp-custom-lock-badge"
+                data-testid="db-custom-decks-lock-note"
               >
-                {!isUnlocked ? (
-                  <span className="db2-tab-locked-text">
-                    🔒 {s.unlocksAtLv} {tab.unlockLevel}
-                  </span>
-                ) : renamingTab === idx ? (
-                  <input
-                    type="text"
-                    className="db2-tab-rename-input"
-                    value={renameDraft}
-                    autoFocus
-                    maxLength={28}
-                    onChange={(e) => setRenameDraft(e.target.value)}
-                    onBlur={commitRename}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') commitRename();
-                      if (e.key === 'Escape') setRenamingTab(null);
-                    }}
-                    onPointerUp={(e) => e.stopPropagation()}
-                  />
-                ) : (
-                  <>
-                    <span className="db2-tab-name">
-                      {isDirty && <span className="db2-dirty-dot" />}
-                      {tab.name}
+                🔒 {s.customDecksLockFull}
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="db2-tabs-strip" role="tablist" aria-label="Custom deck tabs">
+            {tabs.map((tab, idx) => {
+              const isUnlocked = idx < progression.unlockedDeckTabs;
+              const isActive = idx === activeTabIndex;
+              const isDirty = Boolean(dirtyTabs[idx]);
+              return (
+                <div
+                  key={tab.tabIndex}
+                  className={`db2-tab ${isActive ? 'is-active' : ''} ${!isUnlocked ? 'is-locked' : ''}`}
+                  data-testid={`deck-tab-${idx}`}
+                  title={!isUnlocked ? `${s.unlocksAtLv} ${tab.unlockLevel}` : tab.name}
+                  onPointerUp={() => {
+                    if (!isUnlocked) return;
+                    setActiveTabIndex(idx);
+                  }}
+                >
+                  {!isUnlocked ? (
+                    <span className="db2-tab-locked-text">
+                      🔒 {s.unlocksAtLv} {tab.unlockLevel}
                     </span>
-                    <button
-                      type="button"
-                      className="db2-tab-edit"
-                      aria-label={`Rename ${tab.name}`}
-                      data-testid={`rename-tab-${idx}`}
-                      onPointerUp={(e) => {
-                        e.stopPropagation();
-                        setRenamingTab(idx);
-                        setRenameDraft(tab.name);
+                  ) : renamingTab === idx ? (
+                    <input
+                      type="text"
+                      className="db2-tab-rename-input"
+                      value={renameDraft}
+                      autoFocus
+                      maxLength={28}
+                      onChange={(e) => setRenameDraft(e.target.value)}
+                      onBlur={commitRename}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') commitRename();
+                        if (e.key === 'Escape') setRenamingTab(null);
                       }}
-                    >
-                      ✎
-                    </button>
-                  </>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                      onPointerUp={(e) => e.stopPropagation()}
+                    />
+                  ) : (
+                    <>
+                      <span className="db2-tab-name">
+                        {isDirty && <span className="db2-dirty-dot" />}
+                        {tab.name}
+                      </span>
+                      <button
+                        type="button"
+                        className="db2-tab-edit"
+                        aria-label={`Rename ${tab.name}`}
+                        data-testid={`rename-tab-${idx}`}
+                        onPointerUp={(e) => {
+                          e.stopPropagation();
+                          setRenamingTab(idx);
+                          setRenameDraft(tab.name);
+                        }}
+                      >
+                        ✎
+                      </button>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         <div className="db2-acct-bar">
+          {!isCampaignProgression && onToggleSandboxMode && (
+            <button
+              type="button"
+              className={`db2-jump-btn db-sandbox-pill ${sandboxMode ? 'active' : ''}`}
+              data-testid="db-sandbox-toggle"
+              aria-pressed={sandboxMode}
+              onPointerUp={() => onToggleSandboxMode(!sandboxMode)}
+            >
+              {sandboxMode ? s.sandboxOn : s.sandboxOff}
+            </button>
+          )}
           <span className="db2-acct-badge" data-testid="account-level-badge">
             {s.accountLevel} <strong>{progression.accountLevel}</strong>
           </span>
           <span className="db2-acct-stat" data-testid="unlocked-slots-badge">
             {s.unlockedSlots} {progression.unlockedCardSlots}/10
           </span>
-          <input
-            type="range"
-            className="db2-acct-slider"
-            min={1}
-            max={100}
-            value={accountLevel}
-            onChange={(e) => handleAccountLevelChange(Number(e.target.value))}
-            data-testid="account-level-slider"
-            aria-label="Sandbox Account Level"
-          />
-          <div className="db2-acct-jumps">
-            {QUICK_ACCOUNT_LEVELS.map((lv) => (
-              <button
-                key={lv}
-                type="button"
-                className={`db2-jump-btn ${accountLevel === lv ? 'active' : ''}`}
-                data-testid={`acct-lv-${lv}`}
-                onPointerUp={() => handleAccountLevelChange(lv)}
-              >
-                {lv}
-              </button>
-            ))}
-          </div>
+          {!isCampaignProgression && (
+            <input
+              type="range"
+              className="db2-acct-slider"
+              min={1}
+              max={100}
+              value={effectiveAccountLevel}
+              disabled={!effectiveSandbox}
+              onChange={(e) => handleAccountLevelChange(Number(e.target.value))}
+              data-testid="account-level-slider"
+              aria-label="Sandbox Account Level"
+            />
+          )}
+          {effectiveSandbox && (
+            <div className="db2-acct-jumps">
+              {QUICK_ACCOUNT_LEVELS.map((lv) => (
+                <button
+                  key={lv}
+                  type="button"
+                  className={`db2-jump-btn ${accountLevel === lv ? 'active' : ''}`}
+                  data-testid={`acct-lv-${lv}`}
+                  onPointerUp={() => handleAccountLevelChange(lv)}
+                >
+                  {lv}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -1426,9 +1503,7 @@ export function DeckBuilderScreen({
             style={{ gap: `${stageMetrics.heroGap}px` }}
           >
             {renderActiveHeroAnchor()}
-            {layoutMode === 'VISUAL_SLOTS' && renderSlotGridTray()}
-            {layoutMode === 'HORIZONTAL_STACK' && renderCurveStackTray()}
-            {layoutMode === 'CLASSIC_LIST' && renderCompactListTray()}
+            {renderSlotGridTray()}
           </div>
         </div>
 
@@ -1501,134 +1576,157 @@ export function DeckBuilderScreen({
             </div>
           </div>
 
-          {/* Starter Presets Popover Trigger */}
-          <div className="db3-popover-anchor">
-            <button
-              type="button"
-              className={`db3-setup-btn ${openPopover === 'PRESETS' ? 'active' : ''}`}
-              data-testid="db-presets-toggle"
-              onClick={() => setOpenPopover((p) => (p === 'PRESETS' ? null : 'PRESETS'))}
-            >
-              ✦ {s.presetsBtn} ▾
-            </button>
-            {openPopover === 'PRESETS' && (
-              <div className="db3-popover db3-presets-popover" role="menu">
-                <div className="db3-popover-title">{s.presetsLabel}</div>
-                <div className="db-preset-grid">
-                  {STAGE2_PRESET_DECKS.map((preset) => {
-                    const hero = getHeroDefinition(preset.heroId, DEFAULT_CATALOG);
-                    const col = FACTION_COLORS[hero.faction];
-                    return (
+          {!isCampaignProgression && (
+            <>
+              {/* Starter Presets Popover Trigger */}
+              <div className="db3-popover-anchor">
+                <button
+                  type="button"
+                  className={`db3-setup-btn ${openPopover === 'PRESETS' ? 'active' : ''}`}
+                  data-testid="db-presets-toggle"
+                  onClick={() => setOpenPopover((p) => (p === 'PRESETS' ? null : 'PRESETS'))}
+                >
+                  ✦ {s.presetsBtn} ▾
+                </button>
+                {openPopover === 'PRESETS' && (
+                  <div className="db3-popover db3-presets-popover" role="menu">
+                    <div className="db3-popover-title">{s.presetsLabel}</div>
+                    <div className="db-preset-grid">
                       <button
-                        key={preset.id}
                         type="button"
                         className="db-preset-btn"
-                        data-testid={`db-preset-${preset.id}`}
-                        style={{ borderColor: `${col}88` }}
-                        onClick={() => handleApplyPreset(preset.id)}
+                        data-testid="db-preset-starter"
+                        style={{ borderColor: '#34d399' }}
+                        onClick={handleApplyStarterDeck}
                       >
-                        {FACTION_ICONS[hero.faction]}{' '}
-                        {preset.id === 'preset_hybrid_pouakai' ? 'Te Pouākai' : preset.name}
+                        🌿 Starter Ngahere
                       </button>
-                    );
-                  })}
-                </div>
+                      {STAGE2_PRESET_DECKS.map((preset) => {
+                        const hero = getHeroDefinition(preset.heroId, DEFAULT_CATALOG);
+                        const col = FACTION_COLORS[hero.faction];
+                        const locked =
+                          enforceOwnership &&
+                          !validateDeckOwnership(
+                            preset.heroId,
+                            preset.cardIds,
+                            unlockedHeroIds ?? [],
+                            unlockedCardIds ?? []
+                          ).allOwned;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            className={`db-preset-btn ${locked ? 'is-locked-preset' : ''}`}
+                            data-testid={`db-preset-${preset.id}`}
+                            disabled={locked}
+                            title={locked ? 'Requires locked cards/Hero — enable Sandbox to test' : preset.description}
+                            style={{ borderColor: `${col}88` }}
+                            onClick={() => handleApplyPreset(preset.id)}
+                          >
+                            {locked ? '🔒 ' : `${FACTION_ICONS[hero.faction]} `}
+                            {preset.id === 'preset_hybrid_pouakai' ? 'Te Pouākai' : preset.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          {/* Opponent & Turn Order Popover Trigger */}
-          <div className="db3-popover-anchor">
-            <button
-              type="button"
-              className={`db3-setup-btn ${openPopover === 'OPPONENT' ? 'active' : ''}`}
-              data-testid="db-opponent-toggle"
-              onClick={() => setOpenPopover((p) => (p === 'OPPONENT' ? null : 'OPPONENT'))}
-            >
-              {FACTION_ICONS[selectedEnemyHero.faction]} vs {selectedEnemyHero.name} ·{' '}
-              {turnOrderShort} ▾
-            </button>
-            {openPopover === 'OPPONENT' && (
-              <div className="db3-popover db3-opponent-popover" role="dialog" aria-label={s.matchSetupBtn}>
-                <div className="db3-popover-title">{s.matchSetupBtn}</div>
-                <div className="db-opp-grid">
-                  <select
-                    className="preset-select"
-                    value={enemyHeroId}
-                    onChange={(e) => handleEnemyHeroChange(e.target.value)}
-                    data-testid="db-enemy-hero-select"
-                    aria-label="Opponent hero"
-                  >
-                    {allHeroes.map((h) => (
-                      <option key={h.id} value={h.id}>
-                        {FACTION_ICONS[h.faction]} vs {h.name} ({h.starLevel}★)
-                      </option>
-                    ))}
-                  </select>
-                  <div className="db-opp-lv-row">
-                    <select
-                      className="preset-select"
-                      value={enemyDeckKey}
-                      onChange={(e) => setEnemyDeckKey(e.target.value)}
-                      data-testid="db-enemy-deck-select"
-                      aria-label="Opponent deck"
-                    >
-                      {STAGE2_PRESET_DECKS.map((p) => (
-                        <option key={p.id} value={`preset:${p.id}`}>
-                          {p.name}
-                        </option>
-                      ))}
-                      {tabs
-                        .filter((t, i) => i < progression.unlockedDeckTabs && t.cards.length >= 1)
-                        .map((t) => (
-                          <option key={t.tabIndex} value={`tab:${t.tabIndex}`}>
-                            ★ {t.name}
+              {/* Opponent & Turn Order Popover Trigger */}
+              <div className="db3-popover-anchor">
+                <button
+                  type="button"
+                  className={`db3-setup-btn ${openPopover === 'OPPONENT' ? 'active' : ''}`}
+                  data-testid="db-opponent-toggle"
+                  onClick={() => setOpenPopover((p) => (p === 'OPPONENT' ? null : 'OPPONENT'))}
+                >
+                  {FACTION_ICONS[selectedEnemyHero.faction]} vs {selectedEnemyHero.name} ·{' '}
+                  {turnOrderShort} ▾
+                </button>
+                {openPopover === 'OPPONENT' && (
+                  <div className="db3-popover db3-opponent-popover" role="dialog" aria-label={s.matchSetupBtn}>
+                    <div className="db3-popover-title">{s.matchSetupBtn}</div>
+                    <div className="db-opp-grid">
+                      <select
+                        className="preset-select"
+                        value={enemyHeroId}
+                        onChange={(e) => handleEnemyHeroChange(e.target.value)}
+                        data-testid="db-enemy-hero-select"
+                        aria-label="Opponent hero"
+                      >
+                        {allHeroes.map((h) => (
+                          <option key={h.id} value={h.id}>
+                            {FACTION_ICONS[h.faction]} vs {h.name} ({h.starLevel}★)
                           </option>
                         ))}
-                    </select>
-                    <select
-                      className="preset-select db-opp-lv"
-                      value={enemyHeroLevel}
-                      onChange={(e) => setEnemyHeroLevel(Number(e.target.value))}
-                      data-testid="db-enemy-level-select"
-                      aria-label="Opponent hero level"
-                    >
-                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((lv) => (
-                        <option key={lv} value={lv}>
-                          Lv {lv}
-                        </option>
-                      ))}
-                    </select>
+                      </select>
+                      <div className="db-opp-lv-row">
+                        <select
+                          className="preset-select"
+                          value={enemyDeckKey}
+                          onChange={(e) => setEnemyDeckKey(e.target.value)}
+                          data-testid="db-enemy-deck-select"
+                          aria-label="Opponent deck"
+                        >
+                          {STAGE2_PRESET_DECKS.map((p) => (
+                            <option key={p.id} value={`preset:${p.id}`}>
+                              {p.name}
+                            </option>
+                          ))}
+                          {tabs
+                            .filter((t, i) => i < progression.unlockedDeckTabs && t.cards.length >= 1)
+                            .map((t) => (
+                              <option key={t.tabIndex} value={`tab:${t.tabIndex}`}>
+                                ★ {t.name}
+                              </option>
+                            ))}
+                        </select>
+                        <select
+                          className="preset-select db-opp-lv"
+                          value={enemyHeroLevel}
+                          onChange={(e) => setEnemyHeroLevel(Number(e.target.value))}
+                          data-testid="db-enemy-level-select"
+                          aria-label="Opponent hero level"
+                        >
+                          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((lv) => (
+                            <option key={lv} value={lv}>
+                              Lv {lv}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="db2-turn-order-row" role="group" aria-label={s.turnOrderLabel}>
+                        <span className="db2-to-label">{s.turnOrderLabel}:</span>
+                        {(
+                          [
+                            { id: 'RANDOM', label: s.turnOrderRandom },
+                            { id: 'PLAYER_FIRST', label: s.turnOrderPlayerFirst },
+                            { id: 'ENEMY_FIRST', label: s.turnOrderEnemyFirst },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`db2-to-btn ${turnOrderMode === opt.id ? 'active' : ''}`}
+                            data-testid={`turn-order-${opt.id}`}
+                            onClick={() => setTurnOrderMode(opt.id)}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                  <div className="db2-turn-order-row" role="group" aria-label={s.turnOrderLabel}>
-                    <span className="db2-to-label">{s.turnOrderLabel}:</span>
-                    {(
-                      [
-                        { id: 'RANDOM', label: s.turnOrderRandom },
-                        { id: 'PLAYER_FIRST', label: s.turnOrderPlayerFirst },
-                        { id: 'ENEMY_FIRST', label: s.turnOrderEnemyFirst },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        className={`db2-to-btn ${turnOrderMode === opt.id ? 'active' : ''}`}
-                        data-testid={`turn-order-${opt.id}`}
-                        onClick={() => setTurnOrderMode(opt.id)}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                )}
               </div>
-            )}
-          </div>
+            </>
+          )}
 
           {/* Validation Status Pill */}
           <div
             className={`db3-val-pill ${
-              !validation.hasHero || !validation.isValid
+              !validation.hasHero || !validation.isValid || !ownershipCheck.allOwned
                 ? 'is-invalid'
                 : validation.isBattleReady
                 ? 'is-valid'
@@ -1641,21 +1739,58 @@ export function DeckBuilderScreen({
               ? s.slotHeroAndCardPrompt
               : !validation.isValid
               ? validation.errors[0]
+              : !ownershipCheck.allOwned
+              ? 'Contains locked cards/Hero — swap or enable Sandbox'
               : validation.isBattleReady
               ? `✓ ${s.validationReady}`
               : s.emptyDraftHint}
           </div>
 
-          {/* Launch Battle */}
-          <button
-            type="button"
-            className="btn-primary db3-launch-btn"
-            data-testid="launch-battle-btn"
-            disabled={!validation.isBattleReady}
-            onPointerUp={handleLaunch}
-          >
-            {s.launchBattleBtn}
-          </button>
+          {isCampaignProgression ? (
+            <button
+              type="button"
+              className="btn-primary db3-launch-btn"
+              data-testid="campaign-deck-done-btn"
+              onPointerUp={onClose}
+            >
+              ← {s.returnToCampaignBtn}
+            </button>
+          ) : (
+            <>
+              {/* Compact Share / Import Deck Code Controls */}
+              <button
+                type="button"
+                className="db3-setup-btn db3-code-btn"
+                data-testid="db-share-code-btn"
+                disabled={!activeTab.heroId || activeTab.cards.length === 0}
+                onPointerUp={handleShareCode}
+              >
+                ⎘ {s.shareCodeBtn}
+              </button>
+              <button
+                type="button"
+                className="db3-setup-btn db3-code-btn"
+                data-testid="db-import-code-btn"
+                onPointerUp={() => {
+                  setImportDraft('');
+                  setImportModalOpen(true);
+                }}
+              >
+                ⤓ {s.importCodeBtn}
+              </button>
+
+              {/* Launch Battle */}
+              <button
+                type="button"
+                className="btn-primary db3-launch-btn"
+                data-testid="launch-battle-btn"
+                disabled={!validation.isBattleReady || !ownershipCheck.allOwned}
+                onPointerUp={handleLaunch}
+              >
+                {s.launchBattleBtn}
+              </button>
+            </>
+          )}
         </div>
       </main>
 
@@ -1685,6 +1820,27 @@ export function DeckBuilderScreen({
               </button>
             )}
           </div>
+
+          {enforceOwnership && (
+            <div className="db3-filter-cluster" role="group" aria-label="Ownership filter">
+              <button
+                type="button"
+                className={`db-filter-pill ${ownershipFilter === 'OWNED' ? 'active' : ''}`}
+                data-testid="filter-owned-OWNED"
+                onClick={() => setOwnershipFilter('OWNED')}
+              >
+                ✓ {s.ownedFilter} ({ownedCardSet.size})
+              </button>
+              <button
+                type="button"
+                className={`db-filter-pill ${ownershipFilter === 'ALL' ? 'active' : ''}`}
+                data-testid="filter-owned-ALL"
+                onClick={() => setOwnershipFilter('ALL')}
+              >
+                {s.allFactions} ({allCards.length})
+              </button>
+            </div>
+          )}
 
           <div className="db3-filter-cluster">
             <button
@@ -1801,21 +1957,34 @@ export function DeckBuilderScreen({
             const isMulti = card.traits.length > 1;
             const primaryColor = FACTION_COLORS[card.traits[0]];
             const effCost = getEffectiveCardCost(card, { level: 1 });
+            const isLocked = enforceOwnership && !ownedCardSet.has(card.id);
+            const isHighlighted = highlightCardId === card.id;
+            const unlockHint = unlockHints.cards[card.id] ?? s.lockedStoryHint;
             return (
               <div
                 key={card.id}
                 className={`db-card-tile db3-conveyor-card ${count > 0 ? 'in-deck' : ''} ${
                   isMulti ? 'is-multi' : ''
-                } ${card.rarity === 5 ? 'is-mythic5' : ''}`}
+                } ${card.rarity === 5 ? 'is-mythic5' : ''} ${isLocked ? 'is-locked-card' : ''} ${
+                  isHighlighted ? 'is-newly-unlocked-highlight' : ''
+                }`}
                 data-testid={`db-card-${card.id}`}
+                data-card-locked={isLocked ? 'true' : 'false'}
                 style={{ borderColor: count > 0 ? primaryColor : `${primaryColor}66` }}
                 draggable={false}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   onInspectCard(card);
                 }}
-                onPointerDown={(e) => beginCardPointer(e, 'CARD_ADD', card)}
-                title={`${card.name} — ${s.dragUpHint}`}
+                onPointerDown={(e) => {
+                  if (isLocked) return;
+                  beginCardPointer(e, 'CARD_ADD', card);
+                }}
+                title={
+                  isLocked
+                    ? `${card.name} — Locked (${unlockHint}) • Right-click or ⓘ to inspect`
+                    : `${card.name} — ${s.dragUpHint}`
+                }
                 role="button"
                 tabIndex={0}
               >
@@ -1830,6 +1999,11 @@ export function DeckBuilderScreen({
                   <span className="db-card-cost" title="Effective Deck Cost">
                     {effCost}
                   </span>
+                  {isLocked && (
+                    <span className="db-lock-badge" data-testid={`db-lock-${card.id}`}>
+                      🔒 {unlockHint}
+                    </span>
+                  )}
                   <button
                     type="button"
                     className="db-card-info"
@@ -1911,14 +2085,15 @@ export function DeckBuilderScreen({
                       className="db2-col-qty-btn is-plus"
                       data-testid={`db-add-${card.id}`}
                       aria-label={`Add one ${card.name}`}
+                      disabled={isLocked}
                       onPointerDown={(e) => e.stopPropagation()}
                       onPointerUp={(e) => {
                         e.stopPropagation();
-                        handleAddOneCard(card);
+                        if (!isLocked) handleAddOneCard(card);
                       }}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      +
+                      {isLocked ? '🔒' : '+'}
                     </button>
                   </div>
                 </div>
@@ -2090,6 +2265,8 @@ export function DeckBuilderScreen({
               {visibleHeroes.map((hero) => {
                 const isEquipped = hero.id === activeTab.heroId;
                 const fColor = FACTION_COLORS[hero.faction];
+                const isHeroLocked = enforceOwnership && !ownedHeroSet.has(hero.id);
+                const heroUnlockHint = unlockHints.heroes[hero.id] ?? s.lockedStoryHint;
                 return (
                   <div
                     key={hero.id}
@@ -2098,25 +2275,32 @@ export function DeckBuilderScreen({
                     draggable={false}
                     className={`db3-hero-menu-card ${isEquipped ? 'is-equipped' : ''} ${
                       hero.starLevel === 5 ? 'is-five-star' : ''
-                    }`}
+                    } ${isHeroLocked ? 'is-locked-hero' : ''}`}
                     style={
                       isEquipped
                         ? { borderColor: fColor, boxShadow: `0 0 22px ${fColor}77` }
                         : { borderColor: `${fColor}66` }
                     }
                     data-testid={`db-hero-${hero.id}`}
-                    onClick={() => handleEquipHero(hero.id)}
+                    data-hero-locked={isHeroLocked ? 'true' : 'false'}
+                    onClick={() => {
+                      if (!isHeroLocked) handleEquipHero(hero.id);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        handleEquipHero(hero.id);
+                        if (!isHeroLocked) handleEquipHero(hero.id);
                       }
                     }}
                     onContextMenu={(e) => {
                       e.preventDefault();
                       onInspectHero(hero.id, activeTab.heroLevel);
                     }}
-                    title={`${hero.name} — ${s.heroMenuHint}`}
+                    title={
+                      isHeroLocked
+                        ? `${hero.name} — Locked (${heroUnlockHint}) • Right-click or ⓘ to inspect`
+                        : `${hero.name} — ${s.heroMenuHint}`
+                    }
                   >
                     <div
                       className="db3-hero-menu-art"
@@ -2127,6 +2311,11 @@ export function DeckBuilderScreen({
                       <img src={heroPortraitMap[hero.id]} alt={hero.name} draggable={false} />
                       <span className="db3-hero-slot-stars">{'★'.repeat(hero.starLevel)}</span>
                       <span className="db3-hero-slot-hp">♥{hero.baseHp}</span>
+                      {isHeroLocked && (
+                        <span className="db-lock-badge db-hero-lock-badge">
+                          🔒 {heroUnlockHint}
+                        </span>
+                      )}
                       {isEquipped && (
                         <span
                           className="db3-equipped-badge"
@@ -2182,6 +2371,101 @@ export function DeckBuilderScreen({
                   No heroes match “{heroSearchQuery}”.
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Share Deck Code Toast Banner */}
+      {shareToastCode && (
+        <div className="db-share-toast" role="status" data-testid="db-share-toast">
+          <div className="db-share-toast-copy">
+            <strong>{s.codeCopiedToast}</strong>
+            <code data-testid="db-share-code-value">{shareToastCode}</code>
+          </div>
+          <button
+            type="button"
+            className="preset-close"
+            aria-label={s.close}
+            onPointerUp={() => setShareToastCode(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {/* Import Deck Share Code Modal */}
+      {importModalOpen && (
+        <div
+          className="modal-backdrop db-import-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={s.importModalTitle}
+          data-testid="db-import-modal"
+          onPointerUp={(e) => {
+            if (e.target === e.currentTarget) setImportModalOpen(false);
+          }}
+        >
+          <div className="db-import-modal">
+            <div className="db-import-head">
+              <h3>{s.importModalTitle}</h3>
+              <button
+                type="button"
+                className="preset-close"
+                aria-label={s.close}
+                onPointerUp={() => setImportModalOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <textarea
+              className="db-import-input"
+              rows={2}
+              value={importDraft}
+              onChange={(e) => setImportDraft(e.target.value)}
+              placeholder={s.importCodePlaceholder}
+              data-testid="db-import-code-input"
+              spellCheck={false}
+            />
+            {importPreview && (
+              <div
+                className={`db-import-preview ${importPreview.ok ? 'is-ok' : 'is-err'}`}
+                data-testid="db-import-preview"
+              >
+                {importPreview.ok ? (
+                  <>
+                    <strong>
+                      ✓ {getHeroDefinition(importPreview.deck.heroId, DEFAULT_CATALOG).name} (Lv{' '}
+                      {importPreview.deck.heroLevel}) — {importPreview.deck.cardIds.length} cards
+                    </strong>
+                    <span>
+                      Cost: {importPreview.validation.totalDeckCost} /{' '}
+                      {importPreview.validation.maxDeckCost} · Mauri Power:{' '}
+                      {importPreview.validation.mauriPowerRating.toLocaleString()}
+                    </span>
+                  </>
+                ) : (
+                  <span>✗ {importPreview.error}</span>
+                )}
+              </div>
+            )}
+            <div className="db-import-actions">
+              <button
+                type="button"
+                className="toggle-pill"
+                onPointerUp={() => setImportModalOpen(false)}
+              >
+                {s.close}
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={!importPreview?.ok}
+                onPointerUp={handleConfirmImport}
+                data-testid="db-import-confirm-btn"
+              >
+                {s.importDeckBtn}
+              </button>
             </div>
           </div>
         </div>

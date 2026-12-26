@@ -147,9 +147,9 @@ export const MARAMATAKA_I18N: Record<MaramatakaPhase, MaramatakaPhaseI18n> = {
       REO_RUA: 'Tāne-mahuta: Healing & Root Barriers +15%',
       MI: 'Tāne-mahuta: Whakaora me ngā Ārai Pakiaka +15%',
     },
-    glyph: '🌒',
-    color: '#34d399',
-    ringGlow: 'rgba(52, 211, 153, 0.5)',
+    glyph: 'Hoata',
+    color: '#10B981',
+    ringGlow: 'rgba(16, 185, 129, 0.55)',
   },
   TANGAROA_A_MUA: {
     title: { EN: 'Tangaroa-a-mua', REO_RUA: 'Tangaroa-a-mua', MI: 'Tangaroa-a-mua' },
@@ -160,9 +160,9 @@ export const MARAMATAKA_I18N: Record<MaramatakaPhase, MaramatakaPhaseI18n> = {
       REO_RUA: 'Tangaroa: Dodge +10% (70% cap) & Frost/Ambush +15%',
       MI: 'Tangaroa: Kape +10% (70% teitei) me te Huka/Whakaeke +15%',
     },
-    glyph: '🌓',
-    color: '#22d3ee',
-    ringGlow: 'rgba(34, 211, 238, 0.5)',
+    glyph: 'Tangaroa',
+    color: '#06B6D4',
+    ringGlow: 'rgba(6, 182, 212, 0.55)',
   },
   TAMATEA: {
     title: { EN: 'Tamatea (Storm Moon)', REO_RUA: 'Tamatea', MI: 'Tamatea' },
@@ -173,9 +173,9 @@ export const MARAMATAKA_I18N: Record<MaramatakaPhase, MaramatakaPhaseI18n> = {
       REO_RUA: 'Tāwhirimātea: Lightning/Wind skill damage +15%',
       MI: 'Tāwhirimātea: Tūkino Uira/Hau +15%',
     },
-    glyph: '🌔',
-    color: '#60a5fa',
-    ringGlow: 'rgba(96, 165, 250, 0.55)',
+    glyph: 'Tamatea',
+    color: '#3B82F6',
+    ringGlow: 'rgba(59, 130, 246, 0.58)',
   },
   RAKAUNUI: {
     title: { EN: 'Rākaunui (Full Moon)', REO_RUA: 'Rākaunui', MI: 'Rākaunui' },
@@ -186,9 +186,9 @@ export const MARAMATAKA_I18N: Record<MaramatakaPhase, MaramatakaPhaseI18n> = {
       REO_RUA: 'Tūmatauenga: Physical ATK +10% & +5 bonus Hero Mana on direct strikes',
       MI: 'Tūmatauenga: Kaha Tūkino +10% me +5 Mana ina pā ki te Rangatira',
     },
-    glyph: '🌕',
-    color: '#f87171',
-    ringGlow: 'rgba(248, 113, 113, 0.55)',
+    glyph: 'Rākaunui',
+    color: '#EF4444',
+    ringGlow: 'rgba(239, 68, 68, 0.58)',
   },
   WHIRO_MOON: {
     title: { EN: 'Whiro (Dark Moon)', REO_RUA: 'Whiro', MI: 'Whiro' },
@@ -199,9 +199,9 @@ export const MARAMATAKA_I18N: Record<MaramatakaPhase, MaramatakaPhaseI18n> = {
       REO_RUA: 'Whiro: Mākutu Backlash, Blight & Drain +15%',
       MI: 'Whiro: Mākutu, Mate Pō me te Miti Mauri +15%',
     },
-    glyph: '🌑',
-    color: '#c084fc',
-    ringGlow: 'rgba(192, 132, 252, 0.55)',
+    glyph: 'Whiro',
+    color: '#8B5CF6',
+    ringGlow: 'rgba(139, 92, 246, 0.62)',
   },
 };
 
@@ -324,9 +324,94 @@ export interface UiStrings {
   sortCost: string;
   sortRarity: string;
   sortAtk: string;
-  presetsBtn: string;
-  matchSetupBtn: string;
-}
+    presetsBtn: string;
+    matchSetupBtn: string;
+    campaignBtn: string;
+    campaignTitle: string;
+    quickBattleBtn: string;
+    shareCodeBtn: string;
+    importCodeBtn: string;
+    codeCopiedToast: string;
+    importModalTitle: string;
+    importDeckBtn: string;
+    importCodePlaceholder: string;
+    sandboxOn: string;
+    sandboxOff: string;
+    tohuMastery: string;
+    launchEncounter: string;
+    quickClear: string;
+    claimChest: string;
+    chestClaimed: string;
+    nextEncounter: string;
+    backToMap: string;
+    lockedPreview: string;
+    tutorialBadge: string;
+    bossBadge: string;
+    levelUpTitle: string;
+    yourActiveDeck: string;
+    editDeckBtn: string;
+    firstClearUnlock: string;
+    newUnlockBadge: string;
+    unlockedBadge: string;
+    newCardUnlockedTitle: string;
+    addToActiveDeckBtn: string;
+    addedToDeckBtn: string;
+    deckFullSwapLabel: string;
+    ownedFilter: string;
+    returnToCampaignBtn: string;
+    lockedStoryHint: string;
+    useStarterBtn: string;
+    campaignProgressionDeck: string;
+    customDecksLockShort: string;
+    customDecksLockFull: string;
+    customDecksUnlocked: string;
+    editCampaignDeckBtn: string;
+    addToCampaignDeckBtn: string;
+    resetCampaignSaveBtn: string;
+    resetCampaignConfirmTitle: string;
+    resetCampaignConfirmBody: string;
+    confirmResetBtn: string;
+    cancelBtn: string;
+    defeatConsolationXp: string;
+    lv10UnlockBanner: string;
+    opponentDeckTitle: string;
+    studyOpponentDeckBtn: string;
+    studyModalSubtitle: string;
+    inspectHeroBadge: string;
+    inspectCardHint: string;
+    cardsCountShort: string;
+    enemyMauriPower: string;
+    backToOverworldBtn: string;
+    enterRegionBtn: string;
+    prevStageBtn: string;
+    nextStageBtn: string;
+    statusFrontier: string;
+    statusCompleted: string;
+    statusMastered: string;
+    statusLocked: string;
+    tacticalClueBtn: string;
+    keteKohaBtn: string;
+    keteKohaTitle: string;
+    ngarangiFutureLabel: string;
+    kohaLabel: string;
+    claimNowBtn: string;
+    claimedLabel: string;
+    chestRevealTitle: string;
+    heroLevelUpBonus: string;
+    duplicateMauriBonus: string;
+    buySupportPackBtn: string;
+    insufficientKoha: string;
+    supportPackOddsNote: string;
+    unclaimedChestBadge: string;
+    collectStarsSuffix: string;
+    collectPrefix: string;
+    regionBossLabel: string;
+    region30StarRewardLabel: string;
+    milestoneChestsHeading: string;
+    replayTutorialBtn: string;
+    nextShiftIn: string;
+    yourDeckTitle: string;
+  }
 
 export const UI_STRINGS: Record<LanguageMode, UiStrings> = {
   EN: {
@@ -376,7 +461,7 @@ export const UI_STRINGS: Record<LanguageMode, UiStrings> = {
     deckBuilderTitle: 'Deck Builder & Match Setup',
     maramatakaTitle: 'Lunar Cycle',
     maramatakaActive: 'Active Phase',
-    maramatakaRotation: '5-Phase Rotation (2 rounds each)',
+    maramatakaRotation: 'Hourly Random Rotation',
     roundsLeft: 'rounds left',
     allFactions: 'All',
     allRarities: 'All ★',
@@ -450,6 +535,91 @@ export const UI_STRINGS: Record<LanguageMode, UiStrings> = {
     sortAtk: 'ATK',
     presetsBtn: 'Presets',
     matchSetupBtn: 'Opponent & Order',
+    campaignBtn: 'Campaign',
+    campaignTitle: 'Aotearoa Story Campaign',
+    quickBattleBtn: 'Quick Battle',
+    shareCodeBtn: 'Share Code',
+    importCodeBtn: 'Import Code',
+    codeCopiedToast: 'Deck code copied!',
+    importModalTitle: 'Import Deck Share Code',
+    importDeckBtn: 'Import Deck',
+    importCodePlaceholder: 'Paste KAITIAKI-V1-... code here',
+    sandboxOn: 'Sandbox: ON',
+    sandboxOff: 'Sandbox: OFF',
+    tohuMastery: 'Tohu Mastery',
+    launchEncounter: 'Launch Encounter',
+    quickClear: 'Quick Clear',
+    claimChest: 'Claim Chest',
+    chestClaimed: 'Chest Claimed',
+    nextEncounter: 'Next Encounter',
+    backToMap: 'Return to Stage Map',
+    lockedPreview: 'Locked Preview',
+    tutorialBadge: 'Tutorial',
+    bossBadge: 'Boss',
+    levelUpTitle: 'Account Level Up!',
+    yourActiveDeck: 'Your Active Deck',
+    editDeckBtn: 'Edit Deck',
+    firstClearUnlock: 'First-Clear Unlock',
+    newUnlockBadge: 'NEW UNLOCK',
+    unlockedBadge: '✓ UNLOCKED',
+    newCardUnlockedTitle: 'New Card Unlocked!',
+    addToActiveDeckBtn: '+ Add to Active Deck',
+    addedToDeckBtn: '✓ Added to Deck!',
+    deckFullSwapLabel: 'Deck Full — Edit Deck to Swap',
+    ownedFilter: 'Owned',
+    returnToCampaignBtn: 'Back to Campaign',
+    lockedStoryHint: 'Story / Summon',
+    useStarterBtn: 'Use Starter',
+    campaignProgressionDeck: 'Campaign Progression Deck',
+    customDecksLockShort: 'Custom Decks: Lv 10',
+    customDecksLockFull: 'Custom Decks — Unlocks at Lv 10',
+    customDecksUnlocked: 'Custom Decks Unlocked',
+    editCampaignDeckBtn: 'Edit Campaign Deck',
+    addToCampaignDeckBtn: '+ Add to Campaign Deck',
+    resetCampaignSaveBtn: 'Reset Save',
+    resetCampaignConfirmTitle: 'Reset Campaign Save?',
+    resetCampaignConfirmBody: 'Resets Campaign Account Level, XP, stars, unlocked cards/Heroes, and your Campaign Progression Deck back to Lv 1. Your Quick Battle presets and Custom Deck Tabs will NOT be wiped.',
+    confirmResetBtn: 'Confirm Reset',
+    cancelBtn: 'Cancel',
+    defeatConsolationXp: 'Consolation XP',
+    lv10UnlockBanner: 'Account Lv 10 — Custom Decks Unlocked in Campaign!',
+    opponentDeckTitle: 'Opponent Deck',
+    studyOpponentDeckBtn: 'Study Deck',
+    studyModalSubtitle: 'Click Hero or any card to study abilities & stats',
+    inspectHeroBadge: 'Inspect Hero',
+    inspectCardHint: 'Inspect',
+    cardsCountShort: 'cards',
+    enemyMauriPower: 'Enemy Power',
+    backToOverworldBtn: 'Back to Aotearoa Map',
+    enterRegionBtn: 'Enter Region',
+    prevStageBtn: 'Prev Stage',
+    nextStageBtn: 'Next Stage',
+    statusFrontier: 'Active Frontier',
+    statusCompleted: 'Completed',
+    statusMastered: 'Mastered',
+    statusLocked: 'Locked',
+    tacticalClueBtn: 'Tactical Clue',
+    keteKohaBtn: 'Te Kete Koha',
+    keteKohaTitle: 'Te Kete Koha — Stage Support',
+    ngarangiFutureLabel: 'Ngā Rangi Tūhāhā • Coming Soon',
+    kohaLabel: 'Koha',
+    claimNowBtn: 'Claim!',
+    claimedLabel: 'Claimed',
+    chestRevealTitle: 'Milestone Chest Opened!',
+    heroLevelUpBonus: 'Campaign Hero Lv',
+    duplicateMauriBonus: 'Duplicate → Mauri',
+    buySupportPackBtn: 'Open Te Kete Koha',
+    insufficientKoha: 'Not enough Koha',
+    supportPackOddsNote: 'Transparent equal-weight pool — guarantees an unowned card until all pool cards are owned (duplicates convert to +250 Mauri). Zero gambling mechanics.',
+    unclaimedChestBadge: 'Chest Ready!',
+    collectPrefix: 'Collect',
+    collectStarsSuffix: 'more ★ to unlock',
+    regionBossLabel: 'Stage 10 Guardian Boss',
+    region30StarRewardLabel: '30★ Guaranteed Card',
+    milestoneChestsHeading: 'Regional Star Milestone Chests',
+    replayTutorialBtn: 'Replay Tutorial',
+    nextShiftIn: 'Next shift in',
+    yourDeckTitle: 'Your Deck',
   },
   REO_RUA: {
     round: 'Round',
@@ -498,7 +668,7 @@ export const UI_STRINGS: Record<LanguageMode, UiStrings> = {
     deckBuilderTitle: 'Wharehanga — Deck Builder & Match Setup',
     maramatakaTitle: 'Maramataka Lunar Wheel',
     maramatakaActive: 'Active Phase',
-    maramatakaRotation: '5-Phase Rotation (2 full rounds each)',
+    maramatakaRotation: 'Hourly Random Rotation',
     roundsLeft: 'rounds left',
     allFactions: 'All',
     allRarities: 'All ★',
@@ -572,6 +742,91 @@ export const UI_STRINGS: Record<LanguageMode, UiStrings> = {
     sortAtk: 'ATK',
     presetsBtn: 'Presets',
     matchSetupBtn: 'Opponent & Turn Order',
+    campaignBtn: 'Campaign • Te Ara',
+    campaignTitle: 'Te Ara o Aotearoa — Story Campaign',
+    quickBattleBtn: 'Quick Battle',
+    shareCodeBtn: 'Share Code',
+    importCodeBtn: 'Import Code',
+    codeCopiedToast: 'Deck code copied!',
+    importModalTitle: 'Import Deck Share Code',
+    importDeckBtn: 'Import Deck',
+    importCodePlaceholder: 'Paste KAITIAKI-V1-... code here',
+    sandboxOn: 'Sandbox: ON',
+    sandboxOff: 'Sandbox: OFF',
+    tohuMastery: 'Tohu Mastery',
+    launchEncounter: 'Launch Encounter',
+    quickClear: 'Quick Clear',
+    claimChest: 'Claim Chest',
+    chestClaimed: 'Chest Claimed',
+    nextEncounter: 'Next Encounter',
+    backToMap: 'Return to Stage Map',
+    lockedPreview: 'Locked Preview',
+    tutorialBadge: 'Tutorial',
+    bossBadge: 'Guardian Boss',
+    levelUpTitle: 'Account Level Up!',
+    yourActiveDeck: 'Your Active Deck',
+    editDeckBtn: 'Edit Deck',
+    firstClearUnlock: 'First-Clear Unlock',
+    newUnlockBadge: 'NEW UNLOCK',
+    unlockedBadge: '✓ UNLOCKED',
+    newCardUnlockedTitle: 'New Card Unlocked! — Kāri Hou!',
+    addToActiveDeckBtn: '+ Add to Active Deck',
+    addedToDeckBtn: '✓ Added to Deck!',
+    deckFullSwapLabel: 'Deck Full — Edit Deck to Swap',
+    ownedFilter: 'Owned',
+    returnToCampaignBtn: 'Back to Campaign',
+    lockedStoryHint: 'Story / Summon',
+    useStarterBtn: 'Use Starter',
+    campaignProgressionDeck: 'Campaign Progression Deck',
+    customDecksLockShort: 'Custom Decks: Lv 10',
+    customDecksLockFull: 'Custom Decks — Unlocks at Lv 10',
+    customDecksUnlocked: 'Custom Decks Unlocked',
+    editCampaignDeckBtn: 'Edit Campaign Deck',
+    addToCampaignDeckBtn: '+ Add to Campaign Deck',
+    resetCampaignSaveBtn: 'Reset Save',
+    resetCampaignConfirmTitle: 'Reset Campaign Save?',
+    resetCampaignConfirmBody: 'Resets Campaign Account Level, XP, Tohu stars, unlocked cards/Heroes, and your Campaign Progression Deck back to Lv 1. Your Quick Battle presets and Custom Deck Tabs remain safe.',
+    confirmResetBtn: 'Confirm Reset',
+    cancelBtn: 'Cancel',
+    defeatConsolationXp: 'Consolation XP',
+    lv10UnlockBanner: 'Account Lv 10 — Custom Decks Unlocked in Campaign!',
+    opponentDeckTitle: 'Te Rōpū Hoariri — Opponent Deck',
+    studyOpponentDeckBtn: 'Study Deck • Tirotiro',
+    studyModalSubtitle: 'Click Hero or any kāri to study abilities & stats',
+    inspectHeroBadge: 'Inspect Rangatira',
+    inspectCardHint: 'Inspect',
+    cardsCountShort: 'cards',
+    enemyMauriPower: 'Enemy Mauri',
+    backToOverworldBtn: 'Back to Aotearoa Map',
+    enterRegionBtn: 'Enter Region • Tomo',
+    prevStageBtn: 'Prev Stage',
+    nextStageBtn: 'Next Stage',
+    statusFrontier: 'Active Frontier',
+    statusCompleted: 'Completed',
+    statusMastered: 'Mastered',
+    statusLocked: 'Locked',
+    tacticalClueBtn: 'Tactical Clue • Tohu Āwhina',
+    keteKohaBtn: 'Te Kete Koha',
+    keteKohaTitle: 'Te Kete Koha — Stage Support',
+    ngarangiFutureLabel: 'Ngā Rangi Tūhāhā • Coming Soon',
+    kohaLabel: 'Koha',
+    claimNowBtn: 'Claim! • Tango',
+    claimedLabel: 'Claimed • Kua Riro',
+    chestRevealTitle: 'Pouaka Taonga Opened!',
+    heroLevelUpBonus: 'Rangatira Lv',
+    duplicateMauriBonus: 'Duplicate → Mauri',
+    buySupportPackBtn: 'Open Te Kete Koha',
+    insufficientKoha: 'Need more Koha',
+    supportPackOddsNote: 'Transparent equal-weight pool — guarantees an unowned counter kāri (duplicates convert to +250 Mauri). Zero gambling mechanics.',
+    unclaimedChestBadge: 'Taonga Ready!',
+    collectPrefix: 'Collect',
+    collectStarsSuffix: 'more ★ to unlock',
+    regionBossLabel: 'Stage 10 Boss • Kaitiaki',
+    region30StarRewardLabel: '30★ Taonga Card',
+    milestoneChestsHeading: 'Star Chests • Ngā Pouaka',
+    replayTutorialBtn: 'Replay Tutorial • Whakahoki',
+    nextShiftIn: 'Next shift in',
+    yourDeckTitle: 'Tō Rōpū — Your Deck',
   },
   MI: {
     round: 'Rauna',
@@ -620,7 +875,7 @@ export const UI_STRINGS: Record<LanguageMode, UiStrings> = {
     deckBuilderTitle: 'Waihanga Pūranga Kāri',
     maramatakaTitle: 'Maramataka',
     maramatakaActive: 'Wā o Nāianei',
-    maramatakaRotation: 'Hurihanga 5 (2 rauna ia wā)',
+    maramatakaRotation: 'Huri Matapōkere ia Hāora',
     roundsLeft: 'rauna toe',
     allFactions: 'Katoa',
     allRarities: 'Katoa ★',
@@ -694,5 +949,90 @@ export const UI_STRINGS: Record<LanguageMode, UiStrings> = {
     sortAtk: 'Kaha',
     presetsBtn: 'Ngā Tauira',
     matchSetupBtn: 'Hoariri & Raupapa',
+    campaignBtn: 'Te Ara',
+    campaignTitle: 'Te Ara o Aotearoa',
+    quickBattleBtn: 'Pakanga Tere',
+    shareCodeBtn: 'Waehere Tiri',
+    importCodeBtn: 'Kuhu Waehere',
+    codeCopiedToast: 'Kua tāruatia te waehere!',
+    importModalTitle: 'Kuhu Waehere Kāhui',
+    importDeckBtn: 'Kuhu Kāhui',
+    importCodePlaceholder: 'Whakapiri waehere KAITIAKI-V1-...',
+    sandboxOn: 'Whakamātau: KĀ',
+    sandboxOff: 'Whakamātau: WETO',
+    tohuMastery: 'Ngā Tohu Toa',
+    launchEncounter: 'Tīmata Pakanga',
+    quickClear: 'Whakawātea Tere',
+    claimChest: 'Tango Pouaka',
+    chestClaimed: 'Kua Tangohia',
+    nextEncounter: 'Pakanga Panuku',
+    backToMap: 'Hoki ki te Mahere',
+    lockedPreview: 'Kati — Ākuanei',
+    tutorialBadge: 'Akoranga',
+    bossBadge: 'Kaitiaki',
+    levelUpTitle: 'Kua Piki te Taumata!',
+    yourActiveDeck: 'Tō Pūranga o Nāianei',
+    editDeckBtn: 'Whakatika Pūranga',
+    firstClearUnlock: 'Kāri Wini Tuatahi',
+    newUnlockBadge: 'KĀRI HOU',
+    unlockedBadge: '✓ KUA HUAKI',
+    newCardUnlockedTitle: 'Kāri Hou Kua Huakina!',
+    addToActiveDeckBtn: '+ Tāpiri ki te Pūranga',
+    addedToDeckBtn: '✓ Kua Tāpirihia!',
+    deckFullSwapLabel: 'Kua Kī — Whakatika hei Huri',
+    ownedFilter: 'Kei a Koe',
+    returnToCampaignBtn: 'Hoki ki Te Ara',
+    lockedStoryHint: 'Te Ara / Tono',
+    useStarterBtn: 'Pūranga Tīmata',
+    campaignProgressionDeck: 'Pūranga Te Ara',
+    customDecksLockShort: 'Kāhui Ritenga: Lv 10',
+    customDecksLockFull: 'Kāhui Ritenga — Huaki i te Lv 10',
+    customDecksUnlocked: 'Kua Huaki ngā Kāhui Ritenga',
+    editCampaignDeckBtn: 'Whakatika Pūranga Te Ara',
+    addToCampaignDeckBtn: '+ Tāpiri ki Pūranga Te Ara',
+    resetCampaignSaveBtn: 'Tautuhi Anō Te Ara',
+    resetCampaignConfirmTitle: 'Tautuhi anō i tō Te Ara?',
+    resetCampaignConfirmBody: 'Ka hoki tō Taumata, XP, Tohu, kāri kua huaki, me tō Pūranga Te Ara ki te Lv 1. Kāore e mukua ō Kāhui Pakanga Tere.',
+    confirmResetBtn: 'Tautuhi Anō',
+    cancelBtn: 'Whakakore',
+    defeatConsolationXp: 'XP Āwhina',
+    lv10UnlockBanner: 'Taumata 10 — Kua Huaki ngā Kāhui Ritenga!',
+    opponentDeckTitle: 'Te Rōpū Hoariri',
+    studyOpponentDeckBtn: 'Tirotiro Rōpū',
+    studyModalSubtitle: 'Pāwhiria te Rangatira, tētahi kāri rānei kia tirotiro',
+    inspectHeroBadge: 'Tirotiro Rangatira',
+    inspectCardHint: 'Tirotiro',
+    cardsCountShort: 'kāri',
+    enemyMauriPower: 'Mauri Hoariri',
+    backToOverworldBtn: 'Hoki ki te Mahere',
+    enterRegionBtn: 'Tomo ki te Rohe',
+    prevStageBtn: 'Wāhanga Mua',
+    nextStageBtn: 'Wāhanga Panuku',
+    statusFrontier: 'Paenga Hou',
+    statusCompleted: 'Kua Oti',
+    statusMastered: 'Tohu Katoa',
+    statusLocked: 'Kua Kati',
+    tacticalClueBtn: 'Tohu Āwhina',
+    keteKohaBtn: 'Te Kete Koha',
+    keteKohaTitle: 'Te Kete Koha — Tautoko',
+    ngarangiFutureLabel: 'Ngā Rangi Tūhāhā • Ākuanei',
+    kohaLabel: 'Koha',
+    claimNowBtn: 'Tangohia!',
+    claimedLabel: 'Kua Riro',
+    chestRevealTitle: 'Kua Tuwhera te Pouaka Taonga!',
+    heroLevelUpBonus: 'Taumata Rangatira',
+    duplicateMauriBonus: 'Tārua → Mauri',
+    buySupportPackBtn: 'Whakatuwhera Te Kete Koha',
+    insufficientKoha: 'Kāore i rahi te Koha',
+    supportPackOddsNote: 'Kōpū mārama — ka whakawhiwhi kāri hou kāore anō kia riro (ka huri ngā tārua ki te +250 Mauri).',
+    unclaimedChestBadge: 'Pouaka Rite!',
+    collectPrefix: 'Kohia kia',
+    collectStarsSuffix: 'atu ★ hei huaki',
+    regionBossLabel: 'Kaitiaki Wāhanga 10',
+    region30StarRewardLabel: 'Kāri 30★ Whakamutunga',
+    milestoneChestsHeading: 'Ngā Pouaka Tohu',
+    replayTutorialBtn: 'Whakahoki Akoranga',
+    nextShiftIn: 'Huri panuku:',
+    yourDeckTitle: 'Tō Rōpū',
   },
 };

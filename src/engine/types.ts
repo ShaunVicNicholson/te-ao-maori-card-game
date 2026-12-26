@@ -20,6 +20,9 @@ export interface MaramatakaState {
   alignedFaction: AtuaFaction;
   roundsRemainingInPhase: number;
   phaseIndex: number;
+  hourBucket: number;
+  nextShiftTimestampMs: number;
+  rotationMode: 'HOURLY_RANDOM';
 }
 
 export interface DeckValidationResult {
@@ -40,14 +43,14 @@ export interface DeckValidationResult {
 }
 
 export const MAX_ACCOUNT_LEVEL = 100;
-export const DECK_TAB_UNLOCK_LEVELS = [1, 5, 10, 15, 20, 25] as const;
+export const DECK_TAB_UNLOCK_LEVELS = [1, 10, 15, 20, 25] as const;
 
 export interface PlayerAccountProgression {
   accountLevel: number; // 1..100
   accountXp: number;
-  unlockedCardSlots: number; // Math.min(10, accountLevel)
+  unlockedCardSlots: number; // Math.min(10, accountLevel + 1)
   maxDeckCost: number; // 10 at Lv 1 -> 82 at Lv 10 -> 142 at Lv 50 -> 180 cap at Lv 100
-  unlockedDeckTabs: number; // 1 at Lv 1, 2 at Lv 5, 3 at Lv 10, 4 at Lv 15, 5 at Lv 20, 6 at Lv 25
+  unlockedDeckTabs: number; // 1 at Lv 1–9, 2 at Lv 10, 3 at Lv 15, 4 at Lv 20, 5 at Lv 25+
 }
 
 export interface DeckCardEntry {
@@ -57,9 +60,15 @@ export interface DeckCardEntry {
   hasActive4thSkill?: boolean;
 }
 
+export interface CampaignProgressionDeck {
+  heroId: string | null;
+  heroLevel: number; // 1..10
+  cards: DeckCardEntry[];
+}
+
 export interface CustomDeckTab {
   tabIndex: number; // 0..5
-  unlockLevel: 1 | 5 | 10 | 15 | 20 | 25;
+  unlockLevel: 1 | 10 | 15 | 20 | 25;
   name: string;
   heroId: string | null;
   heroLevel: number; // 1..10
@@ -510,12 +519,15 @@ export interface MatchConfig {
   enemyHeroId?: string;
   playerHeroLevel?: number;
   enemyHeroLevel?: number;
+  playerHeroHpOverride?: number;
+  enemyHeroHpOverride?: number;
   careerKillBaseline?: Record<string, number>;
   playerDeck: string[];
   enemyDeck: string[];
   defaultUnitLevel?: number;
   shuffleDecks?: boolean;
   enableMaramataka?: boolean;
+  maramatakaTimestampMs?: number;
 }
 
 export interface CardCatalog {
@@ -607,3 +619,141 @@ export type AutoPlayAction =
   | { type: 'END_DEPLOY' };
 
 export type EngineEventRecorder = (event: EngineEvent, stateAfter: MatchState) => void;
+
+/* ============================================================================
+   Aotearoa Story Campaign & Tohu 3-Star Mastery Types (v0.4.0)
+   ============================================================================ */
+
+export type TohuObjectiveType =
+  | 'WIN_MATCH'
+  | 'MIN_WHAKAPAPA_TIER'
+  | 'MAX_UNITS_LOST'
+  | 'MIN_TERRAIN_OVERRIDES'
+  | 'MIN_HERO_HP_PERCENT'
+  | 'WIN_WITHIN_ROUNDS'
+  | 'MIN_DECK_RETURNS'
+  | 'MIN_DISCARDS'
+  | 'MIN_DODGES'
+  | 'MIN_CLEANSES';
+
+export interface TohuObjective {
+  id: 'tohu1' | 'tohu2' | 'tohu3';
+  type: TohuObjectiveType;
+  value?: number;
+  label: string;
+  reoLabel: string;
+}
+
+export type StarMilestoneThreshold = 10 | 20 | 30;
+
+export interface CampaignStarMilestoneChest {
+  threshold: StarMilestoneThreshold;
+  name: string;
+  reoName: string;
+  mauriPoints: number;
+  koha: number;
+  taMokoInk: number;
+  xp: number;
+  heroShards?: number;
+  campaignHeroLevelGain?: number;
+  rewardCardId?: string;
+}
+
+export interface CampaignSupportPack {
+  id: string;
+  name: string;
+  reoName: string;
+  kohaCost: number;
+  cardPool: string[];
+  description: string;
+  reoDescription: string;
+}
+
+export interface CampaignReward {
+  xp: number;
+  mauriPoints: number;
+  taMokoInk: number;
+  koha?: number;
+  unlockHeroId?: string;
+}
+
+export interface CampaignNode {
+  id: string;
+  chapterId: string;
+  nodeIndex: number; // 1..10
+  name: string;
+  reoName: string;
+  description: string;
+  reoDescription: string;
+  isTutorial: boolean;
+  isTutorialStage?: boolean;
+  isBoss: boolean;
+  tutorialTip?: {
+    en: string;
+    reoRua: string;
+    mi: string;
+  };
+  tacticalClues?: {
+    en: string;
+    reoRua: string;
+    mi: string;
+  };
+  supportPack?: CampaignSupportPack;
+  enemyHeroId: string;
+  enemyHeroLevel: number;
+  enemyHeroHpOverride?: number;
+  enemyDeck: string[];
+  firstClearCardRewardId: string;
+  firstClearHeroRewardId?: string;
+  tohuObjectives: [TohuObjective, TohuObjective, TohuObjective];
+  firstClearReward: CampaignReward;
+  repeatReward: CampaignReward;
+  mapOffset: { x: number; y: number };
+}
+
+export interface CampaignChapter {
+  id: string;
+  number: number; // 1..9
+  name: string;
+  reoName: string;
+  regionFaction: AtuaFaction;
+  playable: boolean;
+  mapPos: { x: number; y: number }; // 0..1000 SVG coordinate space
+  description: string;
+  reoDescription: string;
+  nodes: CampaignNode[];
+  starMilestoneChests?: CampaignStarMilestoneChest[];
+}
+
+export interface TohuEvaluationResult {
+  tohu1: boolean;
+  tohu2: boolean;
+  tohu3: boolean;
+  stars: 0 | 1 | 2 | 3;
+}
+
+export interface CampaignNodeRecord {
+  tohu1: boolean;
+  tohu2: boolean;
+  tohu3: boolean;
+  stars: 0 | 1 | 2 | 3;
+  clears: number;
+}
+
+export interface CampaignProgressState {
+  campaignSchemaVersion: number;
+  accountXp: number;
+  accountLevel: number;
+  mauriPoints: number;
+  taMokoInk: number;
+  koha: number;
+  heroShards: number;
+  purchasedStagePackIds: string[];
+  unlockedHeroIds: string[];
+  unlockedCardIds: string[];
+  campaignProgressionDeck: CampaignProgressionDeck;
+  nodeRecords: Record<string, CampaignNodeRecord>;
+  claimedStarChests: Record<string, number[]>;
+  lastPlayedChapterId: string | null;
+  lastPlayedNodeId: string | null;
+}

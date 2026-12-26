@@ -72,6 +72,9 @@ export function HandDock({
   const metrics = getBoardFramingMetrics(matchState, DEFAULT_CATALOG);
   const canDeployPhase = !disabled && matchState.activeSide === 'PLAYER' && metrics.canDeployAnyCard;
   const readyCount = matchState.playerHand.filter((h) => h.currentWait === 0).length;
+  const firstReadyIdx = canDeployPhase
+    ? matchState.playerHand.findIndex((h) => h.currentWait === 0)
+    : -1;
 
   const facKey = FACTION_CLASS[playerFaction];
   const cardBackUrl = useMemo(() => getCardBackDataUrl(playerFaction), [playerFaction]);
@@ -169,7 +172,11 @@ export function HandDock({
   };
 
   return (
-    <section className={`hand-dock mirrored-dock bottom-dock faction-${facKey}`} aria-label="Player Hand Dock">
+    <section
+      className={`hand-dock mirrored-dock bottom-dock faction-${facKey}`}
+      aria-label="Player Hand Dock"
+      data-tutorial-target="player-hand-dock"
+    >
       <div className="hand-hint">
         {readyCount > 0 && canDeployPhase ? s.dragHint : s.noUnitsReady}
       </div>
@@ -264,6 +271,7 @@ export function HandDock({
                   onPointerLeave={() => setTilts((prev) => ({ ...prev, [idx]: { rx: 0, ry: 0 } }))}
                   aria-label={`${def.name} (${isReady ? s.ready : `${s.wait} ${entry.currentWait}`})`}
                   data-testid={`hand-card-${idx}`}
+                  data-tutorial-target={idx === firstReadyIdx ? 'ready-hand-card' : undefined}
                 >
                   <MythicCardMedia card={def} portraitSrc={portraits[entry.cardId]} />
                   <div className={`wait-badge ${isReady ? 'ready' : ''}`}>

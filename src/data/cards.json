@@ -610,6 +610,8 @@
         {
           "id": "undertow_delay_1",
           "name": "Undertow / Delay",
+          "description": "On attack, pushes back the lowest-Wait card in the enemy Hand by +1.",
+          "reoDescription": "I te kākiri, ka whakaroatia te kāri tere rawa kei te ringa hoariri mā te +1.",
           "rank": 1,
           "inheritable": true,
           "unlockLevel": 1,
@@ -617,6 +619,19 @@
           "effectType": "DELAY",
           "value": 1,
           "target": "ENEMY_HERO"
+        },
+        {
+          "id": "hoki_puranga_top_1",
+          "name": "Hoki Pūranga: Top",
+          "description": "On deploy, returns the opposing enemy to the top of its owner's Deck (Hoki Pūranga), resetting buffs.",
+          "reoDescription": "I te whakanoho, ka whakahoki i te hoariri ki runga rawa o tōna pūranga kāri.",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ON_DEPLOY",
+          "effectType": "SEND_TO_DECK_TOP",
+          "value": 1,
+          "target": "LANE_ENEMY"
         }
       ],
       "mokoTier": "NONE",
@@ -1597,6 +1612,19 @@
           "effectType": "DODGE",
           "value": 50,
           "target": "SELF"
+        },
+        {
+          "id": "hoki_puranga_bottom_1",
+          "name": "Hoki Pūranga: Bottom",
+          "description": "On deploy, buries the opposing enemy at the bottom of its owner's Deck (Hoki Pūranga), resetting buffs.",
+          "reoDescription": "I te whakanoho, ka tanu i te hoariri ki raro rawa o tōna pūranga kāri.",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ON_DEPLOY",
+          "effectType": "SEND_TO_DECK_BOTTOM",
+          "value": 1,
+          "target": "LANE_ENEMY"
         }
       ],
       "mokoTier": "RANGATIRA",
@@ -2932,6 +2960,19 @@
           "effectType": "HASTEN",
           "value": 2,
           "target": "RANDOM_HAND_ALLY"
+        },
+        {
+          "id": "hoki_puranga_top_2",
+          "name": "Hoki Pūranga: Top",
+          "description": "On attack, blows the opposing enemy back onto the top of its owner's Deck (Hoki Pūranga), resetting buffs.",
+          "reoDescription": "I te kākiri, ka whakahoki i te hoariri ki runga rawa o tōna pūranga kāri.",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 10,
+          "trigger": "ON_ATTACK",
+          "effectType": "SEND_TO_DECK_TOP",
+          "value": 1,
+          "target": "LANE_ENEMY"
         }
       ],
       "mokoTier": "NONE",
@@ -3342,6 +3383,19 @@
           "effectType": "DRAIN",
           "value": 315,
           "target": "LANE_ENEMY"
+        },
+        {
+          "id": "maka_kari_3",
+          "name": "Maka Kāri",
+          "description": "On attack, forces the opponent to discard 1 card from their Hand into the Graveyard (Maka Kāri).",
+          "reoDescription": "I te kākiri, ka panaia 1 kāri mai i te ringa o te hoariri ki Rarohenga.",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 10,
+          "trigger": "ON_ATTACK",
+          "effectType": "DISCARD_CARD",
+          "value": 1,
+          "target": "ENEMY_HERO"
         }
       ],
       "mokoTier": "RANGATIRA",
@@ -3499,6 +3553,19 @@
           "effectType": "MAKUTU_LOCKED_LANE",
           "value": 2,
           "target": "LANE_ENEMY"
+        },
+        {
+          "id": "maka_kari_2",
+          "name": "Maka Kāri",
+          "description": "On deploy, forces the opponent to discard 1 card from their Hand into the Graveyard (Maka Kāri).",
+          "reoDescription": "I te whakanoho, ka panaia 1 kāri mai i te ringa o te hoariri ki Rarohenga.",
+          "rank": 2,
+          "inheritable": true,
+          "unlockLevel": 10,
+          "trigger": "ON_DEPLOY",
+          "effectType": "DISCARD_CARD",
+          "value": 1,
+          "target": "ENEMY_HERO"
         }
       ],
       "mokoTier": "NONE",
@@ -3595,6 +3662,19 @@
           "effectType": "DELAY",
           "value": 1,
           "target": "ENEMY_HERO"
+        },
+        {
+          "id": "maka_kari_1",
+          "name": "Maka Kāri",
+          "description": "On deploy, forces the opponent to discard 1 card from their Hand into the Graveyard (Maka Kāri).",
+          "reoDescription": "I te whakanoho, ka panaia 1 kāri mai i te ringa o te hoariri ki Rarohenga.",
+          "rank": 1,
+          "inheritable": true,
+          "unlockLevel": 5,
+          "trigger": "ON_DEPLOY",
+          "effectType": "DISCARD_CARD",
+          "value": 1,
+          "target": "ENEMY_HERO"
         }
       ],
       "mokoTier": "NONE",
@@ -3655,6 +3735,19 @@
           "trigger": "PASSIVE",
           "effectType": "BUFF",
           "value": 30,
+          "target": "LANE_ENEMY"
+        },
+        {
+          "id": "hoki_puranga_bottom_2",
+          "name": "Hoki Pūranga: Bottom",
+          "description": "On deploy, buries the opposing enemy at the bottom of its owner's Deck (Hoki Pūranga), resetting buffs.",
+          "reoDescription": "I te whakanoho, ka tanu i te hoariri ki raro rawa o tōna pūranga kāri.",
+          "rank": 2,
+          "inheritable": false,
+          "unlockLevel": 10,
+          "trigger": "ON_DEPLOY",
+          "effectType": "SEND_TO_DECK_BOTTOM",
+          "value": 1,
           "target": "LANE_ENEMY"
         }
       ],
